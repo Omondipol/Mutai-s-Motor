@@ -52,7 +52,7 @@ export function Select({
           aria-invalid={error ? true : undefined}
           aria-describedby={error || hint ? helperId : undefined}
           className={cn(
-            'w-full min-h-[44px] pl-3.5 pr-10 py-2.5 rounded-[8px] border text-[15px] appearance-none transition-colors duration-150 focus:outline-none focus:ring-2 cursor-pointer',
+            'w-full min-h-[48px] pl-3.5 pr-10 py-2.5 rounded-[8px] border text-base appearance-none transition-colors duration-150 focus:outline-none focus:ring-2 cursor-pointer',
             tone === 'dark'
               ? 'bg-midnight text-white border-line-dark focus:border-brass focus:ring-brass/25'
               : 'bg-surface text-midnight border-[#D4CFC5] focus:border-midnight focus:ring-midnight/12',
@@ -80,13 +80,13 @@ export function Select({
       </div>
 
       {error ? (
-        <p id={helperId} role="alert" className="text-xs font-medium text-signal">
+        <p id={helperId} role="alert" className="text-[13px] font-medium text-signal">
           {error}
         </p>
       ) : hint ? (
         <p
           id={helperId}
-          className={cn('text-xs', tone === 'dark' ? 'text-steel' : 'text-ink-secondary')}
+          className={cn('text-[13px]', tone === 'dark' ? 'text-steel' : 'text-ink-secondary')}
         >
           {hint}
         </p>

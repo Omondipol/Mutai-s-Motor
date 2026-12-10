@@ -7,9 +7,11 @@ import type { D1Database } from '@cloudflare/workers-types';
 import { createDb } from './index';
 import {
   getCarBySlug,
+  getCarFilterCounts,
   getFeaturedCars,
   getNewestCars,
   getSimilarCars,
+  incrementCarViews,
   listCars,
 } from './queries';
 import { seedDatabase } from './seed';
@@ -214,4 +216,43 @@ test('public query functions each execute in at most 2 database queries and filt
   assert.equal(similar.length, 3);
   assert.ok(similar.every((car) => car.id !== harrier.id && car.status !== 'sold'));
   assert.equal(similar[0].bodyType, 'SUV');
+});
+
+test('cars page database budget stays at 1 query for list and 1 query for filter counts', async () => {
+  const { db, resetCount, getCount } = setupMigratedAndSeededDb();
+
+  resetCount();
+  const page1 = await listCars(db, {
+    make: 'Toyota',
+    minMileageKm: 60000,
+    maxMileageKm: 120000,
+    sort: 'mileage-asc',
+    pageSize: 12,
+  });
+  assert.equal(getCount(), 1, `listCars should execute in 1 query (got ${getCount()})`);
+  assert.ok(page1.cars.length > 0);
+  assert.ok(page1.cars.every((car) => car.make === 'Toyota' && car.images.length === 3));
+
+  resetCount();
+  const activeCounts = await getCarFilterCounts(db, { includeSold: false });
+  assert.equal(getCount(), 1, `getCarFilterCounts should execute in 1 query (got ${getCount()})`);
+  assert.equal(activeCounts.totalInScope, 18);
+  assert.equal(activeCounts.bodyTypes.SUV, 7);
+  assert.ok(activeCounts.makes.Toyota >= 6);
+  assert.ok(activeCounts.bounds.minPrice > 0 && activeCounts.bounds.maxPrice > activeCounts.bounds.minPrice);
+
+  resetCount();
+  const allCounts = await getCarFilterCounts(db, { includeSold: true });
+  assert.equal(getCount(), 1);
+  assert.equal(allCounts.totalInScope, 20);
+
+  // Lightweight view increment executes in 1 atomic UPDATE query
+  const before = await getCarBySlug(db, '2019-toyota-harrier-premium');
+  assert.ok(before);
+  resetCount();
+  await incrementCarViews(db, '2019-toyota-harrier-premium');
+  assert.equal(getCount(), 1, 'incrementCarViews should execute in 1 query');
+  const after = await getCarBySlug(db, '2019-toyota-harrier-premium');
+  assert.ok(after);
+  assert.equal(after.views, before.views + 1);
 });

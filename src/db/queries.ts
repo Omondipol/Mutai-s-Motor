@@ -35,6 +35,7 @@ export type CarSortOption = 'newest' | 'price-asc' | 'price-desc' | 'year-desc' 
 export interface CarFilterParams {
   search?: string;
   make?: string;
+  model?: string;
   bodyType?: BodyType;
   fuel?: FuelType;
   transmission?: TransmissionType;
@@ -46,6 +47,7 @@ export interface CarFilterParams {
   maxPrice?: number;
   minYear?: number;
   maxYear?: number;
+  minMileageKm?: number;
   maxMileageKm?: number;
   priceDropOnly?: boolean;
   featuredOnly?: boolean;
@@ -62,6 +64,25 @@ export interface ListCarsResult {
   totalPages: number;
 }
 
+export interface CarFilterCounts {
+  totalInScope: number;
+  makes: Record<string, number>;
+  modelsByMake: Record<string, Record<string, number>>;
+  fuels: Record<FuelType, number>;
+  transmissions: Record<TransmissionType, number>;
+  bodyTypes: Record<BodyType, number>;
+  drives: Record<DriveType, number>;
+  conditions: Record<ConditionType, number>;
+  bounds: {
+    minPrice: number;
+    maxPrice: number;
+    minYear: number;
+    maxYear: number;
+    minMileageKm: number;
+    maxMileageKm: number;
+  };
+}
+
 function clampInt(value: number | undefined, fallback: number, min: number, max: number): number {
   if (value === undefined || !Number.isFinite(value)) return fallback;
   return Math.min(max, Math.max(min, Math.floor(value)));
@@ -69,6 +90,19 @@ function clampInt(value: number | undefined, fallback: number, min: number, max:
 
 function escapeLikePattern(term: string): string {
   return term.replace(/[\\%_]/g, (char) => `\\${char}`);
+}
+
+function parseAggregatedImages(rawJson: string | null | undefined): CarImageRow[] {
+  if (!rawJson) return [];
+  try {
+    const parsed = JSON.parse(rawJson) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return (parsed as CarImageRow[])
+      .filter((img) => img && typeof img.r2Key === 'string')
+      .sort((a, b) => a.position - b.position || a.id - b.id);
+  } catch {
+    return [];
+  }
 }
 
 /**
@@ -120,7 +154,7 @@ function buildOrderBy(sort: CarSortOption) {
 
 /**
  * Lists cars with optional filters, search, sorting, and pagination.
- * Executes 1 query when empty, or 2 queries total (cars + window total count, then batched images).
+ * Executes in 1 single D1 query (cars + window total count + correlated JSON images).
  */
 export async function listCars(
   db: MutaiDb,
@@ -142,6 +176,9 @@ export async function listCars(
 
   if (filters.make?.trim()) {
     conditions.push(sql`lower(${cars.make}) = lower(${filters.make.trim()})`);
+  }
+  if (filters.model?.trim()) {
+    conditions.push(sql`lower(${cars.model}) = lower(${filters.model.trim()})`);
   }
   if (filters.bodyType) {
     conditions.push(eq(cars.bodyType, filters.bodyType));
@@ -170,6 +207,9 @@ export async function listCars(
   if (typeof filters.maxYear === 'number' && Number.isFinite(filters.maxYear)) {
     conditions.push(lte(cars.year, Math.floor(filters.maxYear)));
   }
+  if (typeof filters.minMileageKm === 'number' && Number.isFinite(filters.minMileageKm)) {
+    conditions.push(gte(cars.mileageKm, Math.max(0, Math.floor(filters.minMileageKm))));
+  }
   if (typeof filters.maxMileageKm === 'number' && Number.isFinite(filters.maxMileageKm)) {
     conditions.push(lte(cars.mileageKm, Math.max(0, Math.floor(filters.maxMileageKm))));
   }
@@ -196,10 +236,28 @@ export async function listCars(
 
   const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
+  const imagesJsonSql = sql<string>`COALESCE(
+    (
+      SELECT json_group_array(
+        json_object(
+          'id', ci.id,
+          'carId', ci.car_id,
+          'r2Key', ci.r2_key,
+          'position', ci.position,
+          'altText', ci.alt_text
+        )
+      )
+      FROM car_images AS ci
+      WHERE ci.car_id = "cars"."id"
+    ),
+    '[]'
+  )`;
+
   const rows = await db
     .select({
       car: cars,
       totalCount: sql<number>`count(*) over()`,
+      imagesJson: imagesJsonSql,
     })
     .from(cars)
     .where(whereClause)
@@ -208,8 +266,10 @@ export async function listCars(
     .offset(offset);
 
   const total = rows.length > 0 ? Number(rows[0].totalCount) : 0;
-  const carRows = rows.map((row) => row.car);
-  const hydratedCars = await attachImages(db, carRows);
+  const hydratedCars: CarWithImages[] = rows.map((row) => ({
+    ...row.car,
+    images: parseAggregatedImages(row.imagesJson),
+  }));
 
   return {
     cars: hydratedCars,
@@ -218,6 +278,111 @@ export async function listCars(
     pageSize,
     totalPages: total === 0 ? 0 : Math.ceil(total / pageSize),
   };
+}
+
+interface FilterCountRow {
+  facet: string;
+  key1: string | null;
+  key2: string | null;
+  cnt: number;
+}
+
+/**
+ * Computes all sidebar filter counts and numeric range bounds in 1 single D1 SQL query.
+ */
+export async function getCarFilterCounts(
+  db: MutaiDb,
+  options: { includeSold?: boolean } = {},
+): Promise<CarFilterCounts> {
+  const statusPredicate = options.includeSold ? sql`1 = 1` : sql`status != 'sold'`;
+
+  const rows = await db.all<FilterCountRow>(sql`
+    WITH scoped AS (
+      SELECT make, model, fuel, transmission, body_type, drive, condition, price, year, mileage_km
+      FROM cars
+      WHERE ${statusPredicate}
+    )
+    SELECT 'make_model' AS facet, make AS key1, model AS key2, COUNT(*) AS cnt FROM scoped GROUP BY make, model
+    UNION ALL
+    SELECT 'fuel' AS facet, fuel AS key1, NULL AS key2, COUNT(*) AS cnt FROM scoped GROUP BY fuel
+    UNION ALL
+    SELECT 'transmission' AS facet, transmission AS key1, NULL AS key2, COUNT(*) AS cnt FROM scoped GROUP BY transmission
+    UNION ALL
+    SELECT 'body_type' AS facet, body_type AS key1, NULL AS key2, COUNT(*) AS cnt FROM scoped GROUP BY body_type
+    UNION ALL
+    SELECT 'drive' AS facet, drive AS key1, NULL AS key2, COUNT(*) AS cnt FROM scoped GROUP BY drive
+    UNION ALL
+    SELECT 'condition' AS facet, condition AS key1, NULL AS key2, COUNT(*) AS cnt FROM scoped GROUP BY condition
+    UNION ALL
+    SELECT 'bounds' AS facet,
+      CAST(COALESCE(MIN(price), 0) AS TEXT) || '|' || CAST(COALESCE(MAX(price), 0) AS TEXT) || '|' || CAST(COALESCE(MIN(year), 2012) AS TEXT) AS key1,
+      CAST(COALESCE(MAX(year), 2022) AS TEXT) || '|' || CAST(COALESCE(MIN(mileage_km), 0) AS TEXT) || '|' || CAST(COALESCE(MAX(mileage_km), 0) AS TEXT) AS key2,
+      COUNT(*) AS cnt
+    FROM scoped
+  `);
+
+  const counts: CarFilterCounts = {
+    totalInScope: 0,
+    makes: {},
+    modelsByMake: {},
+    fuels: { Petrol: 0, Diesel: 0, Hybrid: 0, Electric: 0 },
+    transmissions: { Automatic: 0, Manual: 0 },
+    bodyTypes: {
+      SUV: 0,
+      Saloon: 0,
+      Hatchback: 0,
+      Pickup: 0,
+      Van: 0,
+      'Station wagon': 0,
+    },
+    drives: { '2WD': 0, '4WD': 0, AWD: 0 },
+    conditions: { 'Foreign used': 0, 'Locally used': 0, New: 0 },
+    bounds: {
+      minPrice: 0,
+      maxPrice: 7000000,
+      minYear: 2012,
+      maxYear: 2022,
+      minMileageKm: 0,
+      maxMileageKm: 200000,
+    },
+  };
+
+  for (const row of rows) {
+    const cnt = Number(row.cnt) || 0;
+    if (row.facet === 'make_model' && row.key1 && row.key2) {
+      counts.makes[row.key1] = (counts.makes[row.key1] ?? 0) + cnt;
+      if (!counts.modelsByMake[row.key1]) {
+        counts.modelsByMake[row.key1] = {};
+      }
+      counts.modelsByMake[row.key1][row.key2] = cnt;
+    } else if (row.facet === 'fuel' && row.key1 && row.key1 in counts.fuels) {
+      counts.fuels[row.key1 as FuelType] = cnt;
+    } else if (row.facet === 'transmission' && row.key1 && row.key1 in counts.transmissions) {
+      counts.transmissions[row.key1 as TransmissionType] = cnt;
+    } else if (row.facet === 'body_type' && row.key1 && row.key1 in counts.bodyTypes) {
+      counts.bodyTypes[row.key1 as BodyType] = cnt;
+    } else if (row.facet === 'drive' && row.key1 && row.key1 in counts.drives) {
+      counts.drives[row.key1 as DriveType] = cnt;
+    } else if (row.facet === 'condition' && row.key1 && row.key1 in counts.conditions) {
+      counts.conditions[row.key1 as ConditionType] = cnt;
+    } else if (row.facet === 'bounds') {
+      counts.totalInScope = cnt;
+      if (row.key1 && row.key2) {
+        const [minPrice, maxPrice, minYear] = row.key1.split('|').map(Number);
+        const [maxYear, minMileageKm, maxMileageKm] = row.key2.split('|').map(Number);
+        counts.bounds = {
+          minPrice: Number.isFinite(minPrice) ? minPrice : 0,
+          maxPrice: Number.isFinite(maxPrice) ? maxPrice : 7000000,
+          minYear: Number.isFinite(minYear) ? minYear : 2012,
+          maxYear: Number.isFinite(maxYear) ? maxYear : 2022,
+          minMileageKm: Number.isFinite(minMileageKm) ? minMileageKm : 0,
+          maxMileageKm: Number.isFinite(maxMileageKm) ? maxMileageKm : 200000,
+        };
+      }
+    }
+  }
+
+  return counts;
 }
 
 /**
@@ -255,6 +420,20 @@ export async function getFeaturedCars(db: MutaiDb, limit = 4): Promise<CarWithIm
     .limit(safeLimit);
 
   return attachImages(db, rows);
+}
+
+/**
+ * Increments a vehicle's view count in 1 lightweight atomic SQL UPDATE.
+ * Intended to be invoked off the critical render path (e.g. via sendBeacon / waitUntil).
+ */
+export async function incrementCarViews(db: MutaiDb, slug: string): Promise<void> {
+  const cleanSlug = slug.trim().toLowerCase();
+  if (!cleanSlug) return;
+
+  await db
+    .update(cars)
+    .set({ views: sql`${cars.views} + 1` })
+    .where(eq(cars.slug, cleanSlug));
 }
 
 /**

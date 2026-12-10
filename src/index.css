@@ -98,6 +98,42 @@
   animation: quiet-skeleton 1.6s ease-in-out infinite;
 }
 
+.range-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  pointer-events: none;
+}
+
+.range-slider-thumb::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  pointer-events: auto;
+  height: 20px;
+  width: 20px;
+  border-radius: 9999px;
+  background-color: var(--color-midnight);
+  border: 2.5px solid var(--color-surface);
+  box-shadow: 0 1px 4px rgba(14, 17, 22, 0.32);
+  cursor: pointer;
+}
+
+.range-slider-thumb::-moz-range-thumb {
+  pointer-events: auto;
+  height: 20px;
+  width: 20px;
+  border-radius: 9999px;
+  background-color: var(--color-midnight);
+  border: 2.5px solid var(--color-surface);
+  box-shadow: 0 1px 4px rgba(14, 17, 22, 0.32);
+  cursor: pointer;
+}
+
+.range-slider-thumb:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--color-signal-red);
+  outline-offset: 2px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

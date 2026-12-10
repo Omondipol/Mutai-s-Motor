@@ -1,0 +1,718 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
+import {
+  AlertCircle,
+  Calendar,
+  Check,
+  ChevronRight,
+  Compass,
+  Cpu,
+  Download,
+  Fuel,
+  Gauge,
+  Heart,
+  MessageSquare,
+  Palette,
+  Phone,
+  Settings2,
+  Share2,
+} from 'lucide-react';
+import { siteConfig } from '../config/site.config';
+import { SEED_CARS } from '../db/seed-data';
+import { useCarCollections } from '../lib/car-collections';
+import {
+  buildCarEnquiryWhatsAppMessage,
+  buildCarSoldSourcingMessage,
+  formatBritishDate,
+  generateCarSpecSheetHtml,
+  getSimilarSeedCars,
+} from '../lib/car-detail-helpers';
+import { applyCarDocumentSeo, buildCarSeoMetadata, removeCarJsonLd } from '../lib/car-seo';
+import { getCarPhotoBadges } from '../lib/cars-catalogue';
+import { buildWhatsAppUrl, cn, formatMileage, formatPrice } from '../lib/format';
+import { AppLink } from '../lib/router';
+import { scheduleCarViewCount } from '../lib/view-counter';
+import { Badge, Button, ButtonLink, Card, Container, SectionHeading, WhatsAppIcon } from '../components/ui';
+import { CarActionModals, type CarActionModalMode } from '../components/cars/CarActionModals';
+import { CarPhotoGallery } from '../components/cars/CarPhotoGallery';
+import { InspectionSummarySection } from '../components/cars/InspectionSummarySection';
+import { InstalmentCalculatorSection } from '../components/cars/InstalmentCalculatorSection';
+import { VehicleCard } from '../components/cars/VehicleCard';
+import { NotFoundPage } from './NotFoundPage';
+
+interface CarDetailPageProps {
+  slug: string;
+}
+
+export function CarDetailPage({ slug }: CarDetailPageProps) {
+  const car = useMemo(() => SEED_CARS.find((item) => item.slug === slug), [slug]);
+  const { isFavourite, isComparing, toggleFavourite, toggleCompare } = useCarCollections();
+
+  const [modalMode, setModalMode] = useState<CarActionModalMode>(null);
+  const [shareFeedback, setShareFeedback] = useState<string | null>(null);
+
+  const similarCars = useMemo(
+    () => (car ? getSimilarSeedCars(SEED_CARS, car, 3) : []),
+    [car],
+  );
+
+  // SEO: unique title, description, WhatsApp Open Graph tags, and Schema.org JSON-LD
+  useEffect(() => {
+    if (!car) return;
+    const origin =
+      typeof window !== 'undefined' ? window.location.origin : 'https://mutaimotors.co.ke';
+    const seo = buildCarSeoMetadata(car, origin);
+    applyCarDocumentSeo(seo);
+
+    return () => {
+      removeCarJsonLd();
+    };
+  }, [car]);
+
+  // Lightweight non-blocking view counter (idle-scheduled + session-deduplicated)
+  useEffect(() => {
+    if (!car) return;
+    return scheduleCarViewCount(car.slug);
+  }, [car]);
+
+  useEffect(() => {
+    if (!shareFeedback) return;
+    const timer = window.setTimeout(() => setShareFeedback(null), 2800);
+    return () => window.clearTimeout(timer);
+  }, [shareFeedback]);
+
+  if (!car) {
+    return <NotFoundPage />;
+  }
+
+  const title = `${car.year} ${car.make} ${car.model}`;
+  const isSold = car.status === 'sold';
+  const badges = getCarPhotoBadges(car);
+  const hasPriceDrop = car.previousPrice !== null && car.previousPrice > car.price;
+  const priceSavings = hasPriceDrop && car.previousPrice ? car.previousPrice - car.price : 0;
+  const saved = isFavourite(car.slug);
+  const comparing = isComparing(car.slug);
+  const soldDateFormatted = formatBritishDate(car.soldAt);
+  const arrivalDateFormatted = formatBritishDate(car.arrivalDate);
+
+  const pageUrl =
+    typeof window !== 'undefined'
+      ? `${window.location.origin}/cars/${car.slug}`
+      : `https://mutaimotors.co.ke/cars/${car.slug}`;
+
+  const whatsAppEnquiryHref = buildWhatsAppUrl(buildCarEnquiryWhatsAppMessage(car, pageUrl));
+  const soldSourcingHref = buildWhatsAppUrl(buildCarSoldSourcingMessage(car));
+
+  const keyFacts = [
+    { label: 'Mileage', value: formatMileage(car.mileageKm), icon: Gauge },
+    { label: 'Fuel', value: car.fuel, icon: Fuel },
+    { label: 'Transmission', value: car.transmission, icon: Settings2 },
+    { label: 'Engine size', value: `${car.engineCc.toLocaleString('en-KE')} cc`, icon: Cpu },
+    { label: 'Drive', value: car.drive, icon: Compass },
+    { label: 'Colour', value: car.colour, icon: Palette },
+  ];
+
+  const fullSpecifications: Array<[string, string]> = [
+    ['Make', car.make],
+    ['Model', car.model],
+    ['Year', String(car.year)],
+    ['Body type', car.bodyType],
+    ['Condition', car.condition],
+    ['Mileage', formatMileage(car.mileageKm)],
+    ['Engine size', `${car.engineCc.toLocaleString('en-KE')} cc`],
+    ['Fuel', car.fuel],
+    ['Transmission', car.transmission],
+    ['Drive', car.drive],
+    ['Colour', car.colour],
+    ['Registration status', car.registrationStatus],
+    [
+      'Availability',
+      car.status === 'available'
+        ? 'Available in Nakuru'
+        : car.status === 'reserved'
+          ? 'Reserved'
+          : car.status === 'arriving'
+            ? arrivalDateFormatted
+              ? `Arriving soon (expected ${arrivalDateFormatted})`
+              : 'Arriving soon'
+            : soldDateFormatted
+              ? `Sold (${soldDateFormatted})`
+              : 'Sold',
+    ],
+    ['Reference', car.slug.toUpperCase()],
+  ];
+
+  const handleShare = async () => {
+    const shareText = `${title} — ${formatPrice(car.price)} at ${siteConfig.name}, ${siteConfig.city}`;
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        await navigator.share({ title, text: shareText, url: pageUrl });
+        setShareFeedback('Shared');
+        return;
+      }
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(pageUrl);
+        setShareFeedback('Link copied');
+        return;
+      }
+      setShareFeedback('Copy the address bar link');
+    } catch {
+      // User dismissed native share sheet
+    }
+  };
+
+  const handleDownloadSpecSheet = () => {
+    const html = generateCarSpecSheetHtml(car, pageUrl);
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const blobUrl = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = blobUrl;
+    link.download = `Mutai-Motors-${car.slug}.html`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+  };
+
+  const scrollToSimilar = () => {
+    const el = document.getElementById('similar-cars');
+    el?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  return (
+    <div className="animate-fade-in pb-24 lg:pb-16">
+      <Container className="py-5 sm:py-8 space-y-6">
+        {/* 1. Breadcrumb */}
+        <nav aria-label="Breadcrumb" data-testid="car-breadcrumb">
+          <ol className="flex flex-wrap items-center gap-1.5 text-xs sm:text-sm text-ink-secondary">
+            <li>
+              <AppLink href="/" className="hover:text-midnight transition-colors">
+                Home
+              </AppLink>
+            </li>
+            <li aria-hidden="true">
+              <ChevronRight className="w-3.5 h-3.5 text-steel" />
+            </li>
+            <li>
+              <AppLink href="/cars" className="hover:text-midnight transition-colors">
+                Cars
+              </AppLink>
+            </li>
+            <li aria-hidden="true">
+              <ChevronRight className="w-3.5 h-3.5 text-steel" />
+            </li>
+            <li aria-current="page" className="font-medium text-midnight truncate max-w-[220px] sm:max-w-none">
+              {title}
+            </li>
+          </ol>
+        </nav>
+
+        {/* 10. Clear Sold banner when sold */}
+        {isSold ? (
+          <div
+            role="status"
+            data-testid="sold-car-banner"
+            className="rounded-[8px] border border-midnight/20 bg-midnight text-bone p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+          >
+            <div className="flex items-start gap-3">
+              <AlertCircle className="w-5 h-5 text-brass shrink-0 mt-0.5" aria-hidden="true" />
+              <div className="space-y-1">
+                <p className="font-heading font-semibold text-base text-white">
+                  This car has been sold
+                  {soldDateFormatted ? ` (${soldDateFormatted})` : ''}
+                </p>
+                <p className="text-sm text-steel leading-relaxed">
+                  It has already found a new owner. Browse our similar available cars below, or
+                  message Joseph to help source another {car.make} {car.model}.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={scrollToSimilar}
+              >
+                See similar available cars
+              </Button>
+              <ButtonLink
+                href={soldSourcingHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                variant="secondary"
+                tone="dark"
+                size="sm"
+                leftIcon={<WhatsAppIcon className="w-4 h-4" />}
+              >
+                Source similar
+              </ButtonLink>
+            </div>
+          </div>
+        ) : null}
+
+        {/* Main responsive grid: Gallery (left top), Title+Action panel (right sticky / mobile 2nd), Details (left bottom) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+          {/* Gallery */}
+          <div className="lg:col-span-8 lg:col-start-1 lg:row-start-1">
+            <CarPhotoGallery images={car.images} carTitle={title} badges={badges} />
+          </div>
+
+          {/* 2 & 8. Title, Price & Action Panel (sticky on desktop, immediately below gallery on mobile) */}
+          <aside
+            aria-label="Vehicle summary and actions"
+            className="lg:col-span-4 lg:col-start-9 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-24"
+            data-testid="car-action-panel"
+          >
+            <Card padding="md" className="space-y-5">
+              {/* Badges + Save & Compare */}
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {badges.map((variant) => (
+                    <Badge key={variant} variant={variant} />
+                  ))}
+                  <span className="text-xs font-medium text-ink-secondary bg-bone border border-line px-2 py-1 rounded-[6px]">
+                    {car.condition}
+                  </span>
+                </div>
+
+                {!isSold ? (
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => toggleFavourite(car.slug)}
+                      aria-pressed={saved}
+                      aria-label={saved ? `Remove ${title} from saved cars` : `Save ${title}`}
+                      className={cn(
+                        'inline-flex items-center justify-center w-9 h-9 rounded-[8px] border transition-colors cursor-pointer',
+                        saved
+                          ? 'bg-signal text-white border-signal'
+                          : 'bg-surface text-midnight border-line hover:border-midnight',
+                      )}
+                    >
+                      <Heart className={cn('w-4 h-4', saved && 'fill-current')} aria-hidden="true" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => toggleCompare(car.slug)}
+                      aria-pressed={comparing}
+                      aria-label={comparing ? `Remove ${title} from compare` : `Compare ${title}`}
+                      className={cn(
+                        'inline-flex items-center gap-1.5 min-h-[36px] px-2.5 rounded-[8px] border text-xs font-medium transition-colors cursor-pointer',
+                        comparing
+                          ? 'bg-midnight text-bone border-midnight'
+                          : 'bg-surface text-ink-secondary border-line hover:border-midnight hover:text-midnight',
+                      )}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          'inline-flex items-center justify-center w-3.5 h-3.5 rounded-[3px] border',
+                          comparing
+                            ? 'bg-signal border-signal text-white'
+                            : 'border-[#B8B2A6] bg-surface',
+                        )}
+                      >
+                        {comparing ? <Check className="w-2.5 h-2.5 stroke-[3]" /> : null}
+                      </span>
+                      <span>Compare</span>
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+
+              {/* Title, year & large Signal red price */}
+              <div className="space-y-2">
+                <h1 className="font-heading font-semibold text-[24px] sm:text-[28px] leading-[1.18] tracking-[-0.02em] text-midnight">
+                  {title}
+                </h1>
+
+                <div className="pt-1 space-y-0.5">
+                  {hasPriceDrop && car.previousPrice ? (
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className="text-sm text-ink-secondary line-through tabular-nums">
+                        {formatPrice(car.previousPrice)}
+                      </p>
+                      <span className="text-xs font-medium text-signal tabular-nums">
+                        Save {formatPrice(priceSavings)}
+                      </span>
+                    </div>
+                  ) : null}
+
+                  <p
+                    className={cn(
+                      'font-heading font-bold text-[28px] sm:text-[32px] leading-tight tabular-nums',
+                      isSold ? 'text-ink-secondary line-through' : 'text-signal',
+                    )}
+                    data-testid="car-detail-price"
+                  >
+                    {formatPrice(car.price)}
+                  </p>
+                </div>
+
+                <p className="text-xs text-ink-secondary leading-relaxed">
+                  {car.registrationStatus}
+                </p>
+              </div>
+
+              {/* Primary & secondary action buttons */}
+              <div className="pt-4 border-t border-line space-y-2.5">
+                {isSold ? (
+                  <>
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="lg"
+                      fullWidth
+                      disabled
+                      leftIcon={<WhatsAppIcon className="w-4 h-4" />}
+                      data-testid="action-whatsapp"
+                    >
+                      Chat on WhatsApp
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="dark"
+                      size="lg"
+                      fullWidth
+                      disabled
+                      leftIcon={<Phone className="w-4 h-4" />}
+                      data-testid="action-call"
+                    >
+                      Call now
+                    </Button>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        fullWidth
+                        disabled
+                        leftIcon={<MessageSquare className="w-4 h-4" />}
+                        data-testid="action-enquire"
+                      >
+                        Enquire
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        fullWidth
+                        disabled
+                        leftIcon={<Calendar className="w-4 h-4" />}
+                        data-testid="action-test-drive"
+                      >
+                        Test drive
+                      </Button>
+                    </div>
+                    <p className="text-xs text-ink-secondary text-center pt-1">
+                      This vehicle is sold. Check similar available cars below.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <ButtonLink
+                      href={whatsAppEnquiryHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      variant="primary"
+                      size="lg"
+                      fullWidth
+                      leftIcon={<WhatsAppIcon className="w-4 h-4" />}
+                      data-testid="action-whatsapp"
+                    >
+                      Chat on WhatsApp
+                    </ButtonLink>
+
+                    <ButtonLink
+                      href={`tel:${siteConfig.phone}`}
+                      variant="dark"
+                      size="lg"
+                      fullWidth
+                      leftIcon={<Phone className="w-4 h-4" />}
+                      data-testid="action-call"
+                    >
+                      Call now ({siteConfig.phoneDisplay})
+                    </ButtonLink>
+
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        fullWidth
+                        onClick={() => setModalMode('enquiry')}
+                        leftIcon={<MessageSquare className="w-4 h-4" />}
+                        data-testid="action-enquire"
+                      >
+                        Enquire
+                      </Button>
+
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        fullWidth
+                        onClick={() => setModalMode('test-drive')}
+                        leftIcon={<Calendar className="w-4 h-4" />}
+                        data-testid="action-test-drive"
+                      >
+                        Book a test drive
+                      </Button>
+                    </div>
+                  </>
+                )}
+
+                {/* Share & Download car sheet */}
+                <div className="pt-2.5 border-t border-line grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={handleShare}
+                    disabled={isSold}
+                    data-testid="action-share"
+                    className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 py-2 rounded-[8px] border border-line bg-bone/70 text-xs font-medium text-midnight hover:border-midnight transition-colors disabled:opacity-45 disabled:pointer-events-none cursor-pointer"
+                  >
+                    <Share2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>{shareFeedback ?? 'Share'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleDownloadSpecSheet}
+                    disabled={isSold}
+                    data-testid="action-download-sheet"
+                    className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 py-2 rounded-[8px] border border-line bg-bone/70 text-xs font-medium text-midnight hover:border-midnight transition-colors disabled:opacity-45 disabled:pointer-events-none cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>Car sheet</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Showroom note */}
+              <div className="pt-3 border-t border-line text-xs text-ink-secondary space-y-1">
+                <p className="font-medium text-midnight">
+                  {siteConfig.name} — {siteConfig.city}
+                </p>
+                <p>{siteConfig.hours.weekdays}</p>
+              </div>
+            </Card>
+          </aside>
+
+          {/* Left details stack: Key facts, Description, Features, Inspection, Full Specs, Calculator */}
+          <div className="lg:col-span-8 lg:col-start-1 lg:row-start-2 space-y-6">
+            {/* 3. Key facts strip */}
+            <section aria-label="Key vehicle facts" data-testid="key-facts-strip">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+                {keyFacts.map((fact) => {
+                  const Icon = fact.icon;
+                  return (
+                    <div
+                      key={fact.label}
+                      className="rounded-[8px] bg-surface border border-line px-3 py-3 flex flex-col gap-1.5"
+                    >
+                      <Icon className="w-4 h-4 text-brass-dark shrink-0" aria-hidden="true" />
+                      <span className="text-[11px] text-ink-secondary leading-tight">
+                        {fact.label}
+                      </span>
+                      <span className="font-heading font-semibold text-sm text-midnight tabular-nums leading-snug">
+                        {fact.value}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* 4. Description + Two-column features list */}
+            <Card padding="md" className="space-y-6">
+              <div className="space-y-2.5">
+                <h2 className="font-heading font-semibold text-lg text-midnight">
+                  About this car
+                </h2>
+                <p className="text-[15px] leading-relaxed text-ink-secondary">{car.description}</p>
+              </div>
+
+              {car.features.length > 0 ? (
+                <div className="pt-5 border-t border-line space-y-3" data-testid="car-features-list">
+                  <h2 className="font-heading font-semibold text-lg text-midnight">Features</h2>
+                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5">
+                    {car.features.map((feature) => (
+                      <li key={feature} className="flex items-start gap-2 text-sm text-midnight">
+                        <Check
+                          className="w-4 h-4 text-brass-dark shrink-0 mt-0.5"
+                          aria-hidden="true"
+                        />
+                        <span>{feature}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+            </Card>
+
+            {/* 5. Inspection summary */}
+            <InspectionSummarySection inspection={car.inspection} />
+
+            {/* 6. Full specification table */}
+            <Card padding="md" className="space-y-4" data-testid="full-spec-table">
+              <h2 className="font-heading font-semibold text-lg text-midnight pb-3 border-b border-line">
+                Full specifications
+              </h2>
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-sm text-left">
+                  <tbody className="divide-y divide-line">
+                    {fullSpecifications.map(([label, value]) => (
+                      <tr key={label}>
+                        <th
+                          scope="row"
+                          className="py-2.5 pr-4 w-[42%] sm:w-[36%] font-medium text-ink-secondary align-top"
+                        >
+                          {label}
+                        </th>
+                        <td className="py-2.5 text-midnight font-medium tabular-nums align-top">
+                          {value}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+
+            {/* 7. Compact interactive instalment calculator */}
+            <InstalmentCalculatorSection price={car.price} carTitle={title} disabled={isSold} />
+          </div>
+        </div>
+
+        {/* 9 & 10. Similar cars row */}
+        {similarCars.length > 0 ? (
+          <section
+            id="similar-cars"
+            className="pt-8 sm:pt-10 border-t border-line space-y-6"
+            data-testid="similar-cars-section"
+          >
+            <SectionHeading
+              eyebrow={isSold ? 'Available right now in Nakuru' : 'More options on our yard'}
+              title={isSold ? 'Similar available cars' : 'Similar cars'}
+              description={
+                isSold
+                  ? `These clean vehicles are currently available on our Nakuru forecourt as alternatives to the sold ${car.make} ${car.model}.`
+                  : 'Comparable inspected vehicles currently standing on our Nakuru yard.'
+              }
+              action={
+                <ButtonLink href="/cars" variant="secondary" size="sm">
+                  Browse all cars
+                </ButtonLink>
+              }
+            />
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {similarCars.map((similarCar) => (
+                <VehicleCard key={similarCar.slug} car={similarCar} />
+              ))}
+            </div>
+          </section>
+        ) : null}
+      </Container>
+
+      {/* 8. Mobile sticky bottom bar: Call, WhatsApp, Enquire always visible */}
+      {typeof document !== 'undefined'
+        ? createPortal(
+            <div
+              data-testid="car-detail-action-bar"
+              className="fixed bottom-0 inset-x-0 z-50 lg:hidden bg-midnight border-t border-line-dark px-3 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] shadow-header"
+            >
+              <div className="grid grid-cols-3 gap-2">
+                {isSold ? (
+                  <>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      tone="dark"
+                      size="sm"
+                      fullWidth
+                      disabled
+                      leftIcon={<Phone className="w-4 h-4" />}
+                    >
+                      Call
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="sm"
+                      fullWidth
+                      disabled
+                      leftIcon={<WhatsAppIcon className="w-4 h-4" />}
+                    >
+                      WhatsApp
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      tone="dark"
+                      size="sm"
+                      fullWidth
+                      disabled
+                      leftIcon={<MessageSquare className="w-4 h-4" />}
+                    >
+                      Enquire
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <ButtonLink
+                      href={`tel:${siteConfig.phone}`}
+                      variant="secondary"
+                      tone="dark"
+                      size="sm"
+                      fullWidth
+                      leftIcon={<Phone className="w-4 h-4" />}
+                      className="px-2.5"
+                    >
+                      Call
+                    </ButtonLink>
+                    <ButtonLink
+                      href={whatsAppEnquiryHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      variant="primary"
+                      size="sm"
+                      fullWidth
+                      leftIcon={<WhatsAppIcon className="w-4 h-4" />}
+                      className="px-2.5"
+                    >
+                      WhatsApp
+                    </ButtonLink>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      tone="dark"
+                      size="sm"
+                      fullWidth
+                      onClick={() => setModalMode('enquiry')}
+                      leftIcon={<MessageSquare className="w-4 h-4" />}
+                      className="px-2.5"
+                    >
+                      Enquire
+                    </Button>
+                  </>
+                )}
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
+
+      {/* Enquiry & Test drive modals */}
+      <CarActionModals
+        mode={modalMode}
+        car={car}
+        pageUrl={pageUrl}
+        onClose={() => setModalMode(null)}
+      />
+    </div>
+  );
+}

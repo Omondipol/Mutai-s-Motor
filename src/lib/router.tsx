@@ -1,43 +1,63 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 
+export interface NavigateOptions {
+  replace?: boolean;
+  scroll?: boolean;
+}
+
 interface RouterContextValue {
   pathname: string;
-  navigate: (to: string) => void;
+  search: string;
+  navigate: (to: string, options?: NavigateOptions) => void;
 }
 
 const RouterContext = createContext<RouterContextValue>({
   pathname: '/',
+  search: '',
   navigate: () => {},
 });
 
-function getCurrentPath(): string {
-  if (typeof window === 'undefined') return '/';
-  return window.location.pathname || '/';
+function getCurrentLocation(): { pathname: string; search: string } {
+  if (typeof window === 'undefined') return { pathname: '/', search: '' };
+  return {
+    pathname: window.location.pathname || '/',
+    search: window.location.search || '',
+  };
 }
 
 export function RouterProvider({ children }: { children: React.ReactNode }) {
-  const [pathname, setPathname] = useState<string>(getCurrentPath);
+  const [location, setLocation] = useState(getCurrentLocation);
 
   useEffect(() => {
     const handlePopState = () => {
-      setPathname(getCurrentPath());
+      setLocation(getCurrentLocation());
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  const navigate = useCallback((to: string) => {
-    if (to === window.location.pathname) {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+  const navigate = useCallback((to: string, options?: NavigateOptions) => {
+    const currentFull = `${window.location.pathname}${window.location.search}`;
+    const shouldScroll = options?.scroll ?? true;
+    if (to === currentFull) {
+      if (shouldScroll) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
       return;
     }
-    window.history.pushState({}, '', to);
-    setPathname(to);
-    window.scrollTo({ top: 0 });
+    if (options?.replace) {
+      window.history.replaceState({}, '', to);
+    } else {
+      window.history.pushState({}, '', to);
+    }
+    setLocation(getCurrentLocation());
+    if (shouldScroll) {
+      window.scrollTo({ top: 0 });
+    }
   }, []);
 
   return (
-    <RouterContext.Provider value={{ pathname, navigate }}>
+    <RouterContext.Provider value={{ pathname: location.pathname, search: location.search, navigate }}>
       {children}
     </RouterContext.Provider>
   );

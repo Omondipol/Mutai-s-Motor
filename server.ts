@@ -1,0 +1,161 @@
+import 'dotenv/config';
+import express, { type NextFunction, type Request, type Response } from 'express';
+import fs from 'node:fs';
+import path from 'node:path';
+import multer from 'multer';
+import { createServer as createViteServer } from 'vite';
+import { incrementCarViews } from './src/db/queries';
+import { MAX_TRADE_IN_PHOTOS } from './src/lib/form-schemas';
+import { MAX_IMAGE_UPLOAD_BYTES } from './src/lib/r2-upload';
+import {
+  handleEnquirySubmission,
+  handleTestDriveSubmission,
+  handleTradeInSubmission,
+  type UploadedPhotoFile,
+} from './src/server/form-handlers';
+import { createLocalD1Handle, createLocalR2Bucket } from './src/server/local-d1';
+import { SlidingWindowRateLimiter, extractClientIpFromHeaders } from './src/server/rate-limit';
+
+const PORT = Number(process.env.PORT ?? 3000);
+const IS_PROD = process.env.NODE_ENV === 'production';
+
+async function startServer() {
+  const app = express();
+  app.set('trust proxy', 1);
+  app.disable('x-powered-by');
+
+  const dataDir = path.resolve(process.cwd(), '.local-data');
+  const dbPath = path.join(dataDir, 'mutai-motors.sqlite');
+  const r2Dir = path.join(dataDir, 'r2');
+
+  const { db } = await createLocalD1Handle(dbPath);
+  const bucket = createLocalR2Bucket(r2Dir);
+
+  // Limit repeat submissions per IP (8 per 10 minutes per form bucket)
+  const rateLimiter = new SlidingWindowRateLimiter({
+    windowMs: 10 * 60 * 1000,
+    maxRequests: 8,
+  });
+
+  const upload = multer({
+    storage: multer.memoryStorage(),
+    limits: {
+      files: MAX_TRADE_IN_PHOTOS,
+      fileSize: MAX_IMAGE_UPLOAD_BYTES,
+      fields: 20,
+    },
+  });
+
+  app.use(express.json({ limit: '256kb' }));
+
+  const getIp = (req: Request): string =>
+    extractClientIpFromHeaders(req.headers, req.ip ?? req.socket.remoteAddress ?? undefined);
+
+  // 1. Enquiry & contact form endpoint
+  app.post('/api/enquiries', async (req: Request, res: Response) => {
+    const result = await handleEnquirySubmission(req.body, {
+      db,
+      rateLimiter,
+      clientIp: getIp(req),
+    });
+    res.status(result.status).json(result.body);
+  });
+
+  // 2. Test drive booking endpoint
+  app.post('/api/test-drives', async (req: Request, res: Response) => {
+    const result = await handleTestDriveSubmission(req.body, {
+      db,
+      rateLimiter,
+      clientIp: getIp(req),
+    });
+    res.status(result.status).json(result.body);
+  });
+
+  // 3. Sell or trade-in valuation endpoint (up to 6 resized WebP photos -> R2)
+  app.post('/api/trade-ins', (req: Request, res: Response) => {
+    upload.array('photos', MAX_TRADE_IN_PHOTOS)(req, res, async (uploadError) => {
+      if (uploadError) {
+        let friendly = 'We could not process those photos. Please try uploading smaller JPG or PNG images.';
+        if (uploadError instanceof multer.MulterError) {
+          if (uploadError.code === 'LIMIT_FILE_SIZE') {
+            friendly = 'Each photo must be under 10 MB. Please choose smaller photos and try again.';
+          } else if (uploadError.code === 'LIMIT_FILE_COUNT' || uploadError.code === 'LIMIT_UNEXPECTED_FILE') {
+            friendly = `You can upload up to ${MAX_TRADE_IN_PHOTOS} photos of your car.`;
+          }
+        }
+        res.status(400).json({ ok: false, error: friendly, fieldErrors: { photos: friendly } });
+        return;
+      }
+
+      const rawFiles = (req.files as Express.Multer.File[] | undefined) ?? [];
+      const photos: UploadedPhotoFile[] = rawFiles.map((file) => ({
+        buffer: new Uint8Array(file.buffer),
+        mimeType: file.mimetype,
+        originalName: file.originalname,
+      }));
+
+      const result = await handleTradeInSubmission(req.body, photos, {
+        db,
+        bucket,
+        rateLimiter,
+        clientIp: getIp(req),
+      });
+      res.status(result.status).json(result.body);
+    });
+  });
+
+  // Lightweight non-blocking car view counter endpoint
+  app.post('/api/cars/:slug/view', async (req: Request, res: Response) => {
+    const rawSlug = Array.isArray(req.params.slug) ? req.params.slug[0] : req.params.slug;
+    const slug = (rawSlug ?? '').trim().slice(0, 120);
+    if (slug && /^[a-z0-9-]+$/i.test(slug)) {
+      await incrementCarViews(db, slug).catch(() => {});
+    }
+    res.status(204).end();
+  });
+
+  // Unknown API routes return friendly JSON 404
+  app.use('/api', (_req: Request, res: Response) => {
+    res.status(404).json({ ok: false, error: 'That service endpoint was not found.' });
+  });
+
+  // Malformed JSON body error handler (never leak raw stack traces)
+  app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
+    if (err instanceof SyntaxError && 'status' in err) {
+      res.status(400).json({
+        ok: false,
+        error: 'We could not read the form details. Please refresh the page and try again.',
+      });
+      return;
+    }
+    next(err);
+  });
+
+  if (!IS_PROD) {
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distDir = path.resolve(process.cwd(), 'dist');
+    const indexHtmlPath = path.join(distDir, 'index.html');
+    app.use(express.static(distDir, { index: false }));
+    app.get('*', (_req: Request, res: Response) => {
+      if (fs.existsSync(indexHtmlPath)) {
+        res.sendFile(indexHtmlPath);
+      } else {
+        res.status(503).send('Application build not found.');
+      }
+    });
+  }
+
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Mutai Motors server listening on http://0.0.0.0:${PORT}`);
+  });
+}
+
+startServer().catch((err) => {
+  console.error('Failed to start server:', err);
+  process.exit(1);
+});

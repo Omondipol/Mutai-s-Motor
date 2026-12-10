@@ -50,6 +50,16 @@ export interface CarInspection {
   bodyAndPaint: boolean;
   logbookAndChassisMatch: boolean;
   nakuruRoadTest: boolean;
+  engine?: boolean;
+  gearbox?: boolean;
+  brakes?: boolean;
+  suspension?: boolean;
+  tyres?: boolean;
+  electrics?: boolean;
+  accidentHistory?: boolean;
+  ownershipDocuments?: boolean;
+  inspectedBy?: string;
+  inspectedAt?: string;
 }
 
 export const cars = sqliteTable(

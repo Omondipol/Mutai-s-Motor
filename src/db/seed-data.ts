@@ -52,6 +52,16 @@ const FULL_INSPECTION: CarInspection = {
   bodyAndPaint: true,
   logbookAndChassisMatch: true,
   nakuruRoadTest: true,
+  engine: true,
+  gearbox: true,
+  brakes: true,
+  suspension: true,
+  tyres: true,
+  electrics: true,
+  accidentHistory: true,
+  ownershipDocuments: true,
+  inspectedBy: 'Mutai Motors Nakuru Workshop',
+  inspectedAt: '2026-12-06',
 };
 
 const ARRIVING_INSPECTION: CarInspection = {
@@ -63,6 +73,16 @@ const ARRIVING_INSPECTION: CarInspection = {
   bodyAndPaint: true,
   logbookAndChassisMatch: false,
   nakuruRoadTest: false,
+  engine: true,
+  gearbox: true,
+  brakes: true,
+  suspension: true,
+  tyres: true,
+  electrics: true,
+  accidentHistory: true,
+  ownershipDocuments: false,
+  inspectedBy: 'Pre-shipment QISJ check (Nakuru workshop check on arrival)',
+  inspectedAt: '2026-11-28',
 };
 
 function placeholderImages(title: string): SeedCarImage[] {

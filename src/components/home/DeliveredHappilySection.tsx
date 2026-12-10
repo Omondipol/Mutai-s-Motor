@@ -1,0 +1,45 @@
+import React from 'react';
+import { siteConfig } from '../../config/site.config';
+import { getCarImageSrcSet, getCarImageUrl } from '../../lib/images';
+import { Card, Container, SectionHeading } from '../ui';
+import { ProgressiveImage } from '../ui/ProgressiveImage';
+
+export function DeliveredHappilySection() {
+  return (
+    <section className="py-12 sm:py-16 border-t border-line bg-surface/60">
+      <Container className="space-y-6 sm:space-y-8">
+        <SectionHeading
+          eyebrow="Recent handovers"
+          title="Delivered happily"
+          description="A few recent keys handed over in Nakuru and neighbouring towns. Real customer handover photos coming here."
+        />
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {siteConfig.home.handovers.map((item) => (
+            <Card key={item.id} padding="none" className="flex flex-col">
+              <div className="aspect-[4/3] w-full overflow-hidden">
+                <ProgressiveImage
+                  src={getCarImageUrl(item.imageKey, 900)}
+                  srcSet={getCarImageSrcSet(item.imageKey)}
+                  sizes="(max-width: 640px) 92vw, (max-width: 1024px) 46vw, 23vw"
+                  alt={`${item.firstName} collecting ${item.carName} at Mutai Motors`}
+                  fallbackLabel={`${item.firstName} — ${item.carName}`}
+                />
+              </div>
+
+              <div className="p-4 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-heading font-semibold text-sm text-midnight">
+                    {item.firstName}
+                  </p>
+                  <p className="text-[13px] text-ink-secondary truncate">{item.carName}</p>
+                </div>
+                <span className="text-xs text-ink-secondary shrink-0">{item.town}</span>
+              </div>
+            </Card>
+          ))}
+        </div>
+      </Container>
+    </section>
+  );
+}

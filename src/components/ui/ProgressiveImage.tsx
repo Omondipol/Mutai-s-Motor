@@ -1,0 +1,77 @@
+import React, { useState } from 'react';
+import { Car } from 'lucide-react';
+import { cn } from '../../lib/format';
+import { Skeleton } from './Skeleton';
+
+interface ProgressiveImageProps {
+  src: string;
+  srcSet?: string;
+  sizes?: string;
+  alt: string;
+  className?: string;
+  imgClassName?: string;
+  loading?: 'lazy' | 'eager';
+  tone?: 'light' | 'dark';
+  fallbackLabel?: string;
+}
+
+export function ProgressiveImage({
+  src,
+  srcSet,
+  sizes,
+  alt,
+  className,
+  imgClassName,
+  loading = 'lazy',
+  tone = 'light',
+  fallbackLabel,
+}: ProgressiveImageProps) {
+  const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  return (
+    <div
+      className={cn(
+        'relative w-full h-full overflow-hidden',
+        tone === 'dark' ? 'bg-graphite' : 'bg-[#D6D9DE]',
+        className,
+      )}
+    >
+      {!loaded && !failed ? (
+        <Skeleton
+          tone={tone}
+          className="absolute inset-0 w-full h-full rounded-none z-10"
+        />
+      ) : null}
+
+      {!failed ? (
+        <img
+          src={src}
+          srcSet={srcSet}
+          sizes={sizes}
+          alt={alt}
+          loading={loading}
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onLoad={() => setLoaded(true)}
+          onError={() => setFailed(true)}
+          className={cn(
+            'w-full h-full object-cover transition-opacity duration-200',
+            loaded ? 'opacity-100' : 'opacity-0',
+            imgClassName,
+          )}
+        />
+      ) : (
+        <div
+          className={cn(
+            'w-full h-full flex flex-col items-center justify-center gap-2 p-4 text-center',
+            tone === 'dark' ? 'bg-graphite text-steel' : 'bg-[#D6D9DE] text-ink-secondary',
+          )}
+        >
+          <Car className="w-7 h-7 text-brass" aria-hidden="true" />
+          <span className="text-xs font-medium">{fallbackLabel ?? alt}</span>
+        </div>
+      )}
+    </div>
+  );
+}
