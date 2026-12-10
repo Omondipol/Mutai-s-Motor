@@ -219,12 +219,12 @@ export function CarDetailPage({ slug }: CarDetailPageProps) {
               <AlertCircle className="w-5 h-5 text-brass shrink-0 mt-0.5" aria-hidden="true" />
               <div className="space-y-1">
                 <p className="font-heading font-semibold text-base text-white">
-                  This car has been sold
-                  {soldDateFormatted ? ` (${soldDateFormatted})` : ''}
+                  This one has found a new owner
+                  {soldDateFormatted ? ` (${soldDateFormatted})` : ''}.
                 </p>
                 <p className="text-sm text-steel leading-relaxed">
-                  It has already found a new owner. Browse our similar available cars below, or
-                  message Joseph to help source another {car.make} {car.model}.
+                  Here are similar cars ready for viewing in Nakuru, or message Joseph on WhatsApp
+                  and we will look out for another {car.make} {car.model}.
                 </p>
               </div>
             </div>
@@ -409,7 +409,7 @@ export function CarDetailPage({ slug }: CarDetailPageProps) {
                       </Button>
                     </div>
                     <p className="text-xs text-ink-secondary text-center pt-1">
-                      This vehicle is sold. Check similar available cars below.
+                      This one has found a new owner. Here are similar cars below.
                     </p>
                   </>
                 ) : (
@@ -600,7 +600,7 @@ export function CarDetailPage({ slug }: CarDetailPageProps) {
               title={isSold ? 'Similar available cars' : 'Similar cars'}
               description={
                 isSold
-                  ? `These clean vehicles are currently available on our Nakuru forecourt as alternatives to the sold ${car.make} ${car.model}.`
+                  ? `This one has found a new owner. Here are similar cars currently standing on our Nakuru yard.`
                   : 'Comparable inspected vehicles currently standing on our Nakuru yard.'
               }
               action={

@@ -294,12 +294,12 @@ export function CarsPage() {
                 >
                   <div className="space-y-2">
                     <h2 className="font-heading font-semibold text-xl text-midnight">
-                      No cars match those filters right now
+                      Nothing matches those filters today
                     </h2>
                     <p className="text-[15px] text-ink-secondary leading-relaxed">
-                      Stock on our Nakuru yard moves quickly, and we also source clean vehicles to
-                      order. Send Joseph your preferred model and budget on WhatsApp and we can help
-                      find the right car for you.
+                      Cars on our Nakuru yard move fast, and we also source clean units to order.
+                      Tell Joseph your preferred model and budget on WhatsApp and he will help find
+                      the right one for you.
                     </p>
                   </div>
 

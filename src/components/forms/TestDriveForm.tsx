@@ -166,7 +166,7 @@ export function TestDriveForm({
 
     return (
       <FormConfirmationCard
-        title="Test drive request received"
+        title="Test drive slot noted"
         message={confirmationMessage}
         whatsAppHref={buildWhatsAppUrl(waText)}
         whatsAppLabel="Confirm on WhatsApp"

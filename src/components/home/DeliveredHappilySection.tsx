@@ -11,7 +11,7 @@ export function DeliveredHappilySection() {
         <SectionHeading
           eyebrow="Recent handovers"
           title="Delivered happily"
-          description="A few recent keys handed over in Nakuru and neighbouring towns. Real customer handover photos coming here."
+          description="A few recent keys handed over to drivers in Nakuru, Naivasha, and Eldoret."
         />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">

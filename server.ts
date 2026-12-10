@@ -16,7 +16,11 @@ import {
   handleTradeInSubmission,
   type UploadedPhotoFile,
 } from './src/server/form-handlers';
-import { createLocalD1Handle, createLocalR2Bucket } from './src/server/local-d1';
+import {
+  createLocalBackupStorage,
+  createLocalD1Handle,
+  createLocalR2Bucket,
+} from './src/server/local-d1';
 import { SlidingWindowRateLimiter, extractClientIpFromHeaders } from './src/server/rate-limit';
 
 const PORT = Number(process.env.PORT ?? 3000);
@@ -33,6 +37,7 @@ async function startServer() {
 
   const { db } = await createLocalD1Handle(dbPath);
   const bucket = createLocalR2Bucket(r2Dir);
+  const backupStorage = createLocalBackupStorage(r2Dir);
 
   // Limit repeat submissions per IP (8 per 10 minutes per form bucket)
   const rateLimiter = new SlidingWindowRateLimiter({
@@ -62,7 +67,13 @@ async function startServer() {
   // Serve resized WebP photos uploaded to local R2 (strictly path-confined inside r2Dir)
   app.get('/media/*', (req: Request, res: Response) => {
     const rawKey = decodeURIComponent(req.path.replace(/^\/media\//, ''));
-    if (!rawKey || !rawKey.endsWith('.webp') || rawKey.includes('..') || rawKey.includes('\\')) {
+    if (
+      !rawKey ||
+      rawKey.startsWith('backups/') ||
+      !rawKey.endsWith('.webp') ||
+      rawKey.includes('..') ||
+      rawKey.includes('\\')
+    ) {
       res.status(404).end();
       return;
     }
@@ -125,7 +136,15 @@ async function startServer() {
   });
 
   // Protected Admin API routes
-  app.use('/api/admin', createAdminRouter({ db, bucket }));
+  app.use(
+    '/api/admin',
+    createAdminRouter({
+      db,
+      bucket,
+      backupStorage,
+      sessionSecret: process.env.SESSION_SECRET,
+    }),
+  );
 
   const getIp = (req: Request): string =>
     extractClientIpFromHeaders(req.headers, req.ip ?? req.socket.remoteAddress ?? undefined);

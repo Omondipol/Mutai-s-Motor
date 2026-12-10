@@ -1217,31 +1217,47 @@ export function AdminCarEditorView({ carId, onSaved }: AdminCarEditorViewProps) 
             </AppLink>
           )}
 
-          {step < STEPS.length - 1 ? (
-            <Button
-              type="button"
-              variant="primary"
-              size="lg"
-              rightIcon={<ArrowRight className="w-4 h-4" />}
-              onClick={() => setStep((s) => Math.min(STEPS.length - 1, s + 1))}
-              data-testid="editor-next-step-btn"
-              className="min-h-[48px]"
-            >
-              Next: {STEPS[step + 1].label}
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              variant="primary"
-              size="lg"
-              disabled={saving}
-              onClick={() => void handleSave()}
-              data-testid="editor-save-car-btn"
-              className="min-h-[50px] px-6 text-base"
-            >
-              {saving ? 'Saving car...' : isEditing ? 'Save changes' : 'Publish car'}
-            </Button>
-          )}
+          <div className="flex flex-wrap items-center justify-end gap-2.5">
+            {isEditing && step < STEPS.length - 1 && (
+              <Button
+                type="button"
+                variant="primary"
+                size="lg"
+                disabled={saving}
+                onClick={() => void handleSave()}
+                data-testid="editor-save-car-btn"
+                className="min-h-[48px]"
+              >
+                {saving ? 'Saving...' : 'Save changes'}
+              </Button>
+            )}
+
+            {step < STEPS.length - 1 ? (
+              <Button
+                type="button"
+                variant={isEditing ? 'secondary' : 'primary'}
+                size="lg"
+                rightIcon={<ArrowRight className="w-4 h-4" />}
+                onClick={() => setStep((s) => Math.min(STEPS.length - 1, s + 1))}
+                data-testid="editor-next-step-btn"
+                className="min-h-[48px]"
+              >
+                Next: {STEPS[step + 1].label}
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                variant="primary"
+                size="lg"
+                disabled={saving}
+                onClick={() => void handleSave()}
+                data-testid="editor-save-car-btn"
+                className="min-h-[50px] px-6 text-base"
+              >
+                {saving ? 'Saving car...' : isEditing ? 'Save changes' : 'Publish car'}
+              </Button>
+            )}
+          </div>
         </div>
       </Card>
     </div>

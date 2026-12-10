@@ -1,11 +1,19 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { ArrowLeft } from 'lucide-react';
-import { featuredCarPlaceholders } from '../data/featuredCars';
 import { buildWhatsAppUrl } from '../lib/format';
-import { FeaturedCarCard } from '../components/cars/FeaturedCarCard';
+import { useLiveCars } from '../lib/live-cars';
+import { VehicleCard } from '../components/cars/VehicleCard';
 import { ButtonLink, Container, SectionHeading, WhatsAppIcon } from '../components/ui';
 
 export function NotFoundPage() {
+  const { cars } = useLiveCars();
+
+  const availableHighlights = useMemo(() => {
+    const active = cars.filter((car) => car.status === 'available');
+    const featured = active.filter((car) => car.featured);
+    return (featured.length >= 3 ? featured : active).slice(0, 3);
+  }, [cars]);
+
   return (
     <div className="animate-fade-in">
       <section className="bg-midnight text-white py-14 sm:py-20 border-b border-line-dark">
@@ -17,13 +25,13 @@ export function NotFoundPage() {
             </div>
 
             <h1 className="font-heading font-semibold text-[30px] sm:text-[40px] leading-[1.15] tracking-[-0.02em] text-white">
-              This page has found a new owner
+              This one has found a new owner
             </h1>
 
             <p className="text-[15px] sm:text-base leading-relaxed text-steel">
               The car or page you followed may have been sold or moved. Our Nakuru stock changes
-              every week, so take a look at what is currently ready for viewing or send us a quick
-              message on WhatsApp.
+              every week, so take a look at what is standing on our yard today or send Joseph a
+              quick WhatsApp message.
             </p>
 
             <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
@@ -54,26 +62,28 @@ export function NotFoundPage() {
         </Container>
       </section>
 
-      <section className="py-12 sm:py-16">
-        <Container className="space-y-8">
-          <SectionHeading
-            eyebrow="Currently in Nakuru"
-            title="Featured vehicles ready for viewing"
-            description="Every vehicle on our forecourt is checked for clean mileage, tyre condition, and verified NTSA logbook details."
-            action={
-              <ButtonLink href="/cars" variant="secondary" size="sm">
-                View all cars
-              </ButtonLink>
-            }
-          />
+      {availableHighlights.length > 0 ? (
+        <section className="py-12 sm:py-16">
+          <Container className="space-y-8">
+            <SectionHeading
+              eyebrow="Currently in Nakuru"
+              title="Similar cars ready for viewing"
+              description="Every car on our yard is checked for clean mileage, solid tyres, and verified NTSA logbook details."
+              action={
+                <ButtonLink href="/cars" variant="secondary" size="sm">
+                  View all cars
+                </ButtonLink>
+              }
+            />
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {featuredCarPlaceholders.map((car) => (
-              <FeaturedCarCard key={car.slug} car={car} />
-            ))}
-          </div>
-        </Container>
-      </section>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {availableHighlights.map((car) => (
+                <VehicleCard key={car.slug} car={car} />
+              ))}
+            </div>
+          </Container>
+        </section>
+      ) : null}
     </div>
   );
 }

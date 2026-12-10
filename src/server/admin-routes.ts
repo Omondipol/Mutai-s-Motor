@@ -22,9 +22,16 @@ import {
   deleteAdminSession,
   getSessionAdminUser,
   parseCookieHeader,
+  signSessionCookieValue,
   verifyPasswordPbkdf2,
   type AuthenticatedAdminUser,
 } from './admin-auth';
+import {
+  getBackupStatusSummary,
+  getOrCreateLatestBackupDownload,
+  runWeeklyBackupToR2,
+  type BackupStorageAdapter,
+} from './backups';
 import {
   applyAdminCarQuickAction,
   createAdminCar,
@@ -50,6 +57,8 @@ interface AdminRequest extends Request {
 export interface CreateAdminRouterDeps {
   db: MutaiDb;
   bucket: R2StorageBucket;
+  backupStorage?: BackupStorageAdapter;
+  sessionSecret?: string;
 }
 
 function isTrustedMutationRequest(req: Request): boolean {
@@ -71,7 +80,12 @@ function isTrustedMutationRequest(req: Request): boolean {
   return false;
 }
 
-export function createAdminRouter({ db, bucket }: CreateAdminRouterDeps): express.Router {
+export function createAdminRouter({
+  db,
+  bucket,
+  backupStorage,
+  sessionSecret,
+}: CreateAdminRouterDeps): express.Router {
   const router = express.Router();
   const lockoutTracker = new LoginLockoutTracker();
   const loginRateLimiter = createLoginRateLimiter();
@@ -114,7 +128,7 @@ export function createAdminRouter({ db, bucket }: CreateAdminRouterDeps): expres
     const cookies = parseCookieHeader(req.headers.cookie);
     const sessionId = cookies[ADMIN_SESSION_COOKIE];
     const [user, counts] = await Promise.all([
-      getSessionAdminUser(db, sessionId),
+      getSessionAdminUser(db, sessionId, new Date(), sessionSecret),
       countAdminUsersByRole(db),
     ]);
 
@@ -157,9 +171,10 @@ export function createAdminRouter({ db, bucket }: CreateAdminRouterDeps): expres
     }
 
     const session = await createAdminSession(db, created.user.id);
+    const cookieVal = await signSessionCookieValue(session.sessionId, sessionSecret);
     res.setHeader(
       'Set-Cookie',
-      buildSessionSetCookieHeader(session.sessionId, Math.floor(SESSION_DURATION_MS / 1000)),
+      buildSessionSetCookieHeader(cookieVal, Math.floor(SESSION_DURATION_MS / 1000)),
     );
     res.status(201).json({ ok: true, user: created.user });
   });
@@ -224,9 +239,10 @@ export function createAdminRouter({ db, bucket }: CreateAdminRouterDeps): expres
 
     lockoutTracker.clear(lockKey);
     const session = await createAdminSession(db, account.id);
+    const cookieVal = await signSessionCookieValue(session.sessionId, sessionSecret);
     res.setHeader(
       'Set-Cookie',
-      buildSessionSetCookieHeader(session.sessionId, Math.floor(SESSION_DURATION_MS / 1000)),
+      buildSessionSetCookieHeader(cookieVal, Math.floor(SESSION_DURATION_MS / 1000)),
     );
 
     res.json({
@@ -243,7 +259,7 @@ export function createAdminRouter({ db, bucket }: CreateAdminRouterDeps): expres
   // Logout
   router.post('/auth/logout', async (req: Request, res: Response) => {
     const cookies = parseCookieHeader(req.headers.cookie);
-    await deleteAdminSession(db, cookies[ADMIN_SESSION_COOKIE]);
+    await deleteAdminSession(db, cookies[ADMIN_SESSION_COOKIE], sessionSecret);
     res.setHeader('Set-Cookie', buildClearSessionCookieHeader());
     res.json({ ok: true });
   });
@@ -254,7 +270,7 @@ export function createAdminRouter({ db, bucket }: CreateAdminRouterDeps): expres
   router.use(async (req: AdminRequest, res: Response, next: NextFunction) => {
     const cookies = parseCookieHeader(req.headers.cookie);
     const sessionId = cookies[ADMIN_SESSION_COOKIE];
-    const user = await getSessionAdminUser(db, sessionId);
+    const user = await getSessionAdminUser(db, sessionId, new Date(), sessionSecret);
 
     if (!user) {
       res.status(401).json({
@@ -446,6 +462,45 @@ export function createAdminRouter({ db, bucket }: CreateAdminRouterDeps): expres
     }
 
     res.json({ ok: true });
+  });
+
+  // Weekly backups status, manual snapshot trigger, and protected latest backup download
+  router.get('/backups', async (_req: AdminRequest, res: Response) => {
+    if (!backupStorage) {
+      res.status(503).json({ ok: false, error: 'Backup storage is not configured.' });
+      return;
+    }
+    const summary = await getBackupStatusSummary(backupStorage);
+    res.json({ ok: true, ...summary });
+  });
+
+  router.post('/backups/run', async (_req: AdminRequest, res: Response) => {
+    if (!backupStorage) {
+      res.status(503).json({ ok: false, error: 'Backup storage is not configured.' });
+      return;
+    }
+    try {
+      const result = await runWeeklyBackupToR2(db, backupStorage);
+      res.status(201).json({ ok: true, backup: result });
+    } catch {
+      res.status(500).json({ ok: false, error: 'Could not create backup right now. Please try again.' });
+    }
+  });
+
+  router.get('/backups/latest', async (_req: AdminRequest, res: Response) => {
+    if (!backupStorage) {
+      res.status(503).json({ ok: false, error: 'Backup storage is not configured.' });
+      return;
+    }
+    try {
+      const file = await getOrCreateLatestBackupDownload(db, backupStorage);
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="${file.filename}"`);
+      res.setHeader('X-Backup-Filename', file.filename);
+      res.status(200).send(Buffer.from(file.body));
+    } catch {
+      res.status(500).json({ ok: false, error: 'Could not download the latest backup right now.' });
+    }
   });
 
   return router;

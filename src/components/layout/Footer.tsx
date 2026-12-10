@@ -117,8 +117,8 @@ export function Footer() {
                 </div>
               </div>
               <p className="text-xs leading-relaxed text-steel pt-1">
-                Driving in from Nairobi, Naivasha, or Eldoret? Send a quick WhatsApp message ahead
-                so we have the car ready for viewing.
+                Karibu anytime. Driving in from Nairobi, Naivasha, or Eldoret? Send a quick
+                WhatsApp message first so we pull the car out front for you.
               </p>
             </div>
           </div>

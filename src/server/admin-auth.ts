@@ -142,6 +142,65 @@ export function generateSessionToken(): string {
   return bytesToHex(bytes);
 }
 
+async function computeHmacSha256Hex(message: string, secret: string): Promise<string> {
+  const subtle = globalThis.crypto.subtle;
+  const key = await subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  );
+  const sig = await subtle.sign('HMAC', key, new TextEncoder().encode(message));
+  return bytesToHex(new Uint8Array(sig));
+}
+
+/**
+ * Signs a session ID with HMAC-SHA256 when `SESSION_SECRET` is configured.
+ * Falls back to the raw high-entropy session ID in local dev when unset.
+ */
+export async function signSessionCookieValue(
+  sessionId: string,
+  sessionSecret?: string,
+): Promise<string> {
+  const secret = (sessionSecret ?? '').trim();
+  if (!secret) return sessionId;
+  const sig = await computeHmacSha256Hex(sessionId, secret);
+  return `${sessionId}.${sig}`;
+}
+
+/**
+ * Verifies a signed `<sessionId>.<hmac>` cookie value in constant time when
+ * `SESSION_SECRET` is configured and returns the raw session ID for D1 lookup.
+ */
+export async function verifySessionCookieValue(
+  rawCookieValue: string | undefined,
+  sessionSecret?: string,
+): Promise<string | null> {
+  const value = (rawCookieValue ?? '').trim();
+  if (!value) return null;
+
+  const secret = (sessionSecret ?? '').trim();
+  if (!secret) {
+    // Allow raw opaque tokens in local dev; strip trailing signature only if invalid format isn't present
+    return /^[a-f0-9]{64}$/i.test(value) ? value : null;
+  }
+
+  const dotIdx = value.indexOf('.');
+  if (dotIdx <= 0) return null;
+
+  const sessionId = value.slice(0, dotIdx);
+  const providedSig = value.slice(dotIdx + 1);
+  if (!/^[a-f0-9]{64}$/i.test(sessionId) || !/^[a-f0-9]{64}$/i.test(providedSig)) {
+    return null;
+  }
+
+  const expectedSig = await computeHmacSha256Hex(sessionId, secret);
+  const a = new TextEncoder().encode(providedSig.toLowerCase());
+  const b = new TextEncoder().encode(expectedSig.toLowerCase());
+  return timingSafeEqualBytes(a, b) ? sessionId : null;
+}
+
 export function parseCookieHeader(cookieHeader: string | undefined): Record<string, string> {
   const map: Record<string, string> = {};
   if (!cookieHeader) return map;
@@ -158,8 +217,8 @@ export function parseCookieHeader(cookieHeader: string | undefined): Record<stri
   return map;
 }
 
-export function buildSessionSetCookieHeader(sessionId: string, maxAgeSeconds: number): string {
-  const encoded = encodeURIComponent(sessionId);
+export function buildSessionSetCookieHeader(sessionValue: string, maxAgeSeconds: number): string {
+  const encoded = encodeURIComponent(sessionValue);
   return `${ADMIN_SESSION_COOKIE}=${encoded}; Path=/; HttpOnly; Secure; SameSite=None; Partitioned; Max-Age=${maxAgeSeconds}`;
 }
 
@@ -189,10 +248,11 @@ export async function createAdminSession(
 
 export async function getSessionAdminUser(
   db: MutaiDb,
-  sessionId: string | undefined,
+  sessionCookieValue: string | undefined,
   now: Date = new Date(),
+  sessionSecret?: string,
 ): Promise<AuthenticatedAdminUser | null> {
-  const token = (sessionId ?? '').trim();
+  const token = await verifySessionCookieValue(sessionCookieValue, sessionSecret);
   if (!token || token.length < 32) return null;
 
   const rows = await db
@@ -210,8 +270,12 @@ export async function getSessionAdminUser(
   return rows[0] ?? null;
 }
 
-export async function deleteAdminSession(db: MutaiDb, sessionId: string | undefined): Promise<void> {
-  const token = (sessionId ?? '').trim();
+export async function deleteAdminSession(
+  db: MutaiDb,
+  sessionCookieValue: string | undefined,
+  sessionSecret?: string,
+): Promise<void> {
+  const token = await verifySessionCookieValue(sessionCookieValue, sessionSecret);
   if (!token) return;
   await db.delete(sessions).where(eq(sessions.id, token));
 }

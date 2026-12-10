@@ -39,15 +39,15 @@ export function HeroSection({ cars }: HeroSectionProps) {
   };
 
   return (
-    <section className="bg-midnight text-white py-10 sm:py-14 lg:py-16 border-b border-line-dark">
-      <Container className="space-y-8 lg:space-y-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
+    <section className="bg-midnight text-white py-7 sm:py-14 lg:py-16 border-b border-line-dark">
+      <Container className="space-y-6 sm:space-y-8 lg:space-y-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-stretch">
           {/* Left column: Headline, copy, search card, primary CTAs */}
-          <div className="lg:col-span-7 flex flex-col justify-center space-y-6">
-            <div className="space-y-4">
+          <div className="lg:col-span-7 flex flex-col justify-center space-y-5 sm:space-y-6">
+            <div className="space-y-3 sm:space-y-4">
               <div className="inline-flex items-center gap-2 text-xs font-medium tracking-[0.04em] text-brass">
                 <span className="inline-block w-6 h-[2px] bg-brass" aria-hidden="true" />
-                <span>{siteConfig.city}, {siteConfig.country}</span>
+                <span>Karibu &middot; {siteConfig.city}, {siteConfig.country}</span>
               </div>
 
               <h1 className="font-heading font-semibold text-[30px] sm:text-[40px] lg:text-[44px] leading-[1.12] tracking-[-0.02em] text-white">
@@ -153,7 +153,7 @@ export function HeroSection({ cars }: HeroSectionProps) {
               <div className="relative z-20 bg-midnight/95 border-t border-line-dark px-4 py-3.5 sm:px-5 sm:py-4">
                 <p className="text-xs font-medium text-brass">{siteConfig.name} — {siteConfig.city}</p>
                 <p className="mt-0.5 text-sm text-bone">
-                  Showroom vehicle photo placeholder ({siteConfig.hours.summary})
+                  Open {siteConfig.hours.summary} &middot; Inspect before you pay
                 </p>
               </div>
             </div>

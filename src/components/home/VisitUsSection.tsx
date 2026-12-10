@@ -11,7 +11,7 @@ export function VisitUsSection() {
         <SectionHeading
           eyebrow={`Find us in ${siteConfig.city}`}
           title="Visit us"
-          description="Visit our car dealer yard in Nakuru to inspect vehicles in person, review original logbooks, and take a short test drive."
+          description="Karibu to our yard in Nakuru. Look over any car in person, check the original logbook, and take it for a short drive."
         />
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">

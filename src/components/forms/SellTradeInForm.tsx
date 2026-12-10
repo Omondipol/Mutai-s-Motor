@@ -222,7 +222,7 @@ export function SellTradeInForm() {
 
     return (
       <FormConfirmationCard
-        title="Car valuation request received"
+        title="Details received — asante"
         message={confirmationMessage}
         whatsAppHref={buildWhatsAppUrl(waText)}
         whatsAppLabel="Share more on WhatsApp"

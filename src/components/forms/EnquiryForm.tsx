@@ -133,7 +133,7 @@ export function EnquiryForm({
 
     return (
       <FormConfirmationCard
-        title="Enquiry received"
+        title="Message received — asante"
         message={confirmationMessage}
         whatsAppHref={buildWhatsAppUrl(waText)}
         whatsAppLabel="Follow up on WhatsApp"

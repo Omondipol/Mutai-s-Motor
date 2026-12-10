@@ -10,25 +10,41 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*", "/media/*", "/sitemap.xml", "/admin", "/admin/*"]
   },
-  // Bind D1 and R2 either in the Cloudflare Dashboard (Settings -> Bindings)
-  // or uncomment below after creating them with `wrangler d1 create mutai-motors-db`
-  // and `wrangler r2 bucket create mutai-motors-media`:
-  //
-  // "d1_databases": [
-  //   {
-  //     "binding": "DB",
-  //     "database_name": "mutai-motors-db",
-  //     "database_id": "YOUR_D1_DATABASE_ID",
-  //     "migrations_dir": "drizzle"
-  //   }
-  // ],
-  // "r2_buckets": [
-  //   {
-  //     "binding": "MEDIA",
-  //     "bucket_name": "mutai-motors-media"
-  //   }
-  // ],
+  // Cloudflare D1 database binding.
+  // Replace "REPLACE_WITH_D1_DATABASE_ID" with the UUID printed by:
+  //   npx wrangler d1 create mutai-motors-db
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "mutai-motors-db",
+      "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+      "migrations_dir": "drizzle"
+    }
+  ],
+  // Cloudflare R2 bucket binding for car photos and weekly JSON backups (backups/).
+  // Create with: npx wrangler r2 bucket create mutai-motors-media
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "mutai-motors-media"
+    }
+  ],
+  // Weekly automated D1 -> R2 JSON backup every Sunday at 02:00 UTC (05:00 EAT).
+  // Keeps the latest 8 backup files in the R2 backups/ folder.
+  "triggers": {
+    "crons": ["0 2 * * 0"]
+  },
+  // Non-secret runtime configuration (secrets are stored via `wrangler secret put`).
   "vars": {
-    "R2_PUBLIC_URL": "/media"
+    "R2_PUBLIC_URL": "/media",
+    "DEALER_EMAIL": "info@mutaimotors.co.ke",
+    "RESEND_FROM_EMAIL": "Mutai Motors <notifications@mutaimotors.co.ke>"
   }
+  // Once mutaimotors.co.ke is added to Cloudflare DNS, uncomment routes below
+  // (or attach Custom Domains in Cloudflare Dashboard -> Workers -> Settings -> Domains & Routes):
+  //
+  // "routes": [
+  //   { "pattern": "mutaimotors.co.ke", "custom_domain": true },
+  //   { "pattern": "www.mutaimotors.co.ke", "custom_domain": true }
+  // ]
 }

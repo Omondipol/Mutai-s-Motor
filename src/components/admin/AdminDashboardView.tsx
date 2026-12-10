@@ -1,19 +1,28 @@
-import React from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   CalendarClock,
   CarFront,
   CheckCircle2,
   Clock,
+  Download,
   Eye,
+  HardDriveDownload,
   Inbox,
   Pencil,
   Plus,
+  RefreshCw,
 } from 'lucide-react';
 import type { AdminDashboardData } from '../../server/admin-handlers';
-import type { AdminUserInfo } from '../../lib/admin-api';
+import {
+  downloadLatestAdminBackup,
+  fetchAdminBackupStatus,
+  runAdminBackupNow,
+  type AdminBackupStatusResponse,
+  type AdminUserInfo,
+} from '../../lib/admin-api';
 import { formatPrice } from '../../lib/format';
 import { AppLink } from '../../lib/router';
-import { Badge, ButtonLink, Card, Skeleton } from '../ui';
+import { Badge, Button, ButtonLink, Card, Skeleton } from '../ui';
 
 interface AdminDashboardViewProps {
   user: AdminUserInfo;
@@ -33,6 +42,25 @@ const STATUS_BADGE_MAP: Record<
   arriving: { variant: 'arriving-soon', label: 'Arriving soon' },
 };
 
+function formatBackupTimestamp(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return new Intl.DateTimeFormat('en-KE', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date);
+}
+
+function formatFileSizeKb(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  const kb = bytes / 1024;
+  if (kb < 1024) return `${kb.toFixed(1)} KB`;
+  return `${(kb / 1024).toFixed(2)} MB`;
+}
+
 export function AdminDashboardView({
   user,
   data,
@@ -41,6 +69,62 @@ export function AdminDashboardView({
   onRetry,
 }: AdminDashboardViewProps) {
   const firstName = user.name.split(' ')[0] || user.name;
+  const [backupStatus, setBackupStatus] = useState<AdminBackupStatusResponse | null>(null);
+  const [backupLoading, setBackupLoading] = useState(true);
+  const [downloadingBackup, setDownloadingBackup] = useState(false);
+  const [runningBackup, setRunningBackup] = useState(false);
+  const [backupNotice, setBackupNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(
+    null,
+  );
+
+  const loadBackupStatus = useCallback(async () => {
+    setBackupLoading(true);
+    const res = await fetchAdminBackupStatus();
+    if (res.ok && res.data) {
+      setBackupStatus(res.data);
+    }
+    setBackupLoading(false);
+  }, []);
+
+  useEffect(() => {
+    void loadBackupStatus();
+  }, [loadBackupStatus]);
+
+  const handleDownloadLatestBackup = async () => {
+    setDownloadingBackup(true);
+    setBackupNotice(null);
+    const res = await downloadLatestAdminBackup();
+    setDownloadingBackup(false);
+    if (res.ok) {
+      setBackupNotice({
+        type: 'success',
+        text: `Downloaded ${res.filename}. Keep it somewhere safe.`,
+      });
+      void loadBackupStatus();
+    } else {
+      setBackupNotice({ type: 'error', text: res.error });
+    }
+  };
+
+  const handleRunBackupNow = async () => {
+    setRunningBackup(true);
+    setBackupNotice(null);
+    const res = await runAdminBackupNow();
+    setRunningBackup(false);
+    if (res.ok && res.data) {
+      const { backup } = res.data;
+      setBackupNotice({
+        type: 'success',
+        text: `Saved fresh backup (${backup.counts.cars} cars, ${backup.counts.enquiries} enquiries, ${backup.counts.testDrives} test drives).`,
+      });
+      void loadBackupStatus();
+    } else {
+      setBackupNotice({
+        type: 'error',
+        text: res.error ?? 'Could not save a backup right now.',
+      });
+    }
+  };
 
   return (
     <div className="space-y-6" data-testid="admin-dashboard">
@@ -276,6 +360,93 @@ export function AdminDashboardView({
               No cars added yet. Tap &ldquo;Add a new car&rdquo; to list your first vehicle.
             </div>
           )}
+        </Card>
+      </section>
+
+      {/* Weekly automatic backups + protected one-tap download */}
+      <section aria-labelledby="backups-heading">
+        <Card className="p-5 sm:p-6" data-testid="admin-backups-card">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div className="space-y-1">
+              <div className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.06em] text-brass-dark">
+                <HardDriveDownload className="w-4 h-4" aria-hidden="true" />
+                <span>Data backups</span>
+              </div>
+              <h2
+                id="backups-heading"
+                className="font-heading font-semibold text-lg text-midnight"
+              >
+                Weekly showroom backup
+              </h2>
+              <p className="text-sm text-ink-secondary max-w-2xl">
+                Every Sunday at 5:00 AM EAT, a copy of your cars, enquiries, test drives, and
+                trade-in leads is saved automatically. The last 8 weekly copies are kept safely in
+                cloud storage.
+              </p>
+
+              {backupLoading ? (
+                <Skeleton className="h-4 w-56 mt-2" />
+              ) : backupStatus?.latest ? (
+                <p
+                  className="text-xs sm:text-sm text-midnight font-medium pt-1"
+                  data-testid="backup-latest-summary"
+                >
+                  Latest copy: {formatBackupTimestamp(backupStatus.latest.uploadedAt)} (
+                  {formatFileSizeKb(backupStatus.latest.size)}) &middot; {backupStatus.totalStored}{' '}
+                  of {backupStatus.maxRetained} saved
+                </p>
+              ) : (
+                <p
+                  className="text-xs sm:text-sm text-ink-secondary pt-1"
+                  data-testid="backup-latest-summary"
+                >
+                  No weekly backup saved yet. Tap &ldquo;Download latest backup&rdquo; to create and
+                  download one now.
+                </p>
+              )}
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-2.5 shrink-0">
+              <Button
+                type="button"
+                variant="primary"
+                size="lg"
+                onClick={handleDownloadLatestBackup}
+                disabled={downloadingBackup || runningBackup}
+                leftIcon={<Download className="w-4 h-4" />}
+                data-testid="download-latest-backup-btn"
+                className="min-h-[48px] justify-center"
+              >
+                {downloadingBackup ? 'Preparing download...' : 'Download latest backup'}
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="lg"
+                onClick={handleRunBackupNow}
+                disabled={runningBackup || downloadingBackup}
+                leftIcon={<RefreshCw className={`w-4 h-4 ${runningBackup ? 'animate-spin' : ''}`} />}
+                data-testid="run-backup-now-btn"
+                className="min-h-[48px] justify-center"
+              >
+                {runningBackup ? 'Saving backup...' : 'Back up now'}
+              </Button>
+            </div>
+          </div>
+
+          {backupNotice ? (
+            <p
+              role="status"
+              data-testid="backup-status-notice"
+              className={`mt-4 text-sm font-medium rounded-[8px] px-3.5 py-2.5 border ${
+                backupNotice.type === 'success'
+                  ? 'bg-bone border-line text-midnight'
+                  : 'bg-signal/5 border-signal/30 text-signal'
+              }`}
+            >
+              {backupNotice.text}
+            </p>
+          ) : null}
         </Card>
       </section>
     </div>

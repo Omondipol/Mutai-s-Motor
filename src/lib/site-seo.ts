@@ -157,20 +157,6 @@ export function getPageSeoMetadata(
         includeAutoDealerSchema: true,
       };
 
-    case '/styleguide':
-      return {
-        title: `Design System | ${siteConfig.name}`,
-        description: `Internal design system and component reference for ${siteConfig.name}.`,
-        canonicalUrl: `${cleanOrigin}/styleguide`,
-        ogType: 'website',
-        ogTitle: `Design System | ${siteConfig.name}`,
-        ogDescription: `Internal component reference for ${siteConfig.name}.`,
-        ogImage: defaultOgImage,
-        twitterCard: 'summary_large_image',
-        robots: 'noindex, nofollow',
-        includeAutoDealerSchema: false,
-      };
-
     default:
       return {
         title: `Page Not Found | ${siteConfig.name}`,

@@ -31,9 +31,6 @@ const AboutPage = lazy(() =>
 const ContactPage = lazy(() =>
   import('./pages/ContactPage').then((m) => ({ default: m.ContactPage })),
 );
-const StyleguidePage = lazy(() =>
-  import('./pages/StyleguidePage').then((m) => ({ default: m.StyleguidePage })),
-);
 const NotFoundPage = lazy(() =>
   import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })),
 );
@@ -91,9 +88,7 @@ function RouteView() {
 
   return (
     <Suspense fallback={<PageLoadingFallback />}>
-      {normalized === '/styleguide' ? (
-        <StyleguidePage />
-      ) : normalized === '/cars' ? (
+      {normalized === '/cars' ? (
         <CarsPage />
       ) : /^\/cars\/([^/]+)$/.test(normalized) ? (
         <CarDetailPage slug={normalized.replace('/cars/', '')} />

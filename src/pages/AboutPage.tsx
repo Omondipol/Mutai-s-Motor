@@ -129,7 +129,7 @@ export function AboutPage() {
           <SectionHeading
             eyebrow="Our yard standards"
             title="What you can expect on every purchase"
-            description="No sales pressure, no hidden charges, and full paperwork transparency from first enquiry to handover."
+            description="No sales pressure, no surprise fees, and clear paperwork from the first call to handover."
           />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">

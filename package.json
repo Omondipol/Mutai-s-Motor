@@ -16,11 +16,13 @@
     "db:seed:generate": "tsx src/db/seed.ts",
     "db:seed:local": "tsx src/db/seed.ts && wrangler d1 execute mutai-motors-db --local --file=./drizzle/seed.sql",
     "db:seed:remote": "tsx src/db/seed.ts && wrangler d1 execute mutai-motors-db --remote --file=./drizzle/seed.sql",
-    "admin:create-owner": "tsx scripts/create-owner.ts"
+    "admin:create-owner": "tsx scripts/create-owner.ts",
+    "admin:create-owner:sql": "tsx scripts/create-owner.ts --sql ./create-owner.sql",
+    "backup:restore": "tsx scripts/restore-backup.ts",
+    "deploy": "npm run build && wrangler deploy"
   },
   "dependencies": {
     "@cloudflare/workers-types": "^5.20261208.1",
-    "@google/genai": "^2.4.0",
     "@tailwindcss/vite": "^4.3.3",
     "@types/multer": "^2.3.0",
     "@vis.gl/react-google-maps": "^1.10.2",
@@ -30,7 +32,6 @@
     "drizzle-orm": "^0.45.4",
     "express": "^4.21.2",
     "lucide-react": "^0.546.0",
-    "motion": "^12.23.24",
     "multer": "^2.5.0",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
@@ -42,7 +43,6 @@
     "@types/node": "^22.14.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
-    "autoprefixer": "^10.4.21",
     "esbuild": "^0.25.0",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",

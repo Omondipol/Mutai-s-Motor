@@ -219,3 +219,87 @@ export async function deleteAdminStaffApi(id: number): Promise<ApiResult<{ ok: t
     method: 'DELETE',
   });
 }
+
+export interface AdminBackupInfo {
+  key: string;
+  filename: string;
+  size: number;
+  uploadedAt: string;
+}
+
+export interface AdminBackupStatusResponse {
+  latest: AdminBackupInfo | null;
+  totalStored: number;
+  maxRetained: number;
+}
+
+export interface AdminRunBackupResponse {
+  backup: {
+    key: string;
+    filename: string;
+    exportedAt: string;
+    size: number;
+    counts: {
+      cars: number;
+      carImages: number;
+      enquiries: number;
+      testDrives: number;
+      tradeIns: number;
+    };
+    retainedCount: number;
+  };
+}
+
+export async function fetchAdminBackupStatus(): Promise<ApiResult<AdminBackupStatusResponse>> {
+  return adminRequest<AdminBackupStatusResponse>('/api/admin/backups');
+}
+
+export async function runAdminBackupNow(): Promise<ApiResult<AdminRunBackupResponse>> {
+  return adminRequest<AdminRunBackupResponse>('/api/admin/backups/run', {
+    method: 'POST',
+  });
+}
+
+export async function downloadLatestAdminBackup(): Promise<
+  { ok: true; filename: string } | { ok: false; error: string }
+> {
+  try {
+    const response = await fetch('/api/admin/backups/latest', {
+      method: 'GET',
+      credentials: 'include',
+      headers: { 'X-Requested-With': 'MutaiAdmin' },
+      cache: 'no-store',
+    });
+
+    if (!response.ok) {
+      const errJson = (await response.json().catch(() => null)) as { error?: string } | null;
+      return {
+        ok: false,
+        error: errJson?.error ?? 'Could not download the latest backup right now.',
+      };
+    }
+
+    const headerFilename = response.headers.get('X-Backup-Filename');
+    const disposition = response.headers.get('Content-Disposition') ?? '';
+    const match = /filename="([^"]+)"/.exec(disposition);
+    const filename = headerFilename || match?.[1] || 'mutai-motors-backup.json';
+
+    const blob = await response.blob();
+    const objectUrl = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = objectUrl;
+    anchor.download = filename;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+
+    return { ok: true, filename };
+  } catch {
+    return {
+      ok: false,
+      error: 'Could not reach the server to download the backup. Please check your connection.',
+    };
+  }
+}
+

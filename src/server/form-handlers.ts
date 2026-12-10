@@ -193,7 +193,7 @@ export async function handleEnquirySubmission(
         id: recordId,
         emailSent: emailResult.sent,
         confirmationMessage:
-          'Thank you — we have received your enquiry. Joseph or a team member will call you within a few hours during opening times (Monday to Saturday, 8:00 to 18:00).',
+          'Asante — we have your message. Joseph or one of the team will call you within a few hours during opening times (Monday to Saturday, 8:00 to 18:00).',
       },
     };
   } catch {
@@ -310,7 +310,7 @@ export async function handleTestDriveSubmission(
         id: inserted[0]?.id,
         emailSent: emailResult.sent,
         confirmationMessage:
-          'Your test drive request is in. We will call you within a few hours during opening times to confirm your slot — please remember to bring a valid driving licence.',
+          'Your test drive slot is noted. We will call you within a few hours during opening times to confirm and have the car parked out front — please carry your driving licence.',
       },
     };
   } catch {
@@ -468,7 +468,7 @@ export async function handleTradeInSubmission(
         photoKeys: storedPhotoKeys,
         emailSent: emailResult.sent,
         confirmationMessage:
-          'Thank you for sharing your car details. Joseph will review the information and call you within a few hours during opening times with our initial valuation.',
+          'Asante for sending your car details. Joseph will look over the notes and photos and call you within a few hours during opening times with a fair starting figure.',
       },
     };
   } catch {

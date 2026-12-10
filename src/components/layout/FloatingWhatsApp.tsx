@@ -22,12 +22,12 @@ export function FloatingWhatsApp() {
       data-testid="floating-whatsapp"
       aria-label="Chat with Mutai Motors on WhatsApp"
       className={cn(
-        'fixed right-4 sm:right-6 z-30 inline-flex items-center gap-2 min-h-[48px] px-4 sm:px-5 rounded-[8px] bg-signal text-white font-sans text-sm font-medium shadow-card-hover hover:bg-signal-hover hover:-translate-y-0.5 active:translate-y-0 transition-[bottom,background-color,transform,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal',
-        hasCompareBar ? 'bottom-20 sm:bottom-24' : 'bottom-5 sm:bottom-6',
+        'fixed right-4 sm:right-6 z-30 inline-flex items-center justify-center gap-2 w-12 h-12 sm:w-auto sm:min-h-[48px] sm:px-5 rounded-[8px] bg-signal text-white font-sans text-sm font-medium shadow-card-hover hover:bg-signal-hover hover:-translate-y-0.5 active:translate-y-0 transition-[bottom,background-color,transform,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal',
+        hasCompareBar ? 'bottom-20 sm:bottom-24' : 'bottom-4 sm:bottom-6',
       )}
     >
       <WhatsAppIcon className="w-5 h-5 shrink-0" />
-      <span className="whitespace-nowrap">WhatsApp</span>
+      <span className="hidden sm:inline whitespace-nowrap">WhatsApp</span>
     </a>
   );
 }

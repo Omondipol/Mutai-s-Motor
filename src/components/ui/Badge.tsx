@@ -1,8 +1,7 @@
 import React from 'react';
 import { cn } from '../../lib/format';
-import type { CarStatus } from '../../data/featuredCars';
 
-export type BadgeVariant = CarStatus;
+export type BadgeVariant = 'just-arrived' | 'price-drop' | 'reserved' | 'sold' | 'arriving-soon';
 
 interface BadgeProps {
   variant: BadgeVariant;

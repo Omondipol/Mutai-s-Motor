@@ -1,4 +1,9 @@
-import type { D1Database, R2Bucket } from '@cloudflare/workers-types';
+import type {
+  D1Database,
+  ExecutionContext,
+  R2Bucket,
+  ScheduledController,
+} from '@cloudflare/workers-types';
 import { eq } from 'drizzle-orm';
 import { adminUsers, createDb, type MutaiDb } from './db';
 import { incrementCarViews } from './db/queries';
@@ -23,8 +28,15 @@ import {
   LoginLockoutTracker,
   parseCookieHeader,
   SESSION_DURATION_MS,
+  signSessionCookieValue,
   verifyPasswordPbkdf2,
 } from './server/admin-auth';
+import {
+  adaptCloudflareR2BackupStorage,
+  getBackupStatusSummary,
+  getOrCreateLatestBackupDownload,
+  runWeeklyBackupToR2,
+} from './server/backups';
 import {
   applyAdminCarQuickAction,
   createAdminCar,
@@ -62,6 +74,8 @@ export interface WorkerEnv {
   TURNSTILE_SECRET_KEY?: string;
   RESEND_API_KEY?: string;
   DEALER_EMAIL?: string;
+  RESEND_FROM_EMAIL?: string;
+  SESSION_SECRET?: string;
 }
 
 const formRateLimiter = new SlidingWindowRateLimiter({
@@ -199,7 +213,7 @@ async function handleAdminApi(
   // Auth status
   if (method === 'GET' && subpath === '/auth/status') {
     const [user, counts] = await Promise.all([
-      getSessionAdminUser(db, sessionToken),
+      getSessionAdminUser(db, sessionToken, new Date(), env.SESSION_SECRET),
       countAdminUsersByRole(db),
     ]);
     return adminJsonResponse({
@@ -240,12 +254,13 @@ async function handleAdminApi(
     }
 
     const session = await createAdminSession(db, created.user.id);
+    const signedCookie = await signSessionCookieValue(session.sessionId, env.SESSION_SECRET);
     return adminJsonResponse(
       { ok: true, user: created.user },
       201,
       {
         'Set-Cookie': buildSessionSetCookieHeader(
-          session.sessionId,
+          signedCookie,
           Math.floor(SESSION_DURATION_MS / 1000),
         ),
       },
@@ -301,6 +316,7 @@ async function handleAdminApi(
 
     loginLockout.clear(lockKey);
     const session = await createAdminSession(db, account.id);
+    const signedCookie = await signSessionCookieValue(session.sessionId, env.SESSION_SECRET);
     return adminJsonResponse(
       {
         ok: true,
@@ -314,7 +330,7 @@ async function handleAdminApi(
       200,
       {
         'Set-Cookie': buildSessionSetCookieHeader(
-          session.sessionId,
+          signedCookie,
           Math.floor(SESSION_DURATION_MS / 1000),
         ),
       },
@@ -323,7 +339,7 @@ async function handleAdminApi(
 
   // Logout
   if (method === 'POST' && subpath === '/auth/logout') {
-    await deleteAdminSession(db, sessionToken);
+    await deleteAdminSession(db, sessionToken, env.SESSION_SECRET);
     return adminJsonResponse(
       { ok: true },
       200,
@@ -332,7 +348,7 @@ async function handleAdminApi(
   }
 
   // Strict session gate for every remaining admin route
-  const currentUser = await getSessionAdminUser(db, sessionToken);
+  const currentUser = await getSessionAdminUser(db, sessionToken, new Date(), env.SESSION_SECRET);
   if (!currentUser) {
     return adminJsonResponse(
       { ok: false, error: 'Please sign in to open Mutai Motors admin.' },
@@ -472,6 +488,66 @@ async function handleAdminApi(
     }
   }
 
+  // Weekly backup status, manual snapshot trigger, and protected latest backup download
+  if (subpath === '/backups' && method === 'GET') {
+    if (!env.MEDIA) {
+      return adminJsonResponse(
+        { ok: false, error: 'Backup storage (Cloudflare R2 MEDIA bucket) is not connected yet.' },
+        503,
+      );
+    }
+    const summary = await getBackupStatusSummary(adaptCloudflareR2BackupStorage(env.MEDIA));
+    return adminJsonResponse({ ok: true, ...summary });
+  }
+
+  if (subpath === '/backups/run' && method === 'POST') {
+    if (!env.MEDIA) {
+      return adminJsonResponse(
+        { ok: false, error: 'Backup storage (Cloudflare R2 MEDIA bucket) is not connected yet.' },
+        503,
+      );
+    }
+    try {
+      const backup = await runWeeklyBackupToR2(db, adaptCloudflareR2BackupStorage(env.MEDIA));
+      return adminJsonResponse({ ok: true, backup }, 201);
+    } catch {
+      return adminJsonResponse(
+        { ok: false, error: 'Could not create backup right now. Please try again.' },
+        500,
+      );
+    }
+  }
+
+  if (subpath === '/backups/latest' && method === 'GET') {
+    if (!env.MEDIA) {
+      return adminJsonResponse(
+        { ok: false, error: 'Backup storage (Cloudflare R2 MEDIA bucket) is not connected yet.' },
+        503,
+      );
+    }
+    try {
+      const file = await getOrCreateLatestBackupDownload(
+        db,
+        adaptCloudflareR2BackupStorage(env.MEDIA),
+      );
+      return new Response(file.body as unknown as BodyInit, {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Content-Disposition': `attachment; filename="${file.filename}"`,
+          'X-Backup-Filename': file.filename,
+          'X-Robots-Tag': 'noindex, nofollow, noarchive',
+          'Cache-Control': 'no-store',
+        },
+      });
+    } catch {
+      return adminJsonResponse(
+        { ok: false, error: 'Could not download the latest backup right now.' },
+        500,
+      );
+    }
+  }
+
   return adminJsonResponse({ ok: false, error: 'Admin endpoint not found.' }, 404);
 }
 
@@ -505,7 +581,14 @@ export default {
     // Serve uploaded WebP media directly from Cloudflare R2 when bound
     if (method === 'GET' && pathname.startsWith('/media/')) {
       const rawKey = decodeURIComponent(pathname.replace(/^\/media\//, ''));
-      if (!env.MEDIA || !rawKey || !rawKey.endsWith('.webp') || rawKey.includes('..') || rawKey.includes('\\')) {
+      if (
+        !env.MEDIA ||
+        !rawKey ||
+        rawKey.startsWith('backups/') ||
+        !rawKey.endsWith('.webp') ||
+        rawKey.includes('..') ||
+        rawKey.includes('\\')
+      ) {
         return new Response('Not found', { status: 404 });
       }
       const object = await env.MEDIA.get(rawKey);
@@ -590,6 +673,7 @@ export default {
             ...input,
             apiKey: env.RESEND_API_KEY ?? input.apiKey,
             toEmail: env.DEALER_EMAIL ?? input.toEmail,
+            fromEmail: env.RESEND_FROM_EMAIL ?? input.fromEmail,
           }),
       };
 
@@ -646,5 +730,23 @@ export default {
     }
 
     return assetResponse;
+  },
+
+  /**
+   * Weekly Cloudflare Cron Trigger (`0 2 * * 0` — Sunday 02:00 UTC / 05:00 EAT):
+   * Exports cars, car images, enquiries, test drives, and trade-ins from D1 as JSON
+   * into the R2 `backups/` folder and keeps the latest 8 backup snapshots.
+   */
+  async scheduled(
+    _controller: ScheduledController,
+    env: WorkerEnv,
+    ctx: ExecutionContext,
+  ): Promise<void> {
+    if (!env.DB || !env.MEDIA) {
+      return;
+    }
+    const db = createDb(env.DB);
+    const backupStorage = adaptCloudflareR2BackupStorage(env.MEDIA);
+    ctx.waitUntil(runWeeklyBackupToR2(db, backupStorage));
   },
 };

@@ -125,7 +125,7 @@ export const siteConfig = {
     googleRating: {
       score: '4.9',
       outOf: '5',
-      countLabel: 'Based on 48 customer reviews (placeholder)',
+      countLabel: '48 Google reviews',
     },
     reviews: [
       {

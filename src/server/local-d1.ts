@@ -6,6 +6,12 @@ import { createDb, type MutaiDb } from '../db';
 import { carImages, cars } from '../db/schema';
 import { SEED_CARS } from '../db/seed-data';
 import type { R2StorageBucket } from '../lib/r2-upload';
+import {
+  BACKUP_PREFIX,
+  isValidBackupKey,
+  type BackupObjectInfo,
+  type BackupStorageAdapter,
+} from './backups';
 
 /**
  * Wraps Node 22's built-in SQLite engine in the Cloudflare D1 runtime interface
@@ -192,3 +198,74 @@ export function createLocalR2Bucket(baseDir: string): R2StorageBucket {
     },
   };
 }
+
+/**
+ * Local filesystem-backed R2 adapter for JSON backups, strictly confined to `<baseDir>/backups`.
+ */
+export function createLocalBackupStorage(baseDir: string): BackupStorageAdapter {
+  const resolvedBase = path.resolve(baseDir);
+  const backupsDir = path.resolve(resolvedBase, 'backups');
+  fs.mkdirSync(backupsDir, { recursive: true });
+
+  const resolveConfinedBackupPath = (key: string): string => {
+    if (!isValidBackupKey(key)) {
+      throw new Error('Invalid backup key.');
+    }
+    const resolvedPath = path.resolve(resolvedBase, key);
+    if (!resolvedPath.startsWith(backupsDir + path.sep)) {
+      throw new Error('Invalid backup path.');
+    }
+    return resolvedPath;
+  };
+
+  return {
+    async put(key, body) {
+      const targetPath = resolveConfinedBackupPath(key);
+      fs.mkdirSync(path.dirname(targetPath), { recursive: true });
+      fs.writeFileSync(targetPath, body);
+    },
+    async get(key) {
+      if (!isValidBackupKey(key)) return null;
+      const targetPath = resolveConfinedBackupPath(key);
+      if (!fs.existsSync(targetPath)) return null;
+      const stat = fs.statSync(targetPath);
+      const data = fs.readFileSync(targetPath);
+      return {
+        body: new Uint8Array(data),
+        size: stat.size,
+        uploadedAt: stat.mtime.toISOString(),
+      };
+    },
+    async list(prefix) {
+      if (prefix !== BACKUP_PREFIX || !fs.existsSync(backupsDir)) {
+        return [];
+      }
+      const entries = fs.readdirSync(backupsDir, { withFileTypes: true });
+      const results: BackupObjectInfo[] = [];
+      for (const entry of entries) {
+        if (!entry.isFile()) continue;
+        const key = `${BACKUP_PREFIX}${entry.name}`;
+        if (!isValidBackupKey(key)) continue;
+        const fullPath = path.join(backupsDir, entry.name);
+        const stat = fs.statSync(fullPath);
+        results.push({
+          key,
+          size: stat.size,
+          uploadedAt: stat.mtime.toISOString(),
+        });
+      }
+      return results;
+    },
+    async delete(keys) {
+      const list = Array.isArray(keys) ? keys : [keys];
+      for (const key of list) {
+        if (!isValidBackupKey(key)) continue;
+        const targetPath = resolveConfinedBackupPath(key);
+        if (fs.existsSync(targetPath)) {
+          fs.unlinkSync(targetPath);
+        }
+      }
+    },
+  };
+}
+
