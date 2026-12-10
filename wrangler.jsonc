@@ -11,13 +11,11 @@
     "run_worker_first": ["/api/*", "/media/*", "/sitemap.xml", "/admin", "/admin/*"]
   },
   // Cloudflare D1 database binding.
-  // Replace "REPLACE_WITH_D1_DATABASE_ID" with the UUID printed by:
-  //   npx wrangler d1 create mutai-motors-db
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "mutai-motors-db",
-      "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+      "database_id": "7d048979-1ce4-4cb0-ac35-34e0060011f7",
       "migrations_dir": "drizzle"
     }
   ],
