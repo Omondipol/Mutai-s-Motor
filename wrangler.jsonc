@@ -30,7 +30,7 @@
   // Weekly automated D1 -> R2 JSON backup every Sunday at 02:00 UTC (05:00 EAT).
   // Keeps the latest 8 backup files in the R2 backups/ folder.
   "triggers": {
-    "crons": ["0 2 * * 0"]
+    "crons": ["0 2 * * SUN"]
   },
   // Non-secret runtime configuration (secrets are stored via `wrangler secret put`).
   "vars": {

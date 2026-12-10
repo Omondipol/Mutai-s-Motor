@@ -733,7 +733,7 @@ export default {
   },
 
   /**
-   * Weekly Cloudflare Cron Trigger (`0 2 * * 0` — Sunday 02:00 UTC / 05:00 EAT):
+   * Weekly Cloudflare Cron Trigger (`0 2 * * SUN` — Sunday 02:00 UTC / 05:00 EAT):
    * Exports cars, car images, enquiries, test drives, and trade-ins from D1 as JSON
    * into the R2 `backups/` folder and keeps the latest 8 backup snapshots.
    */

@@ -73,7 +73,7 @@ test('wrangler.jsonc configures Worker, D1 binding, R2 binding, and weekly Sunda
   assert.match(raw, /"r2_buckets"\s*:/);
   assert.match(raw, /"binding"\s*:\s*"MEDIA"/);
   assert.match(raw, /"triggers"\s*:/);
-  assert.match(raw, /"crons"\s*:\s*\[\s*"0 2 \* \* 0"\s*\]/);
+  assert.match(raw, /"crons"\s*:\s*\[\s*"0 2 \* \* SUN"\s*\]/);
 });
 
 test('isValidBackupKey strictly allows backups/mutai-backup-*.json and blocks traversal', () => {

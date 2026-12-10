@@ -81,7 +81,7 @@ npx wrangler deploy
 
 ### How automatic backups work
 
-- `wrangler.jsonc` configures a weekly Cron Trigger (`0 2 * * 0` — every Sunday at **02:00 UTC / 05:00 EAT**).
+- `wrangler.jsonc` configures a weekly Cron Trigger (`0 2 * * SUN` — every Sunday at **02:00 UTC / 05:00 EAT**).
 - The `scheduled` handler in `src/worker.ts` exports `cars`, `car_images`, `enquiries`, `test_drives`, and `trade_ins` from D1 as a single JSON snapshot into the `backups/` folder inside the `mutai-motors-media` R2 bucket (`backups/mutai-backup-YYYY-MM-DD-HHmmss.json`).
 - Passwords (`admin_users`) and login tokens (`sessions`) are excluded from backups for safety, and `/media/*` explicitly blocks access to `backups/`.
 - Only the **last 8 backups** are retained; older snapshots are automatically deleted.
