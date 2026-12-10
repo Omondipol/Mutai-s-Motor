@@ -1,0 +1,79 @@
+import React from 'react';
+import { ArrowLeft } from 'lucide-react';
+import { featuredCarPlaceholders } from '../data/featuredCars';
+import { buildWhatsAppUrl } from '../lib/format';
+import { FeaturedCarCard } from '../components/cars/FeaturedCarCard';
+import { ButtonLink, Container, SectionHeading, WhatsAppIcon } from '../components/ui';
+
+export function NotFoundPage() {
+  return (
+    <div className="animate-fade-in">
+      <section className="bg-midnight text-white py-14 sm:py-20 border-b border-line-dark">
+        <Container>
+          <div className="max-w-2xl space-y-5">
+            <div className="inline-flex items-center gap-2 text-xs font-medium tracking-[0.04em] text-brass">
+              <span className="inline-block w-5 h-[2px] bg-brass" aria-hidden="true" />
+              <span>404 — Page not found</span>
+            </div>
+
+            <h1 className="font-heading font-semibold text-[30px] sm:text-[40px] leading-[1.15] tracking-[-0.02em] text-white">
+              This page has found a new owner
+            </h1>
+
+            <p className="text-[15px] sm:text-base leading-relaxed text-steel">
+              The car or page you followed may have been sold or moved. Our Nakuru stock changes
+              every week, so take a look at what is currently ready for viewing or send us a quick
+              message on WhatsApp.
+            </p>
+
+            <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+              <ButtonLink
+                href="/cars"
+                variant="primary"
+                size="lg"
+                leftIcon={<ArrowLeft className="w-4 h-4" />}
+              >
+                Back to all cars
+              </ButtonLink>
+
+              <ButtonLink
+                href={buildWhatsAppUrl(
+                  'Hello Joseph, I clicked a link on Mutai Motors that is no longer available. Could you share your current stock in Nakuru?',
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+                variant="secondary"
+                tone="dark"
+                size="lg"
+                leftIcon={<WhatsAppIcon className="w-4 h-4" />}
+              >
+                Ask Joseph on WhatsApp
+              </ButtonLink>
+            </div>
+          </div>
+        </Container>
+      </section>
+
+      <section className="py-12 sm:py-16">
+        <Container className="space-y-8">
+          <SectionHeading
+            eyebrow="Currently in Nakuru"
+            title="Featured vehicles ready for viewing"
+            description="Every vehicle on our forecourt is checked for clean mileage, tyre condition, and verified NTSA logbook details."
+            action={
+              <ButtonLink href="/cars" variant="secondary" size="sm">
+                View all cars
+              </ButtonLink>
+            }
+          />
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {featuredCarPlaceholders.map((car) => (
+              <FeaturedCarCard key={car.slug} car={car} />
+            ))}
+          </div>
+        </Container>
+      </section>
+    </div>
+  );
+}

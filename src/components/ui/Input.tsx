@@ -1,0 +1,69 @@
+import React, { useId } from 'react';
+import { cn } from '../../lib/format';
+
+export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
+  label: string;
+  hint?: string;
+  error?: string;
+  tone?: 'light' | 'dark';
+}
+
+export function Input({
+  label,
+  hint,
+  error,
+  tone = 'light',
+  id,
+  className,
+  required,
+  ...rest
+}: InputProps) {
+  const generatedId = useId();
+  const inputId = id ?? generatedId;
+  const helperId = `${inputId}-helper`;
+
+  return (
+    <div className="space-y-1.5 w-full">
+      <label
+        htmlFor={inputId}
+        className={cn(
+          'block text-sm font-medium',
+          tone === 'dark' ? 'text-bone' : 'text-midnight',
+        )}
+      >
+        {label}
+        {required ? <span className="text-signal ml-1" aria-hidden="true">*</span> : null}
+      </label>
+
+      <input
+        id={inputId}
+        required={required}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error || hint ? helperId : undefined}
+        className={cn(
+          'w-full min-h-[44px] px-3.5 py-2.5 rounded-[8px] border text-[15px] transition-colors duration-150 focus:outline-none focus:ring-2',
+          tone === 'dark'
+            ? 'bg-midnight text-white placeholder:text-steel/70 border-line-dark focus:border-brass focus:ring-brass/25'
+            : 'bg-surface text-midnight placeholder:text-steel border-[#D4CFC5] focus:border-midnight focus:ring-midnight/12',
+          error && 'border-signal focus:border-signal focus:ring-signal/20',
+          'disabled:opacity-60 disabled:cursor-not-allowed',
+          className,
+        )}
+        {...rest}
+      />
+
+      {error ? (
+        <p id={helperId} role="alert" className="text-xs font-medium text-signal">
+          {error}
+        </p>
+      ) : hint ? (
+        <p
+          id={helperId}
+          className={cn('text-xs', tone === 'dark' ? 'text-steel' : 'text-ink-secondary')}
+        >
+          {hint}
+        </p>
+      ) : null}
+    </div>
+  );
+}

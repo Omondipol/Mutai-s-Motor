@@ -1,0 +1,137 @@
+import React from 'react';
+import { Clock, Mail, MapPin, Phone } from 'lucide-react';
+import { siteConfig } from '../../config/site.config';
+import { buildWhatsAppUrl } from '../../lib/format';
+import { AppLink } from '../../lib/router';
+import { Container, SocialIcon, WhatsAppIcon } from '../ui';
+
+export function Footer() {
+  const year = new Date().getFullYear();
+  const whatsAppHref = buildWhatsAppUrl();
+
+  return (
+    <footer className="bg-midnight text-bone border-t border-line-dark">
+      <Container className="pt-12 pb-24 sm:py-16">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 lg:gap-8">
+          {/* Column 1: About blurb & social icons */}
+          <div className="space-y-4">
+            <AppLink href="/" className="inline-flex flex-col items-start">
+              <span className="font-heading font-semibold text-xl leading-none tracking-[-0.02em] text-white">
+                {siteConfig.name}
+              </span>
+              <span className="mt-2 block w-8 h-[2px] bg-brass" aria-hidden="true" />
+            </AppLink>
+
+            <p className="text-sm leading-relaxed text-steel">{siteConfig.aboutBlurb}</p>
+
+            <div className="flex items-center gap-2 pt-1">
+              {siteConfig.socialLinks.map((social) => (
+                <a
+                  key={social.name}
+                  href={social.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Mutai Motors on ${social.name}`}
+                  className="inline-flex items-center justify-center w-10 h-10 rounded-[8px] bg-graphite border border-line-dark text-bone hover:text-white hover:border-brass/60 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass"
+                >
+                  <SocialIcon name={social.name} className="w-4 h-4" />
+                </a>
+              ))}
+            </div>
+          </div>
+
+          {/* Column 2: Quick links */}
+          <div className="space-y-4">
+            <h2 className="font-heading text-sm font-semibold text-white tracking-[0.02em]">
+              Quick links
+            </h2>
+            <ul className="space-y-2.5">
+              {siteConfig.navLinks.map((link) => (
+                <li key={link.href}>
+                  <AppLink
+                    href={link.href}
+                    className="inline-flex items-center py-1 text-sm text-steel hover:text-white transition-colors"
+                  >
+                    {link.label}
+                  </AppLink>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Column 3: Contact details with tap-to-call and tap-to-WhatsApp */}
+          <div className="space-y-4">
+            <h2 className="font-heading text-sm font-semibold text-white tracking-[0.02em]">
+              Contact
+            </h2>
+            <ul className="space-y-3 text-sm">
+              <li>
+                <a
+                  href={`tel:${siteConfig.phone}`}
+                  className="inline-flex items-center gap-2.5 py-0.5 text-bone hover:text-white transition-colors"
+                >
+                  <Phone className="w-4 h-4 text-brass shrink-0" aria-hidden="true" />
+                  <span className="tabular-nums">{siteConfig.phoneDisplay}</span>
+                </a>
+              </li>
+              <li>
+                <a
+                  href={whatsAppHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2.5 py-0.5 text-bone hover:text-white transition-colors"
+                >
+                  <WhatsAppIcon className="w-4 h-4 text-signal shrink-0" />
+                  <span>WhatsApp Joseph directly</span>
+                </a>
+              </li>
+              <li>
+                <a
+                  href={`mailto:${siteConfig.email}`}
+                  className="inline-flex items-center gap-2.5 py-0.5 text-steel hover:text-white transition-colors break-all"
+                >
+                  <Mail className="w-4 h-4 text-steel shrink-0" aria-hidden="true" />
+                  <span>{siteConfig.email}</span>
+                </a>
+              </li>
+              <li className="flex items-start gap-2.5 pt-0.5 text-steel">
+                <MapPin className="w-4 h-4 text-steel shrink-0 mt-0.5" aria-hidden="true" />
+                <span>
+                  {siteConfig.address}, {siteConfig.country}
+                </span>
+              </li>
+            </ul>
+          </div>
+
+          {/* Column 4: Opening hours */}
+          <div className="space-y-4">
+            <h2 className="font-heading text-sm font-semibold text-white tracking-[0.02em]">
+              Opening hours
+            </h2>
+            <div className="space-y-2.5 text-sm">
+              <div className="flex items-start gap-2.5 text-bone">
+                <Clock className="w-4 h-4 text-brass shrink-0 mt-0.5" aria-hidden="true" />
+                <div className="space-y-1">
+                  <p>{siteConfig.hours.weekdays}</p>
+                  <p className="text-steel">{siteConfig.hours.sunday}</p>
+                </div>
+              </div>
+              <p className="text-xs leading-relaxed text-steel pt-1">
+                Driving in from Nairobi, Naivasha, or Eldoret? Send a quick WhatsApp message ahead
+                so we have the car ready for viewing.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom trust line & copyright */}
+        <div className="mt-12 pt-6 border-t border-line-dark flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 text-xs text-steel">
+          <p className="leading-relaxed">{siteConfig.trustLine}</p>
+          <p className="shrink-0">
+            &copy; {year} {siteConfig.name}. All rights reserved.
+          </p>
+        </div>
+      </Container>
+    </footer>
+  );
+}

@@ -1,6 +1,6 @@
 {
-  "name": "",
-  "description": "",
+  "name": "Mutai Motors",
+  "description": "Quality pre-owned cars in Nakuru, Kenya. Inspected vehicles, honest pricing in KSh, and direct WhatsApp enquiries with Mutai Motors.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

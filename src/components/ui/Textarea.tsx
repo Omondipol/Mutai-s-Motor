@@ -1,0 +1,71 @@
+import React, { useId } from 'react';
+import { cn } from '../../lib/format';
+
+export interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
+  label: string;
+  hint?: string;
+  error?: string;
+  tone?: 'light' | 'dark';
+}
+
+export function Textarea({
+  label,
+  hint,
+  error,
+  tone = 'light',
+  id,
+  rows = 4,
+  className,
+  required,
+  ...rest
+}: TextareaProps) {
+  const generatedId = useId();
+  const textareaId = id ?? generatedId;
+  const helperId = `${textareaId}-helper`;
+
+  return (
+    <div className="space-y-1.5 w-full">
+      <label
+        htmlFor={textareaId}
+        className={cn(
+          'block text-sm font-medium',
+          tone === 'dark' ? 'text-bone' : 'text-midnight',
+        )}
+      >
+        {label}
+        {required ? <span className="text-signal ml-1" aria-hidden="true">*</span> : null}
+      </label>
+
+      <textarea
+        id={textareaId}
+        rows={rows}
+        required={required}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error || hint ? helperId : undefined}
+        className={cn(
+          'w-full min-h-[112px] px-3.5 py-2.5 rounded-[8px] border text-[15px] leading-relaxed resize-y transition-colors duration-150 focus:outline-none focus:ring-2',
+          tone === 'dark'
+            ? 'bg-midnight text-white placeholder:text-steel/70 border-line-dark focus:border-brass focus:ring-brass/25'
+            : 'bg-surface text-midnight placeholder:text-steel border-[#D4CFC5] focus:border-midnight focus:ring-midnight/12',
+          error && 'border-signal focus:border-signal focus:ring-signal/20',
+          'disabled:opacity-60 disabled:cursor-not-allowed',
+          className,
+        )}
+        {...rest}
+      />
+
+      {error ? (
+        <p id={helperId} role="alert" className="text-xs font-medium text-signal">
+          {error}
+        </p>
+      ) : hint ? (
+        <p
+          id={helperId}
+          className={cn('text-xs', tone === 'dark' ? 'text-steel' : 'text-ink-secondary')}
+        >
+          {hint}
+        </p>
+      ) : null}
+    </div>
+  );
+}

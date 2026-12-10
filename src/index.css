@@ -1,1 +1,110 @@
 @import "tailwindcss";
+
+:root {
+  --color-midnight: #0E1116;
+  --color-graphite: #1C222B;
+  --color-bone: #F5F3EE;
+  --color-signal-red: #D62828;
+  --color-signal-red-hover: #B81F1F;
+  --color-brass: #B8935A;
+  --color-brass-muted: #7C5F30;
+  --color-steel: #8A94A3;
+  --color-surface: #FFFFFF;
+  --color-ink-secondary: #4E5663;
+  --color-border-light: #E2DDD4;
+  --color-border-dark: #2A323F;
+  --radius-base: 8px;
+  --shadow-subtle: 0 1px 2px rgba(14, 17, 22, 0.05), 0 4px 12px rgba(14, 17, 22, 0.04);
+  --shadow-lift: 0 6px 20px rgba(14, 17, 22, 0.09), 0 2px 6px rgba(14, 17, 22, 0.05);
+  --shadow-header: 0 4px 16px rgba(14, 17, 22, 0.28);
+}
+
+@theme {
+  --color-midnight: #0E1116;
+  --color-graphite: #1C222B;
+  --color-bone: #F5F3EE;
+  --color-signal: #D62828;
+  --color-signal-hover: #B81F1F;
+  --color-brass: #B8935A;
+  --color-brass-dark: #7C5F30;
+  --color-steel: #8A94A3;
+  --color-surface: #FFFFFF;
+  --color-ink-secondary: #4E5663;
+  --color-line: #E2DDD4;
+  --color-line-dark: #2A323F;
+
+  --font-heading: "Sora", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+
+  --radius-card: 8px;
+  --radius-button: 8px;
+
+  --shadow-card: var(--shadow-subtle);
+  --shadow-card-hover: var(--shadow-lift);
+  --shadow-header: var(--shadow-header);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-bone);
+    color: var(--color-midnight);
+    scroll-behavior: smooth;
+    overflow-x: clip;
+  }
+
+  body {
+    overflow-x: clip;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-heading);
+    text-wrap: balance;
+  }
+}
+
+@keyframes quiet-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes quiet-skeleton {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.animate-fade-in {
+  animation: quiet-fade-in 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-skeleton {
+  animation: quiet-skeleton 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .animate-fade-in,
+  .animate-skeleton {
+    animation: none;
+  }
+}
