@@ -18,7 +18,7 @@ import {
   Share2,
 } from 'lucide-react';
 import { siteConfig } from '../config/site.config';
-import { SEED_CARS } from '../db/seed-data';
+import { useLiveCars } from '../lib/live-cars';
 import { useCarCollections } from '../lib/car-collections';
 import {
   buildCarEnquiryWhatsAppMessage,
@@ -45,15 +45,16 @@ interface CarDetailPageProps {
 }
 
 export function CarDetailPage({ slug }: CarDetailPageProps) {
-  const car = useMemo(() => SEED_CARS.find((item) => item.slug === slug), [slug]);
+  const { cars } = useLiveCars();
+  const car = useMemo(() => cars.find((item) => item.slug === slug), [cars, slug]);
   const { isFavourite, isComparing, toggleFavourite, toggleCompare } = useCarCollections();
 
   const [modalMode, setModalMode] = useState<CarActionModalMode>(null);
   const [shareFeedback, setShareFeedback] = useState<string | null>(null);
 
   const similarCars = useMemo(
-    () => (car ? getSimilarSeedCars(SEED_CARS, car, 3) : []),
-    [car],
+    () => (car ? getSimilarSeedCars(cars, car, 3) : []),
+    [cars, car],
   );
 
   // SEO: unique title, description, WhatsApp Open Graph tags, and Schema.org JSON-LD

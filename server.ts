@@ -7,6 +7,8 @@ import { createServer as createViteServer } from 'vite';
 import { incrementCarViews } from './src/db/queries';
 import { MAX_TRADE_IN_PHOTOS } from './src/lib/form-schemas';
 import { MAX_IMAGE_UPLOAD_BYTES } from './src/lib/r2-upload';
+import { getPublicCarBySlugFromDb, getPublicCatalogCars } from './src/server/admin-handlers';
+import { createAdminRouter } from './src/server/admin-routes';
 import {
   handleEnquirySubmission,
   handleTestDriveSubmission,
@@ -46,7 +48,65 @@ async function startServer() {
     },
   });
 
-  app.use(express.json({ limit: '256kb' }));
+  app.use(express.json({ limit: '512kb' }));
+
+  // Keep /admin pages out of search engine results at the HTTP header level too
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if (req.path === '/admin' || req.path.startsWith('/admin/')) {
+      res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+    }
+    next();
+  });
+
+  // Serve resized WebP photos uploaded to local R2 (strictly path-confined inside r2Dir)
+  app.get('/media/*', (req: Request, res: Response) => {
+    const rawKey = decodeURIComponent(req.path.replace(/^\/media\//, ''));
+    if (!rawKey || !rawKey.endsWith('.webp') || rawKey.includes('..') || rawKey.includes('\\')) {
+      res.status(404).end();
+      return;
+    }
+
+    const resolvedBase = path.resolve(r2Dir);
+    const resolvedFile = path.resolve(resolvedBase, rawKey);
+    if (!resolvedFile.startsWith(resolvedBase + path.sep) || !fs.existsSync(resolvedFile)) {
+      res.status(404).end();
+      return;
+    }
+
+    res.setHeader('Content-Type', 'image/webp');
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    res.sendFile(resolvedFile);
+  });
+
+  // Live public cars feed (refreshed immediately after any admin change)
+  app.get('/api/cars', async (_req: Request, res: Response) => {
+    try {
+      const list = await getPublicCatalogCars(db);
+      res.setHeader('Cache-Control', 'no-cache');
+      res.json({ ok: true, cars: list });
+    } catch {
+      res.status(500).json({ ok: false, error: 'Could not load vehicles right now.' });
+    }
+  });
+
+  app.get('/api/cars/:slug', async (req: Request, res: Response) => {
+    const rawSlug = Array.isArray(req.params.slug) ? req.params.slug[0] : req.params.slug;
+    const slug = (rawSlug ?? '').trim().slice(0, 120);
+    if (!slug) {
+      res.status(400).json({ ok: false, error: 'Missing car slug.' });
+      return;
+    }
+    const car = await getPublicCarBySlugFromDb(db, slug);
+    if (!car) {
+      res.status(404).json({ ok: false, error: 'Vehicle not found.' });
+      return;
+    }
+    res.setHeader('Cache-Control', 'no-cache');
+    res.json({ ok: true, car });
+  });
+
+  // Protected Admin API routes
+  app.use('/api/admin', createAdminRouter({ db, bucket }));
 
   const getIp = (req: Request): string =>
     extractClientIpFromHeaders(req.headers, req.ip ?? req.socket.remoteAddress ?? undefined);

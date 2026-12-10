@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeftRight, X } from 'lucide-react';
-import { SEED_CARS, type SeedCar } from '../../db/seed-data';
+import type { SeedCar } from '../../db/seed-data';
 import { useCarCollections } from '../../lib/car-collections';
+import { useLiveCars } from '../../lib/live-cars';
 import {
   buildWhatsAppUrl,
   formatMileage,
@@ -16,15 +17,16 @@ import { ProgressiveImage } from '../ui/ProgressiveImage';
 
 export function CompareFloatingBar() {
   const { pathname } = useRouter();
+  const { cars } = useLiveCars();
   const { compareSlugs, removeCompare, clearCompare } = useCarCollections();
   const [modalOpen, setModalOpen] = useState(false);
 
   const selectedCars = useMemo(() => {
-    const bySlug = new Map<string, SeedCar>(SEED_CARS.map((car) => [car.slug, car]));
+    const bySlug = new Map<string, SeedCar>(cars.map((car) => [car.slug, car]));
     return compareSlugs
       .map((slug) => bySlug.get(slug))
       .filter((car): car is SeedCar => Boolean(car));
-  }, [compareSlugs]);
+  }, [cars, compareSlugs]);
 
   useEffect(() => {
     if (selectedCars.length < 2 && modalOpen) {

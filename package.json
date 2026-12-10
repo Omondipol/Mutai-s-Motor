@@ -15,7 +15,8 @@
     "db:migrate:remote": "wrangler d1 migrations apply mutai-motors-db --remote",
     "db:seed:generate": "tsx src/db/seed.ts",
     "db:seed:local": "tsx src/db/seed.ts && wrangler d1 execute mutai-motors-db --local --file=./drizzle/seed.sql",
-    "db:seed:remote": "tsx src/db/seed.ts && wrangler d1 execute mutai-motors-db --remote --file=./drizzle/seed.sql"
+    "db:seed:remote": "tsx src/db/seed.ts && wrangler d1 execute mutai-motors-db --remote --file=./drizzle/seed.sql",
+    "admin:create-owner": "tsx scripts/create-owner.ts"
   },
   "dependencies": {
     "@cloudflare/workers-types": "^5.20261208.1",

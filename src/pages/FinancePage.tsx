@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { CheckCircle2, FileText, Landmark, ShieldCheck } from 'lucide-react';
-import { SEED_CARS } from '../db/seed-data';
+import { useLiveCars } from '../lib/live-cars';
 import { formatPrice } from '../lib/format';
 import { useRouter } from '../lib/router';
 import { Card, Container, SectionHeading, Select } from '../components/ui';
@@ -31,7 +31,8 @@ export function FinancePage() {
   const queryPrice = Number(params.get('price'));
   const queryCarTitle = params.get('car') ?? '';
 
-  const availableCars = useMemo(() => SEED_CARS.filter((c) => c.status !== 'sold'), []);
+  const { cars } = useLiveCars();
+  const availableCars = useMemo(() => cars.filter((c) => c.status !== 'sold'), [cars]);
   const [selectedSlug, setSelectedSlug] = useState<string>('');
 
   const chosenCar = useMemo(

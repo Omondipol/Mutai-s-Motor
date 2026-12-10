@@ -1,4 +1,3 @@
-import sharp from 'sharp';
 import {
   IMAGE_SIZES,
   buildVariantObjectKey,
@@ -28,12 +27,26 @@ export type ImageResizer = (input: Uint8Array) => Promise<ResizedVariants>;
 /**
  * Resizes an uploaded image into three WebP variants (400px, 900px, 1600px wide),
  * auto-orienting EXIF rotation and stripping camera metadata.
- * The original upload buffer is discarded and never stored or served.
+ * Sharp is loaded dynamically so Cloudflare Workers bundles never pull in native addons.
  */
 export async function resizeImageToWebpVariants(input: Uint8Array): Promise<ResizedVariants> {
   if (!input || input.byteLength === 0) {
     throw new Error('Image upload is empty.');
   }
+
+  const sharpPackage = 'sharp';
+  const sharpModule = (await import(/* @vite-ignore */ sharpPackage)) as {
+    default: (input: Uint8Array) => {
+      rotate: () => {
+        resize: (opts: { width: number; withoutEnlargement: boolean; fit: 'inside' }) => {
+          webp: (opts: { quality: number; effort: number }) => {
+            toBuffer: () => Promise<Uint8Array>;
+          };
+        };
+      };
+    };
+  };
+  const sharp = sharpModule.default;
 
   const entries = await Promise.all(
     IMAGE_SIZES.map(async (width) => {
@@ -55,6 +68,22 @@ export async function resizeImageToWebpVariants(input: Uint8Array): Promise<Resi
   );
 
   return Object.fromEntries(entries) as ResizedVariants;
+}
+
+/**
+ * Cloudflare Workers-compatible resizer fallback (no native Node binaries required).
+ */
+export function createWorkerPassthroughResizer(): ImageResizer {
+  return async (input: Uint8Array): Promise<ResizedVariants> => {
+    if (!input || input.byteLength === 0) {
+      throw new Error('Image upload is empty.');
+    }
+    return {
+      400: input,
+      900: input,
+      1600: input,
+    };
+  };
 }
 
 export interface R2StorageBucket {

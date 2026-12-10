@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { Calendar, Loader2 } from 'lucide-react';
 import { siteConfig } from '../../config/site.config';
-import { SEED_CARS } from '../../db/seed-data';
+import { useLiveCars } from '../../lib/live-cars';
 import { submitTestDrive } from '../../lib/form-api';
 import {
   TEST_DRIVE_TIME_OPTIONS,
@@ -30,9 +30,10 @@ export function TestDriveForm({
   onCancel,
   onSuccessClose,
 }: TestDriveFormProps) {
+  const { cars } = useLiveCars();
   const selectableCars = useMemo(
-    () => SEED_CARS.filter((c) => c.status !== 'sold'),
-    [],
+    () => cars.filter((c) => c.status !== 'sold'),
+    [cars],
   );
 
   const carOptions = useMemo(

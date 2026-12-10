@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { siteConfig } from './config/site.config';
+import { LiveCarsProvider } from './lib/live-cars';
 import { RouterProvider, useRouter } from './lib/router';
 import { SiteLayout } from './components/layout/SiteLayout';
 import { HomePage } from './pages/HomePage';
@@ -12,6 +13,7 @@ import { FinancePage } from './pages/FinancePage';
 import { SellTradeInPage } from './pages/SellTradeInPage';
 import { TestDrivePage } from './pages/TestDrivePage';
 import { SectionStubPage } from './pages/SectionStubPage';
+import { AdminApp } from './pages/AdminApp';
 
 function RouteView() {
   const { pathname } = useRouter();
@@ -69,6 +71,21 @@ function RouteView() {
   return <NotFoundPage />;
 }
 
+function AppShell() {
+  const { pathname } = useRouter();
+  const normalized = pathname.replace(/\/+$/, '') || '/';
+
+  if (normalized === '/admin' || normalized.startsWith('/admin/')) {
+    return <AdminApp />;
+  }
+
+  return (
+    <SiteLayout>
+      <RouteView />
+    </SiteLayout>
+  );
+}
+
 export default function App() {
   const [mapsQuotaExceeded, setMapsQuotaExceeded] = useState(false);
 
@@ -80,25 +97,25 @@ export default function App() {
 
   return (
     <RouterProvider>
-      {mapsQuotaExceeded ? (
-        <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm">
-          <span>
-            Google Maps Platform quota reached. If you are the app owner, visit{' '}
-            <a
-              href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline font-semibold text-amber-950 hover:text-amber-800"
-            >
-              maps developer site
-            </a>{' '}
-            for instructions to update your account.
-          </span>
-        </div>
-      ) : null}
-      <SiteLayout>
-        <RouteView />
-      </SiteLayout>
+      <LiveCarsProvider>
+        {mapsQuotaExceeded ? (
+          <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm">
+            <span>
+              Google Maps Platform quota reached. If you are the app owner, visit{' '}
+              <a
+                href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline font-semibold text-amber-950 hover:text-amber-800"
+              >
+                maps developer site
+              </a>{' '}
+              for instructions to update your account.
+            </span>
+          </div>
+        ) : null}
+        <AppShell />
+      </LiveCarsProvider>
     </RouterProvider>
   );
 }

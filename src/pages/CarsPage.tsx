@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, Heart, SlidersHorizontal, X } from 'lucide-react';
-import { SEED_CARS } from '../db/seed-data';
 import type { CarSortOption } from '../db/queries';
 import { useCarCollections } from '../lib/car-collections';
+import { useLiveCars } from '../lib/live-cars';
 import {
   buildSourcingWhatsAppMessage,
   CAR_SORT_OPTIONS,
@@ -24,6 +24,7 @@ import { VehicleCard } from '../components/cars/VehicleCard';
 
 export function CarsPage() {
   const { search, navigate } = useRouter();
+  const { cars } = useLiveCars();
   const { favourites, compareNotice } = useCarCollections();
 
   const filters = useMemo(() => parseCarsUrlFilters(search), [search]);
@@ -44,24 +45,24 @@ export function CarsPage() {
   }, [savedOnly, favourites.length]);
 
   const soldCount = useMemo(
-    () => SEED_CARS.filter((car) => car.status === 'sold').length,
-    [],
+    () => cars.filter((car) => car.status === 'sold').length,
+    [cars],
   );
 
   // Mirrors the 2-query server budget:
   // Query 1: filterAndSortCars (equivalent to single-query listCars)
   // Query 2: computeFilterCounts (equivalent to single-query getCarFilterCounts)
   const filterCounts = useMemo(
-    () => computeFilterCounts(SEED_CARS, filters.includeSold),
-    [filters.includeSold],
+    () => computeFilterCounts(cars, filters.includeSold),
+    [cars, filters.includeSold],
   );
 
   const matchingCars = useMemo(() => {
-    const list = filterAndSortCars(SEED_CARS, filters);
+    const list = filterAndSortCars(cars, filters);
     if (!savedOnly) return list;
     const favSet = new Set(favourites);
     return list.filter((car) => favSet.has(car.slug));
-  }, [filters, savedOnly, favourites]);
+  }, [cars, filters, savedOnly, favourites]);
 
   const visibleCars = useMemo(
     () => matchingCars.slice(0, visibleCount),
@@ -332,7 +333,7 @@ export function CarsPage() {
       {/* Mobile bottom sheet */}
       <MobileFilterSheet
         open={mobileSheetOpen}
-        cars={SEED_CARS}
+        cars={cars}
         soldCount={soldCount}
         appliedFilters={{ ...DEFAULT_CARS_FILTER_STATE, ...filters }}
         onApply={applyFiltersToUrl}
