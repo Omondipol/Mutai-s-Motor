@@ -5,7 +5,7 @@ import {
   DRIVE_TYPES,
   FUEL_TYPES,
   TRANSMISSION_TYPES,
-} from '../../db/schema';
+} from '../../lib/vehicle-constants';
 import type { CarFilterCounts } from '../../db/queries';
 import type { CarsFilterState } from '../../lib/cars-catalogue';
 import { cn } from '../../lib/format';
@@ -248,7 +248,7 @@ export function CarsFilterControls({
                 }
               }}
               data-testid="filter-mileage-min"
-              className="w-full min-h-[40px] px-3 py-2 rounded-[8px] border border-[#D4CFC5] bg-surface text-sm text-midnight placeholder:text-steel tabular-nums focus:outline-none focus:border-midnight focus:ring-2 focus:ring-midnight/12"
+              className="w-full min-h-[40px] px-3 py-2 rounded-[8px] border border-[#D4CFC5] bg-surface text-sm text-midnight placeholder:text-[#5B6472] tabular-nums focus:outline-none focus:border-midnight focus:ring-2 focus:ring-midnight/12"
             />
           </div>
 
@@ -271,7 +271,7 @@ export function CarsFilterControls({
                 }
               }}
               data-testid="filter-mileage-max"
-              className="w-full min-h-[40px] px-3 py-2 rounded-[8px] border border-[#D4CFC5] bg-surface text-sm text-midnight placeholder:text-steel tabular-nums focus:outline-none focus:border-midnight focus:ring-2 focus:ring-midnight/12"
+              className="w-full min-h-[40px] px-3 py-2 rounded-[8px] border border-[#D4CFC5] bg-surface text-sm text-midnight placeholder:text-[#5B6472] tabular-nums focus:outline-none focus:border-midnight focus:ring-2 focus:ring-midnight/12"
             />
           </div>
         </div>

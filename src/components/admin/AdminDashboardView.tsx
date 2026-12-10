@@ -234,6 +234,10 @@ export function AdminDashboardView({
                     <img
                       src={car.thumbnailUrl}
                       alt={car.title}
+                      width={160}
+                      height={120}
+                      loading="lazy"
+                      decoding="async"
                       className="w-16 h-12 sm:w-20 sm:h-[60px] object-cover rounded-[6px] border border-line bg-bone shrink-0"
                     />
 

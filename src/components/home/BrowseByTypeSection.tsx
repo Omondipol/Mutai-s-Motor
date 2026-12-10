@@ -1,5 +1,5 @@
 import React from 'react';
-import { BODY_TYPES, type BodyType } from '../../db/schema';
+import { BODY_TYPES, type BodyType } from '../../lib/vehicle-constants';
 import type { SeedCar } from '../../db/seed-data';
 import { buildCarsSearchUrl, getBodyTypeStockCounts } from '../../lib/home-helpers';
 import { AppLink } from '../../lib/router';

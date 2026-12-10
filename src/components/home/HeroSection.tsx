@@ -138,11 +138,14 @@ export function HeroSection({ cars }: HeroSectionProps) {
             <div className="relative flex-1 aspect-[16/10] sm:aspect-[16/9] lg:aspect-auto lg:min-h-[420px] rounded-[8px] overflow-hidden border border-line-dark bg-graphite flex flex-col">
               <div className="relative flex-1 min-h-0">
                 <ProgressiveImage
-                  src={getCarImageUrl(siteConfig.home.heroImageKey, 1600)}
+                  src={getCarImageUrl(siteConfig.home.heroImageKey, 900)}
                   srcSet={getCarImageSrcSet(siteConfig.home.heroImageKey)}
                   sizes="(max-width: 1024px) 100vw, 42vw"
                   alt={siteConfig.home.heroImageAlt}
+                  width={900}
+                  height={675}
                   loading="eager"
+                  fetchPriority="high"
                   tone="dark"
                   fallbackLabel="Mutai Motors Nakuru Forecourt"
                 />

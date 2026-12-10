@@ -1,10 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { APIProvider, AdvancedMarker, Map as GoogleMap, Pin } from '@vis.gl/react-google-maps';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { MapPin, Navigation } from 'lucide-react';
 import { siteConfig } from '../../config/site.config';
 import { Button, ButtonLink, Skeleton } from '../ui';
 
 const MAPS_API_KEY = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined) ?? '';
+
+const GoogleShowroomMapCanvas = lazy(() => import('./GoogleShowroomMapCanvas'));
 
 export function LazyShowroomMap() {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -74,30 +75,9 @@ export function LazyShowroomMap() {
           </div>
         </div>
       ) : (
-        <APIProvider
-          apiKey={MAPS_API_KEY}
-          language="en"
-          region="KE"
-          libraries={['marker']}
-        >
-          <GoogleMap
-            mapId="DEMO_MAP_ID"
-            defaultCenter={siteConfig.coordinates}
-            defaultZoom={14}
-            gestureHandling="cooperative"
-            mapTypeControl={false}
-            streetViewControl={false}
-            internalUsageAttributionIds={['gmp_mcp_codeassist_v1_aistudio']}
-            className="w-full h-full"
-          >
-            <AdvancedMarker
-              position={siteConfig.coordinates}
-              title={`${siteConfig.name} — ${siteConfig.address}`}
-            >
-              <Pin background="#D62828" borderColor="#0E1116" glyphColor="#FFFFFF" />
-            </AdvancedMarker>
-          </GoogleMap>
-        </APIProvider>
+        <Suspense fallback={<Skeleton className="w-full h-full rounded-none" />}>
+          <GoogleShowroomMapCanvas apiKey={MAPS_API_KEY} />
+        </Suspense>
       )}
     </div>
   );

@@ -45,8 +45,8 @@ export function Textarea({
         className={cn(
           'w-full min-h-[116px] px-3.5 py-2.5 rounded-[8px] border text-base leading-relaxed resize-y transition-colors duration-150 focus:outline-none focus:ring-2',
           tone === 'dark'
-            ? 'bg-midnight text-white placeholder:text-steel/70 border-line-dark focus:border-brass focus:ring-brass/25'
-            : 'bg-surface text-midnight placeholder:text-steel border-[#D4CFC5] focus:border-midnight focus:ring-midnight/12',
+            ? 'bg-midnight text-white placeholder:text-steel border-line-dark focus:border-brass focus:ring-brass/25'
+            : 'bg-surface text-midnight placeholder:text-[#5B6472] border-[#D4CFC5] focus:border-midnight focus:ring-midnight/12',
           error && 'border-signal focus:border-signal focus:ring-signal/20',
           'disabled:opacity-60 disabled:cursor-not-allowed',
           className,
@@ -55,7 +55,7 @@ export function Textarea({
       />
 
       {error ? (
-        <p id={helperId} role="alert" className="text-[13px] font-medium text-signal">
+        <p id={helperId} role="alert" className="text-[13px] font-medium text-signal-hover">
           {error}
         </p>
       ) : hint ? (

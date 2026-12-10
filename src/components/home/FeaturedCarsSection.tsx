@@ -16,7 +16,7 @@ export function FeaturedCarsSection({ cars }: FeaturedCarsSectionProps) {
         <SectionHeading
           eyebrow="Hand-picked stock"
           title="Featured cars"
-          description="Clean, high-demand vehicles currently standing on our Nakuru forecourt."
+          description="Clean, high-demand used cars in Nakuru currently standing on our forecourt, including inspected Toyota, Mazda, Subaru, and Honda models."
           action={
             <ButtonLink href="/cars" variant="secondary" size="sm">
               Browse all cars

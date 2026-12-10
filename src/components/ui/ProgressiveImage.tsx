@@ -8,9 +8,12 @@ interface ProgressiveImageProps {
   srcSet?: string;
   sizes?: string;
   alt: string;
+  width?: number;
+  height?: number;
   className?: string;
   imgClassName?: string;
   loading?: 'lazy' | 'eager';
+  fetchPriority?: 'high' | 'low' | 'auto';
   tone?: 'light' | 'dark';
   fallbackLabel?: string;
 }
@@ -20,13 +23,17 @@ export function ProgressiveImage({
   srcSet,
   sizes,
   alt,
+  width = 900,
+  height = 675,
   className,
   imgClassName,
   loading = 'lazy',
+  fetchPriority,
   tone = 'light',
   fallbackLabel,
 }: ProgressiveImageProps) {
-  const [loaded, setLoaded] = useState(false);
+  const isEager = loading === 'eager';
+  const [loaded, setLoaded] = useState(isEager);
   const [failed, setFailed] = useState(false);
 
   return (
@@ -37,7 +44,7 @@ export function ProgressiveImage({
         className,
       )}
     >
-      {!loaded && !failed ? (
+      {!isEager && !loaded && !failed ? (
         <Skeleton
           tone={tone}
           className="absolute inset-0 w-full h-full rounded-none z-10"
@@ -50,14 +57,17 @@ export function ProgressiveImage({
           srcSet={srcSet}
           sizes={sizes}
           alt={alt}
+          width={width}
+          height={height}
           loading={loading}
-          decoding="async"
+          decoding={isEager ? 'sync' : 'async'}
+          fetchPriority={fetchPriority}
           referrerPolicy="no-referrer"
           onLoad={() => setLoaded(true)}
           onError={() => setFailed(true)}
           className={cn(
             'w-full h-full object-cover transition-opacity duration-200',
-            loaded ? 'opacity-100' : 'opacity-0',
+            isEager || loaded ? 'opacity-100' : 'opacity-0',
             imgClassName,
           )}
         />

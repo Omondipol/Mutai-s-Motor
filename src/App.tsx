@@ -1,74 +1,117 @@
-import React, { useEffect, useState } from 'react';
-import { siteConfig } from './config/site.config';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { LiveCarsProvider } from './lib/live-cars';
 import { RouterProvider, useRouter } from './lib/router';
+import {
+  applyPageSeo,
+  getPageSeoMetadata,
+  removeAutoDealerJsonLd,
+  SITE_DEFAULT_ORIGIN,
+} from './lib/site-seo';
 import { SiteLayout } from './components/layout/SiteLayout';
+import { Container, Skeleton } from './components/ui';
 import { HomePage } from './pages/HomePage';
-import { CarsPage } from './pages/CarsPage';
-import { StyleguidePage } from './pages/StyleguidePage';
-import { NotFoundPage } from './pages/NotFoundPage';
-import { CarDetailPage } from './pages/CarDetailPage';
-import { ContactPage } from './pages/ContactPage';
-import { FinancePage } from './pages/FinancePage';
-import { SellTradeInPage } from './pages/SellTradeInPage';
-import { TestDrivePage } from './pages/TestDrivePage';
-import { SectionStubPage } from './pages/SectionStubPage';
-import { AdminApp } from './pages/AdminApp';
+
+// Code-split secondary routes and the dealer admin area to keep initial mobile load light
+const CarsPage = lazy(() => import('./pages/CarsPage').then((m) => ({ default: m.CarsPage })));
+const CarDetailPage = lazy(() =>
+  import('./pages/CarDetailPage').then((m) => ({ default: m.CarDetailPage })),
+);
+const SellTradeInPage = lazy(() =>
+  import('./pages/SellTradeInPage').then((m) => ({ default: m.SellTradeInPage })),
+);
+const FinancePage = lazy(() =>
+  import('./pages/FinancePage').then((m) => ({ default: m.FinancePage })),
+);
+const TestDrivePage = lazy(() =>
+  import('./pages/TestDrivePage').then((m) => ({ default: m.TestDrivePage })),
+);
+const AboutPage = lazy(() =>
+  import('./pages/AboutPage').then((m) => ({ default: m.AboutPage })),
+);
+const ContactPage = lazy(() =>
+  import('./pages/ContactPage').then((m) => ({ default: m.ContactPage })),
+);
+const StyleguidePage = lazy(() =>
+  import('./pages/StyleguidePage').then((m) => ({ default: m.StyleguidePage })),
+);
+const NotFoundPage = lazy(() =>
+  import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })),
+);
+const AdminApp = lazy(() => import('./pages/AdminApp').then((m) => ({ default: m.AdminApp })));
+
+function PageLoadingFallback() {
+  return (
+    <div className="bg-bone py-14" aria-busy="true" aria-label="Loading page">
+      <Container className="space-y-6">
+        <Skeleton className="h-8 w-56" />
+        <Skeleton className="h-4 w-full max-w-xl" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 pt-4">
+          <Skeleton className="h-64 w-full" />
+          <Skeleton className="h-64 w-full" />
+          <Skeleton className="h-64 w-full hidden lg:block" />
+        </div>
+      </Container>
+    </div>
+  );
+}
+
+function AdminLoadingFallback() {
+  return (
+    <div
+      className="min-h-screen bg-midnight text-bone flex items-center justify-center p-6"
+      aria-busy="true"
+    >
+      <p className="text-sm text-steel">Loading Mutai Motors admin...</p>
+    </div>
+  );
+}
 
 function RouteView() {
   const { pathname } = useRouter();
   const normalized = pathname.replace(/\/+$/, '') || '/';
 
   useEffect(() => {
-    const titles: Record<string, string> = {
-      '/': `${siteConfig.name} — Quality Pre-Owned Cars in Nakuru, Kenya`,
-      '/cars': `Available Cars | ${siteConfig.name}`,
-      '/sell': `Sell or Trade In Your Car | ${siteConfig.name}`,
-      '/sell-or-trade-in': `Sell or Trade In Your Car | ${siteConfig.name}`,
-      '/finance': `Car Finance Calculator | ${siteConfig.name}`,
-      '/test-drive': `Book a Test Drive | ${siteConfig.name}`,
-      '/about': `About Us | ${siteConfig.name}`,
-      '/contact': `Contact Joseph Mutai | ${siteConfig.name}`,
-      '/styleguide': `Styleguide | ${siteConfig.name}`,
-    };
-
-    if (titles[normalized]) {
-      document.title = titles[normalized];
-    } else if (!/^\/cars\/[^/]+$/.test(normalized)) {
-      document.title = `This page has found a new owner | ${siteConfig.name}`;
+    const isCarDetailRoute = /^\/cars\/[^/]+$/.test(normalized);
+    if (isCarDetailRoute) {
+      removeAutoDealerJsonLd();
+      return;
     }
+
+    const origin =
+      typeof window !== 'undefined' && window.location.origin
+        ? window.location.origin
+        : SITE_DEFAULT_ORIGIN;
+    const seo = getPageSeoMetadata(normalized, origin);
+    applyPageSeo(seo, origin);
   }, [normalized]);
 
   if (normalized === '/') {
     return <HomePage />;
   }
-  if (normalized === '/styleguide') {
-    return <StyleguidePage />;
-  }
-  if (normalized === '/cars') {
-    return <CarsPage />;
-  }
-  if (/^\/cars\/([^/]+)$/.test(normalized)) {
-    const slug = normalized.replace('/cars/', '');
-    return <CarDetailPage slug={slug} />;
-  }
-  if (normalized === '/sell' || normalized === '/sell-or-trade-in') {
-    return <SellTradeInPage />;
-  }
-  if (normalized === '/finance') {
-    return <FinancePage />;
-  }
-  if (normalized === '/test-drive') {
-    return <TestDrivePage />;
-  }
-  if (normalized === '/about') {
-    return <SectionStubPage section="about" />;
-  }
-  if (normalized === '/contact') {
-    return <ContactPage />;
-  }
 
-  return <NotFoundPage />;
+  return (
+    <Suspense fallback={<PageLoadingFallback />}>
+      {normalized === '/styleguide' ? (
+        <StyleguidePage />
+      ) : normalized === '/cars' ? (
+        <CarsPage />
+      ) : /^\/cars\/([^/]+)$/.test(normalized) ? (
+        <CarDetailPage slug={normalized.replace('/cars/', '')} />
+      ) : normalized === '/sell' || normalized === '/sell-or-trade-in' ? (
+        <SellTradeInPage />
+      ) : normalized === '/finance' ? (
+        <FinancePage />
+      ) : normalized === '/test-drive' ? (
+        <TestDrivePage />
+      ) : normalized === '/about' ? (
+        <AboutPage />
+      ) : normalized === '/contact' ? (
+        <ContactPage />
+      ) : (
+        <NotFoundPage />
+      )}
+    </Suspense>
+  );
 }
 
 function AppShell() {
@@ -76,7 +119,11 @@ function AppShell() {
   const normalized = pathname.replace(/\/+$/, '') || '/';
 
   if (normalized === '/admin' || normalized.startsWith('/admin/')) {
-    return <AdminApp />;
+    return (
+      <Suspense fallback={<AdminLoadingFallback />}>
+        <AdminApp />
+      </Suspense>
+    );
   }
 
   return (

@@ -431,6 +431,7 @@ export function SellTradeInForm() {
           type="file"
           accept="image/jpeg,image/png,image/webp,image/avif"
           multiple
+          aria-label="Upload up to 6 photos of your car"
           onChange={handlePhotoSelection}
           className="sr-only"
           data-testid="trade-in-photo-input"
@@ -457,7 +458,7 @@ export function SellTradeInForm() {
         </button>
 
         {fieldErrors.photos ? (
-          <p role="alert" className="text-[13px] font-medium text-signal">
+          <p role="alert" className="text-[13px] font-medium text-signal-hover">
             {fieldErrors.photos}
           </p>
         ) : null}
@@ -475,6 +476,10 @@ export function SellTradeInForm() {
                 <img
                   src={item.previewUrl}
                   alt={`Uploaded car photo ${idx + 1}`}
+                  width={400}
+                  height={300}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover"
                 />
                 <button

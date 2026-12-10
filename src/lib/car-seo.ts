@@ -149,8 +149,10 @@ export function applyCarDocumentSeo(seo: CarSeoMetadata): void {
 
   document.title = seo.title;
   upsertMeta('name', 'description', seo.description);
+  upsertMeta('name', 'robots', 'index, follow');
   upsertMeta('property', 'og:type', 'website');
   upsertMeta('property', 'og:site_name', siteConfig.name);
+  upsertMeta('property', 'og:locale', 'en_KE');
   upsertMeta('property', 'og:title', seo.ogTitle);
   upsertMeta('property', 'og:description', seo.ogDescription);
   upsertMeta('property', 'og:image', seo.ogImage);

@@ -90,17 +90,17 @@ function placeholderImages(title: string): SeedCarImage[] {
     {
       r2Key: 'placeholders/car-front',
       position: 0,
-      altText: `${title} front three-quarter view`,
+      altText: `${title} for sale in Nakuru — front three-quarter view at Mutai Motors`,
     },
     {
       r2Key: 'placeholders/car-rear',
       position: 1,
-      altText: `${title} rear and side profile`,
+      altText: `${title} — rear and side exterior profile`,
     },
     {
       r2Key: 'placeholders/car-interior',
       position: 2,
-      altText: `${title} dashboard and cabin`,
+      altText: `${title} — dashboard, steering wheel, and interior cabin`,
     },
   ];
 }

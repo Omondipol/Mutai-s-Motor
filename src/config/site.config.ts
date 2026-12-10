@@ -36,7 +36,7 @@ export const siteConfig = {
   owner: 'Joseph Mutai',
   tagline: 'Quality inspected vehicles in Nakuru, Kenya.',
   aboutBlurb:
-    'Run by Joseph Mutai in Nakuru, Mutai Motors supplies clean, thoroughly inspected pre-owned cars with verified logbooks and straightforward pricing across Kenya.',
+    'Mutai Motors is an independent car dealer in Nakuru run by Joseph Mutai, supplying inspected used cars in Nakuru with verified logbooks and straightforward KSh pricing.',
   trustLine:
     'Every car is mechanically checked before listing, with genuine logbook verification and NTSA transfer support.',
   phone: '+254700000000',
@@ -61,9 +61,9 @@ export const siteConfig = {
   home: {
     heroHeadline: 'Quality cars you can trust, right here in Nakuru',
     heroSupport:
-      'Clean foreign and locally used vehicles checked mechanically, priced plainly in KSh, and backed by verified logbooks.',
+      'Clean foreign and locally used cars in Nakuru, checked mechanically, priced plainly in KSh, and backed by verified logbooks.',
     heroImageKey: 'placeholders/car-front',
-    heroImageAlt: 'Vehicle on display at Mutai Motors yard in Nakuru',
+    heroImageAlt: 'Inspected pre-owned car on display at Mutai Motors yard in Nakuru, Kenya',
     trustFacts: [
       'Every car inspected',
       'Ownership papers checked',

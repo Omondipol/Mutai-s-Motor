@@ -7,7 +7,7 @@ import {
   FUEL_TYPES,
   TRANSMISSION_TYPES,
   type CarInspection,
-} from '../db/schema';
+} from './vehicle-constants';
 
 export type UnifiedInboxStatus = 'new' | 'contacted' | 'closed';
 export type InboxKind = 'enquiries' | 'test-drives' | 'trade-ins';

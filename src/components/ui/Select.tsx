@@ -80,7 +80,7 @@ export function Select({
       </div>
 
       {error ? (
-        <p id={helperId} role="alert" className="text-[13px] font-medium text-signal">
+        <p id={helperId} role="alert" className="text-[13px] font-medium text-signal-hover">
           {error}
         </p>
       ) : hint ? (

@@ -10,6 +10,7 @@ import {
   MAX_IMAGE_UPLOAD_BYTES,
   type R2StorageBucket,
 } from './lib/r2-upload';
+import { buildSitemapXml } from './lib/site-seo';
 import {
   ADMIN_SESSION_COOKIE,
   buildClearSessionCookieHeader,
@@ -479,6 +480,27 @@ export default {
     const url = new URL(request.url);
     const pathname = url.pathname;
     const method = request.method.toUpperCase();
+
+    // Dynamic XML sitemap for search engines (always includes live available cars)
+    if (method === 'GET' && pathname === '/sitemap.xml') {
+      const db = env.DB ? createDb(env.DB) : null;
+      let cars = SEED_CARS;
+      if (db) {
+        try {
+          cars = await getPublicCatalogCars(db);
+        } catch {
+          cars = SEED_CARS;
+        }
+      }
+      const xml = buildSitemapXml(url.origin, cars);
+      return new Response(xml, {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/xml; charset=utf-8',
+          'Cache-Control': 'public, max-age=3600',
+        },
+      });
+    }
 
     // Serve uploaded WebP media directly from Cloudflare R2 when bound
     if (method === 'GET' && pathname.startsWith('/media/')) {

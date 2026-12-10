@@ -9,7 +9,7 @@ import {
   type DriveType,
   type FuelType,
   type TransmissionType,
-} from '../db/schema';
+} from './vehicle-constants';
 import type { CarFilterCounts, CarSortOption } from '../db/queries';
 import type { SeedCar } from '../db/seed-data';
 import type { BadgeVariant } from '../components/ui';

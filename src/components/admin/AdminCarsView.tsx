@@ -305,6 +305,10 @@ export function AdminCarsView({ onStockChanged }: AdminCarsViewProps) {
                     <img
                       src={thumbUrl}
                       alt={primary?.altText || title}
+                      width={400}
+                      height={300}
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-cover"
                     />
                     {car.featured ? (

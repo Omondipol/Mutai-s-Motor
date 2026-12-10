@@ -1,4 +1,4 @@
-import { BODY_TYPES, type BodyType } from '../db/schema';
+import { BODY_TYPES, type BodyType } from './vehicle-constants';
 import type { SeedCar } from '../db/seed-data';
 import type { BadgeVariant } from '../components/ui';
 import { formatPrice } from './format';

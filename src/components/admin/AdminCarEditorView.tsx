@@ -26,7 +26,7 @@ import {
   type DriveType,
   type FuelType,
   type TransmissionType,
-} from '../../db/schema';
+} from '../../lib/vehicle-constants';
 import type { LiveCarRecord } from '../../server/admin-handlers';
 import {
   createAdminCarApi,
@@ -820,6 +820,10 @@ export function AdminCarEditorView({ carId, onSaved }: AdminCarEditorViewProps) 
                         <img
                           src={getCarImageUrl(photo.r2Key, 400)}
                           alt={photo.altText || `Photo ${index + 1}`}
+                          width={400}
+                          height={300}
+                          loading="lazy"
+                          decoding="async"
                           className="w-full h-full object-cover"
                         />
                         <div className="absolute top-2 left-2 flex items-center gap-1.5">
@@ -1049,7 +1053,7 @@ export function AdminCarEditorView({ carId, onSaved }: AdminCarEditorViewProps) 
                     }
                   }}
                   placeholder="Add another feature (e.g. Bull bar)"
-                  className="flex-1 min-h-[46px] px-3.5 rounded-[8px] bg-surface border border-line text-base text-midnight placeholder:text-steel focus:outline-none focus:border-midnight"
+                  className="flex-1 min-h-[46px] px-3.5 rounded-[8px] bg-surface border border-line text-base text-midnight placeholder:text-[#5B6472] focus:outline-none focus:border-midnight"
                 />
                 <Button
                   type="button"

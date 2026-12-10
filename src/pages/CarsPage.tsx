@@ -102,8 +102,9 @@ export function CarsPage() {
               Available cars
             </h1>
             <p className="text-[15px] text-ink-secondary leading-relaxed">
-              Every listed car is inspected before going onto our Nakuru yard. Filter by make,
-              budget, or mileage, and share or bookmark any search.
+              Every listed car is inspected before going onto our Nakuru yard. Whether you want to
+              buy a Toyota in Nakuru or compare other clean imports and locally used cars, filter by
+              make, budget, or mileage and share any search.
             </p>
           </div>
 
@@ -257,6 +258,7 @@ export function CarsPage() {
               {/* Vehicle grid OR helpful empty state */}
               {visibleCars.length > 0 ? (
                 <>
+                  <h2 className="sr-only">Matching cars in stock</h2>
                   <div
                     className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5"
                     data-testid="cars-grid"

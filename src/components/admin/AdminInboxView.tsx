@@ -589,6 +589,10 @@ export function AdminInboxView({ onInboxChanged }: AdminInboxViewProps) {
                             <img
                               src={url}
                               alt={`${item.carSummary} photo ${idx + 1}`}
+                              width={400}
+                              height={300}
+                              loading="lazy"
+                              decoding="async"
                               className="w-full h-full object-cover"
                             />
                           </a>

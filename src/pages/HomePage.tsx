@@ -41,7 +41,7 @@ export function HomePage() {
   );
 
   return (
-    <div className="animate-fade-in">
+    <div>
       <HeroSection cars={cars} />
       <TrustStrip />
       <JustArrivedRow cars={newestAvailable} />

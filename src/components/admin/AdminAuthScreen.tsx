@@ -173,7 +173,7 @@ export function AdminAuthScreen({
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="At least 8 characters"
-                    className="w-full min-h-[48px] px-3.5 pr-12 rounded-[8px] bg-surface border border-line text-base text-midnight placeholder:text-steel focus:outline-none focus:border-midnight"
+                    className="w-full min-h-[48px] px-3.5 pr-12 rounded-[8px] bg-surface border border-line text-base text-midnight placeholder:text-[#5B6472] focus:outline-none focus:border-midnight"
                     required
                   />
                   <button
@@ -282,7 +282,7 @@ export function AdminAuthScreen({
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter your password"
-                    className="w-full min-h-[48px] px-3.5 pr-12 rounded-[8px] bg-surface border border-line text-base text-midnight placeholder:text-steel focus:outline-none focus:border-midnight"
+                    className="w-full min-h-[48px] px-3.5 pr-12 rounded-[8px] bg-surface border border-line text-base text-midnight placeholder:text-[#5B6472] focus:outline-none focus:border-midnight"
                     required
                   />
                   <button

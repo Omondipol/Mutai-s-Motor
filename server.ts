@@ -7,6 +7,7 @@ import { createServer as createViteServer } from 'vite';
 import { incrementCarViews } from './src/db/queries';
 import { MAX_TRADE_IN_PHOTOS } from './src/lib/form-schemas';
 import { MAX_IMAGE_UPLOAD_BYTES } from './src/lib/r2-upload';
+import { buildSitemapXml, SITE_DEFAULT_ORIGIN } from './src/lib/site-seo';
 import { getPublicCarBySlugFromDb, getPublicCatalogCars } from './src/server/admin-handlers';
 import { createAdminRouter } from './src/server/admin-routes';
 import {
@@ -76,6 +77,24 @@ async function startServer() {
     res.setHeader('Content-Type', 'image/webp');
     res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
     res.sendFile(resolvedFile);
+  });
+
+  // Dynamic XML sitemap containing all static public pages and available cars
+  app.get('/sitemap.xml', async (req: Request, res: Response) => {
+    try {
+      const cars = await getPublicCatalogCars(db);
+      const configuredUrl = process.env.SITE_URL ?? process.env.APP_URL;
+      const requestOrigin =
+        configuredUrl && /^https?:\/\//i.test(configuredUrl)
+          ? configuredUrl
+          : `${req.protocol}://${req.get('host') ?? SITE_DEFAULT_ORIGIN.replace(/^https?:\/\//, '')}`;
+      const xml = buildSitemapXml(requestOrigin, cars);
+      res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+      res.status(200).send(xml);
+    } catch {
+      res.status(500).setHeader('Content-Type', 'text/plain; charset=utf-8').send('Could not generate sitemap.');
+    }
   });
 
   // Live public cars feed (refreshed immediately after any admin change)

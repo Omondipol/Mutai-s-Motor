@@ -201,7 +201,10 @@ export function CarPhotoGallery({ images, carTitle, badges }: CarPhotoGalleryPro
                 srcSet={getCarImageSrcSet(img.r2Key)}
                 sizes="100vw"
                 alt={img.altText || `${carTitle} photo ${idx + 1}`}
+                width={900}
+                height={675}
                 loading={idx === 0 ? 'eager' : 'lazy'}
+                fetchPriority={idx === 0 ? 'high' : undefined}
                 fallbackLabel={carTitle}
               />
             </button>
@@ -258,7 +261,10 @@ export function CarPhotoGallery({ images, carTitle, badges }: CarPhotoGalleryPro
               srcSet={getCarImageSrcSet(activeImage.r2Key)}
               sizes="(max-width: 1024px) 100vw, 60vw"
               alt={activeImage.altText || carTitle}
+              width={900}
+              height={675}
               loading="eager"
+              fetchPriority="high"
               fallbackLabel={carTitle}
             />
           </button>
@@ -327,6 +333,8 @@ export function CarPhotoGallery({ images, carTitle, badges }: CarPhotoGalleryPro
                   <ProgressiveImage
                     src={getCarImageUrl(img.r2Key, 400)}
                     alt={img.altText || `${carTitle} thumbnail ${idx + 1}`}
+                    width={400}
+                    height={300}
                     fallbackLabel={`${idx + 1}`}
                   />
                 </button>
@@ -451,6 +459,8 @@ export function CarPhotoGallery({ images, carTitle, badges }: CarPhotoGalleryPro
                   srcSet={getCarImageSrcSet(activeImage.r2Key)}
                   sizes="100vw"
                   alt={activeImage.altText || carTitle}
+                  width={1600}
+                  height={1200}
                   draggable={false}
                   style={{
                     transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
@@ -480,6 +490,10 @@ export function CarPhotoGallery({ images, carTitle, badges }: CarPhotoGalleryPro
                         <img
                           src={getCarImageUrl(img.r2Key, 400)}
                           alt=""
+                          width={400}
+                          height={300}
+                          loading="lazy"
+                          decoding="async"
                           className="w-full h-full object-cover"
                         />
                       </button>
