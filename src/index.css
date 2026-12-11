@@ -299,6 +299,146 @@
   animation: quiet-fade-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes hero-ken-burns {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.07) translate3d(-1.2%, -0.8%, 0);
+  }
+}
+
+@keyframes hero-light-sweep {
+  0% {
+    opacity: 0;
+    transform: translate3d(-150%, 0, 0) skewX(-18deg);
+  }
+  6% {
+    opacity: 0.9;
+  }
+  24% {
+    opacity: 0.85;
+  }
+  30%,
+  100% {
+    opacity: 0;
+    transform: translate3d(250%, 0, 0) skewX(-18deg);
+  }
+}
+
+@keyframes hero-strip-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -3px, 0);
+  }
+}
+
+.hero-enter-1,
+.hero-enter-2,
+.hero-enter-3,
+.hero-enter-4,
+.hero-enter-5,
+.hero-enter-6 {
+  animation: hero-rise 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hero-enter-1 {
+  animation-delay: 0ms;
+}
+
+.hero-enter-2 {
+  animation-delay: 45ms;
+}
+
+.hero-enter-3 {
+  animation-delay: 90ms;
+}
+
+.hero-enter-4 {
+  animation-delay: 135ms;
+}
+
+.hero-enter-5 {
+  animation-delay: 180ms;
+}
+
+.hero-enter-6 {
+  animation-delay: 110ms;
+}
+
+.hero-brass-glow {
+  background: radial-gradient(
+    ellipse 78% 72% at 50% 50%,
+    rgba(184, 147, 90, 0.22) 0%,
+    rgba(184, 147, 90, 0.08) 50%,
+    transparent 78%
+  );
+}
+
+@media (min-width: 768px) {
+  .hero-enter-1,
+  .hero-enter-2,
+  .hero-enter-3,
+  .hero-enter-4,
+  .hero-enter-5,
+  .hero-enter-6 {
+    animation-duration: 540ms;
+  }
+
+  .hero-enter-1 {
+    animation-delay: 0ms;
+  }
+
+  .hero-enter-2 {
+    animation-delay: 80ms;
+  }
+
+  .hero-enter-3 {
+    animation-delay: 160ms;
+  }
+
+  .hero-enter-4 {
+    animation-delay: 240ms;
+  }
+
+  .hero-enter-5 {
+    animation-delay: 320ms;
+  }
+
+  .hero-enter-6 {
+    animation-delay: 200ms;
+  }
+
+  .hero-ken-burns {
+    animation: hero-ken-burns 18s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+
+  .hero-light-sweep {
+    animation: hero-light-sweep 8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    will-change: transform, opacity;
+  }
+
+  .hero-strip-float {
+    animation: hero-strip-float 5.5s ease-in-out infinite;
+    will-change: transform;
+  }
+}
+
 .animate-scrim-in {
   animation: mm-scrim-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -415,8 +555,23 @@
   .animate-bar-rise,
   .animate-photo-swap,
   .animate-heart-pop,
-  .animate-skeleton {
+  .animate-skeleton,
+  .hero-enter-1,
+  .hero-enter-2,
+  .hero-enter-3,
+  .hero-enter-4,
+  .hero-enter-5,
+  .hero-enter-6,
+  .hero-ken-burns,
+  .hero-strip-float {
     animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .hero-light-sweep {
+    animation: none !important;
+    opacity: 0 !important;
   }
 
   .mm-reveal {
