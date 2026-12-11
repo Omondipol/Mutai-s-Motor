@@ -2,8 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   computeHeaderScrollState,
+  computeHorizontalScrollEdges,
   computeScrollProgress,
   computeSliderPercent,
+  getPageSkeletonVariant,
   getRouteTransitionKey,
   nextWhatsAppPulsePhase,
 } from './scroll-helpers';
@@ -91,5 +93,48 @@ test('nextWhatsAppPulsePhase transitions cleanly between intro, idle, and hover 
   assert.equal(nextWhatsAppPulsePhase('active', 'hover_leave'), 'idle');
   assert.equal(nextWhatsAppPulsePhase('intro', 'hover_enter'), 'active');
   assert.equal(nextWhatsAppPulsePhase('active', 'intro_end'), 'active');
+});
+
+test('getPageSkeletonVariant routes paths to layout-matched skeletons', () => {
+  assert.equal(getPageSkeletonVariant('/cars'), 'cars');
+  assert.equal(getPageSkeletonVariant('/cars/?make=Toyota'), 'cars');
+  assert.equal(getPageSkeletonVariant('/cars/2018-toyota-land-cruiser-prado-tx'), 'car-detail');
+  assert.equal(getPageSkeletonVariant('/cars/2019-mazda-cx-5/'), 'car-detail');
+  assert.equal(getPageSkeletonVariant('/finance'), 'content');
+  assert.equal(getPageSkeletonVariant('/sell'), 'content');
+  assert.equal(getPageSkeletonVariant('/about'), 'content');
+  assert.equal(getPageSkeletonVariant('/unknown-page'), 'content');
+});
+
+test('computeHorizontalScrollEdges reports left/right edge fade visibility accurately', () => {
+  // No overflow
+  assert.deepEqual(
+    computeHorizontalScrollEdges({ scrollLeft: 0, clientWidth: 1000, scrollWidth: 1000 }),
+    { canScrollLeft: false, canScrollRight: false },
+  );
+
+  // At start with overflow
+  assert.deepEqual(
+    computeHorizontalScrollEdges({ scrollLeft: 0, clientWidth: 360, scrollWidth: 1400 }),
+    { canScrollLeft: false, canScrollRight: true },
+  );
+
+  // Mid-scroll
+  assert.deepEqual(
+    computeHorizontalScrollEdges({ scrollLeft: 240, clientWidth: 360, scrollWidth: 1400 }),
+    { canScrollLeft: true, canScrollRight: true },
+  );
+
+  // Reached far right end (within 6px threshold)
+  assert.deepEqual(
+    computeHorizontalScrollEdges({ scrollLeft: 1038, clientWidth: 360, scrollWidth: 1400 }),
+    { canScrollLeft: true, canScrollRight: false },
+  );
+
+  // Non-finite inputs degrade safely
+  assert.deepEqual(
+    computeHorizontalScrollEdges({ scrollLeft: Number.NaN, clientWidth: 360, scrollWidth: 1400 }),
+    { canScrollLeft: false, canScrollRight: false },
+  );
 });
 

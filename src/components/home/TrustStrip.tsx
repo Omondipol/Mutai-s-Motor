@@ -18,7 +18,7 @@ export function TrustStrip() {
           ref={ref}
           className={cn('mm-reveal mm-trust-strip', inView && 'mm-reveal-visible')}
         >
-          <ul className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-0 lg:divide-x lg:divide-line">
+          <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-0 lg:divide-x lg:divide-line">
             {siteConfig.home.trustFacts.map((fact) => (
               <li
                 key={fact}

@@ -1,7 +1,7 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { LiveCarsProvider } from './lib/live-cars';
 import { RouterProvider, useRouter } from './lib/router';
-import { getRouteTransitionKey } from './lib/scroll-helpers';
+import { getPageSkeletonVariant, getRouteTransitionKey } from './lib/scroll-helpers';
 import {
   applyPageSeo,
   getPageSeoMetadata,
@@ -9,7 +9,11 @@ import {
   SITE_DEFAULT_ORIGIN,
 } from './lib/site-seo';
 import { SiteLayout } from './components/layout/SiteLayout';
-import { CarCardSkeleton, Container, Skeleton } from './components/ui';
+import {
+  CarDetailSkeleton,
+  CarsCatalogueSkeleton,
+  ContentPageSkeleton,
+} from './components/ui';
 import { HomePage } from './pages/HomePage';
 
 // Code-split secondary routes and the dealer admin area to keep initial mobile load light
@@ -37,22 +41,15 @@ const NotFoundPage = lazy(() =>
 );
 const AdminApp = lazy(() => import('./pages/AdminApp').then((m) => ({ default: m.AdminApp })));
 
-function PageLoadingFallback() {
-  return (
-    <div className="bg-bone py-14" aria-busy="true" aria-label="Loading page">
-      <Container className="space-y-6">
-        <Skeleton className="h-8 w-56" />
-        <Skeleton className="h-4 w-full max-w-xl" />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 pt-4">
-          <CarCardSkeleton />
-          <CarCardSkeleton />
-          <div className="hidden lg:block">
-            <CarCardSkeleton />
-          </div>
-        </div>
-      </Container>
-    </div>
-  );
+function PageLoadingFallback({ pathname }: { pathname: string }) {
+  const variant = getPageSkeletonVariant(pathname);
+  if (variant === 'cars') {
+    return <CarsCatalogueSkeleton />;
+  }
+  if (variant === 'car-detail') {
+    return <CarDetailSkeleton />;
+  }
+  return <ContentPageSkeleton />;
 }
 
 function AdminLoadingFallback() {
@@ -90,7 +87,7 @@ function RouteView() {
       {normalized === '/' ? (
         <HomePage />
       ) : (
-        <Suspense fallback={<PageLoadingFallback />}>
+        <Suspense fallback={<PageLoadingFallback pathname={normalized} />}>
           {normalized === '/cars' ? (
             <CarsPage />
           ) : /^\/cars\/([^/]+)$/.test(normalized) ? (

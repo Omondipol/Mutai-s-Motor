@@ -12,11 +12,11 @@ export function Footer() {
   return (
     <footer className="surface-midnight text-bone">
       <div aria-hidden="true" className="hairline-brass" />
-      <Container className="pt-12 pb-24 sm:py-16">
+      <Container className="pt-12 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:pt-16 sm:pb-[calc(4rem+env(safe-area-inset-bottom))]">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
           {/* Column 1: About blurb & social icons */}
           <div className="space-y-4">
-            <AppLink href="/" className="inline-flex flex-col items-start">
+            <AppLink href="/" className="inline-flex flex-col items-start justify-center min-h-[44px]">
               <span className="font-heading font-semibold text-xl leading-none tracking-[-0.02em] text-white">
                 {siteConfig.name}
               </span>
@@ -25,7 +25,7 @@ export function Footer() {
 
             <p className="text-sm leading-relaxed text-steel">{siteConfig.aboutBlurb}</p>
 
-            <div className="flex items-center gap-2 pt-2">
+            <div className="flex items-center gap-2.5 pt-2">
               {siteConfig.socialLinks.map((social) => (
                 <a
                   key={social.name}
@@ -33,7 +33,7 @@ export function Footer() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={`Mutai Motors on ${social.name}`}
-                  className="tactile-btn tactile-btn-dark inline-flex items-center justify-center w-10 h-10 rounded-[8px] bg-graphite border border-line-dark text-bone shadow-dark-rest hover:text-white hover:border-brass/60 hover:-translate-y-0.5 hover:shadow-dark-hover active:translate-y-px active:scale-95 active:shadow-pressed"
+                  className="tactile-btn tactile-btn-dark inline-flex items-center justify-center w-11 h-11 rounded-[8px] bg-graphite border border-line-dark text-bone shadow-dark-rest hover:text-white hover:border-brass/60 hover:-translate-y-0.5 hover:shadow-dark-hover active:translate-y-px active:scale-95 active:shadow-pressed"
                 >
                   <SocialIcon name={social.name} className="w-4 h-4" />
                 </a>
@@ -42,16 +42,16 @@ export function Footer() {
           </div>
 
           {/* Column 2: Quick links */}
-          <div className="space-y-4">
+          <div className="space-y-3">
             <h2 className="font-heading text-sm font-semibold text-white tracking-[0.02em]">
               Quick links
             </h2>
-            <ul className="space-y-2">
+            <ul className="space-y-0.5">
               {siteConfig.navLinks.map((link) => (
                 <li key={link.href}>
                   <AppLink
                     href={link.href}
-                    className="inline-flex items-center py-1 text-sm text-steel hover:text-white"
+                    className="inline-flex items-center min-w-[44px] min-h-[44px] lg:min-h-[36px] py-1.5 text-sm text-steel hover:text-white"
                   >
                     {link.label}
                   </AppLink>
@@ -61,15 +61,15 @@ export function Footer() {
           </div>
 
           {/* Column 3: Contact details with tap-to-call and tap-to-WhatsApp */}
-          <div className="space-y-4">
+          <div className="space-y-3">
             <h2 className="font-heading text-sm font-semibold text-white tracking-[0.02em]">
               Contact
             </h2>
-            <ul className="space-y-4 text-sm">
+            <ul className="space-y-1 text-sm">
               <li>
                 <a
                   href={`tel:${siteConfig.phone}`}
-                  className="inline-flex items-center gap-2.5 py-0.5 text-bone hover:text-white"
+                  className="inline-flex items-center gap-2.5 min-h-[44px] lg:min-h-[36px] py-1.5 text-bone hover:text-white"
                 >
                   <Phone className="w-4 h-4 text-brass shrink-0" aria-hidden="true" />
                   <span className="tabular-nums">{siteConfig.phoneDisplay}</span>
@@ -80,7 +80,7 @@ export function Footer() {
                   href={whatsAppHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2.5 py-0.5 text-bone hover:text-white"
+                  className="inline-flex items-center gap-2.5 min-h-[44px] lg:min-h-[36px] py-1.5 text-bone hover:text-white"
                 >
                   <WhatsAppIcon className="w-4 h-4 text-signal shrink-0" />
                   <span>WhatsApp Joseph directly</span>
@@ -89,7 +89,7 @@ export function Footer() {
               <li>
                 <a
                   href={`mailto:${siteConfig.email}`}
-                  className="inline-flex items-center gap-2.5 py-0.5 text-steel hover:text-white break-all"
+                  className="inline-flex items-center gap-2.5 min-h-[44px] lg:min-h-[36px] py-1.5 text-steel hover:text-white break-all"
                 >
                   <Mail className="w-4 h-4 text-steel shrink-0" aria-hidden="true" />
                   <span>{siteConfig.email}</span>

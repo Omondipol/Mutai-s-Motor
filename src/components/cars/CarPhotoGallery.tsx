@@ -20,6 +20,7 @@ import {
   type ElementBox,
 } from '../../lib/gallery-helpers';
 import { getCarImageSrcSet, getCarImageUrl } from '../../lib/images';
+import { computeHorizontalScrollEdges } from '../../lib/scroll-helpers';
 import { Badge, type BadgeVariant } from '../ui';
 import { ProgressiveImage } from '../ui/ProgressiveImage';
 
@@ -50,6 +51,7 @@ export function CarPhotoGallery({ images, carTitle, badges }: CarPhotoGalleryPro
   const [isGesturing, setIsGesturing] = useState(false);
   const [thumbIndicator, setThumbIndicator] = useState<ElementBox | null>(null);
   const [lbThumbIndicator, setLbThumbIndicator] = useState<ElementBox | null>(null);
+  const [lbThumbEdges, setLbThumbEdges] = useState({ canScrollLeft: false, canScrollRight: false });
 
   const mobileTrackRef = useRef<HTMLDivElement>(null);
   const mobileSwipeRef = useRef<{ x: number; y: number; time: number } | null>(null);
@@ -171,10 +173,33 @@ export function CarPhotoGallery({ images, carTitle, badges }: CarPhotoGalleryPro
     if (!lightboxOpen) return;
     measureLightboxThumb();
     const container = lbThumbStripRef.current;
-    if (!container || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(() => measureLightboxThumb());
-    observer.observe(container);
-    return () => observer.disconnect();
+    if (!container) return;
+
+    const updateEdges = () => {
+      setLbThumbEdges(
+        computeHorizontalScrollEdges({
+          scrollLeft: container.scrollLeft,
+          clientWidth: container.clientWidth,
+          scrollWidth: container.scrollWidth,
+        }),
+      );
+    };
+    updateEdges();
+    container.addEventListener('scroll', updateEdges, { passive: true });
+
+    const observer =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => {
+            measureLightboxThumb();
+            updateEdges();
+          })
+        : null;
+    observer?.observe(container);
+
+    return () => {
+      container.removeEventListener('scroll', updateEdges);
+      observer?.disconnect();
+    };
   }, [measureLightboxThumb, lightboxOpen, safeImages.length]);
 
   // Keyboard navigation & zoom inside lightbox
@@ -721,7 +746,7 @@ export function CarPhotoGallery({ images, carTitle, badges }: CarPhotoGalleryPro
               </div>
 
               {/* Top bar */}
-              <div className="relative z-20 px-4 sm:px-6 py-3 border-b border-white/10 bg-midnight/60 backdrop-blur-md flex items-center justify-between gap-3">
+              <div className="relative z-20 px-4 sm:px-6 pt-[calc(0.75rem+env(safe-area-inset-top))] pl-[calc(1rem+env(safe-area-inset-left))] pr-[calc(1rem+env(safe-area-inset-right))] pb-3 border-b border-white/10 bg-midnight/60 backdrop-blur-md flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-sm font-heading font-semibold text-white truncate">
                     {carTitle}
@@ -747,7 +772,7 @@ export function CarPhotoGallery({ images, carTitle, badges }: CarPhotoGalleryPro
                     }
                     disabled={zoom <= 1}
                     aria-label="Zoom out"
-                    className="inline-flex items-center justify-center w-9 h-9 rounded-[8px] border border-white/15 bg-midnight/60 text-bone hover:bg-graphite disabled:opacity-40 cursor-pointer"
+                    className="inline-flex items-center justify-center w-11 h-11 sm:w-10 sm:h-10 rounded-[8px] border border-white/15 bg-midnight/60 text-bone hover:bg-graphite disabled:opacity-40 cursor-pointer"
                   >
                     <ZoomOut className="w-4 h-4" aria-hidden="true" />
                   </button>
@@ -765,7 +790,7 @@ export function CarPhotoGallery({ images, carTitle, badges }: CarPhotoGalleryPro
                     disabled={zoom >= 3.5}
                     aria-label="Zoom in"
                     data-testid="lightbox-zoom-in"
-                    className="inline-flex items-center justify-center w-9 h-9 rounded-[8px] border border-white/15 bg-midnight/60 text-bone hover:bg-graphite disabled:opacity-40 cursor-pointer"
+                    className="inline-flex items-center justify-center w-11 h-11 sm:w-10 sm:h-10 rounded-[8px] border border-white/15 bg-midnight/60 text-bone hover:bg-graphite disabled:opacity-40 cursor-pointer"
                   >
                     <ZoomIn className="w-4 h-4" aria-hidden="true" />
                   </button>
@@ -776,7 +801,7 @@ export function CarPhotoGallery({ images, carTitle, badges }: CarPhotoGalleryPro
                       onClick={resetZoom}
                       aria-label="Reset zoom"
                       data-testid="lightbox-zoom-reset"
-                      className="inline-flex items-center justify-center w-9 h-9 rounded-[8px] border border-white/15 bg-midnight/60 text-bone hover:bg-graphite cursor-pointer"
+                      className="inline-flex items-center justify-center w-11 h-11 sm:w-10 sm:h-10 rounded-[8px] border border-white/15 bg-midnight/60 text-bone hover:bg-graphite cursor-pointer"
                     >
                       <RotateCcw className="w-4 h-4" aria-hidden="true" />
                     </button>
@@ -787,7 +812,7 @@ export function CarPhotoGallery({ images, carTitle, badges }: CarPhotoGalleryPro
                     onClick={() => setLightboxOpen(false)}
                     aria-label="Close photo viewer"
                     data-testid="lightbox-close"
-                    className="ml-1 tactile-btn tactile-btn-dark inline-flex items-center justify-center w-10 h-10 rounded-[8px] bg-graphite text-white hover:bg-signal active:scale-95 cursor-pointer"
+                    className="ml-1 tactile-btn tactile-btn-dark inline-flex items-center justify-center w-11 h-11 rounded-[8px] bg-graphite text-white hover:bg-signal active:scale-95 cursor-pointer"
                   >
                     <X className="w-5 h-5" aria-hidden="true" />
                   </button>
@@ -877,14 +902,29 @@ export function CarPhotoGallery({ images, carTitle, badges }: CarPhotoGalleryPro
                 </div>
               </div>
 
-              {/* Bottom caption & thumbnails with animated active border */}
-              <div className="relative z-20 px-4 py-3 border-t border-white/10 bg-midnight/75 backdrop-blur-md flex flex-col items-center gap-2.5">
+              {/* Bottom caption & thumbnails with animated active border + safe-area bottom inset */}
+              <div className="relative z-20 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pl-[calc(1rem+env(safe-area-inset-left))] pr-[calc(1rem+env(safe-area-inset-right))] border-t border-white/10 bg-midnight/75 backdrop-blur-md flex flex-col items-center gap-2.5">
                 <p className="text-xs text-steel text-center">{activeImage.altText || carTitle}</p>
                 {safeImages.length > 1 ? (
-                  <div
-                    ref={lbThumbStripRef}
-                    className="relative flex items-center gap-2 overflow-x-auto max-w-full p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-                  >
+                  <div className="relative max-w-full">
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'pointer-events-none absolute inset-y-0 left-0 z-30 w-5 bg-gradient-to-r from-midnight/95 to-transparent transition-opacity duration-200',
+                        lbThumbEdges.canScrollLeft ? 'opacity-100' : 'opacity-0',
+                      )}
+                    />
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'pointer-events-none absolute inset-y-0 right-0 z-30 w-5 bg-gradient-to-l from-midnight/95 to-transparent transition-opacity duration-200',
+                        lbThumbEdges.canScrollRight ? 'opacity-100' : 'opacity-0',
+                      )}
+                    />
+                    <div
+                      ref={lbThumbStripRef}
+                      className="relative flex items-center gap-2 overflow-x-auto max-w-full p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                    >
                     {lbThumbIndicator ? (
                       <span
                         aria-hidden="true"
@@ -928,6 +968,7 @@ export function CarPhotoGallery({ images, carTitle, badges }: CarPhotoGalleryPro
                         />
                       </button>
                     ))}
+                  </div>
                   </div>
                 ) : null}
               </div>

@@ -89,7 +89,7 @@ export function MobileFilterSheet({
         </div>
 
         {/* Sticky header */}
-        <div className="px-4 py-3 border-b border-line flex items-center justify-between gap-3">
+        <div className="px-4 pl-[calc(1rem+env(safe-area-inset-left))] pr-[calc(1rem+env(safe-area-inset-right))] py-3 border-b border-line flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <h2 className="font-heading font-semibold text-base text-midnight">Filters</h2>
             {activeCount > 0 ? (
@@ -99,12 +99,12 @@ export function MobileFilterSheet({
             ) : null}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             {activeCount > 0 ? (
               <button
                 type="button"
                 onClick={() => setDraft({ ...DEFAULT_CARS_FILTER_STATE, sort: draft.sort })}
-                className="text-xs font-medium text-signal hover:text-signal-hover px-2 py-1.5 cursor-pointer"
+                className="inline-flex items-center min-h-[44px] text-xs font-medium text-signal-hover hover:text-signal px-2.5 cursor-pointer"
               >
                 Clear filters
               </button>
@@ -114,7 +114,7 @@ export function MobileFilterSheet({
               type="button"
               onClick={onClose}
               aria-label="Close filters"
-              className="inline-flex items-center justify-center w-10 h-10 rounded-[8px] text-midnight hover:bg-bone active:scale-95 transition-transform duration-150 cursor-pointer"
+              className="inline-flex items-center justify-center w-11 h-11 rounded-[8px] text-midnight hover:bg-bone active:scale-95 transition-transform duration-150 cursor-pointer"
             >
               <X className="w-5 h-5" aria-hidden="true" />
             </button>
@@ -122,7 +122,7 @@ export function MobileFilterSheet({
         </div>
 
         {/* Scrollable filters body */}
-        <div className="flex-1 overflow-y-auto px-4 py-5">
+        <div className="flex-1 overflow-y-auto px-4 pl-[calc(1rem+env(safe-area-inset-left))] pr-[calc(1rem+env(safe-area-inset-right))] py-5">
           <CarsFilterControls
             filters={draft}
             counts={draftCounts}
@@ -131,8 +131,8 @@ export function MobileFilterSheet({
           />
         </div>
 
-        {/* Sticky Apply footer with live result count */}
-        <div className="px-4 py-3.5 border-t border-line bg-surface flex items-center gap-3">
+        {/* Sticky Apply footer with live result count & safe-area bottom inset */}
+        <div className="px-4 pl-[calc(1rem+env(safe-area-inset-left))] pr-[calc(1rem+env(safe-area-inset-right))] pt-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom))] border-t border-line bg-surface flex items-center gap-3">
           <Button
             type="button"
             variant="primary"

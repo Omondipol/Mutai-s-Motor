@@ -188,7 +188,7 @@ export function FinanceCalculator({
                     onClick={() => handleDepositPreset(pct)}
                     data-testid={`calc-deposit-preset-${pct}`}
                     className={cn(
-                      'tactile-btn mm-chip min-h-[40px] rounded-[8px] border text-sm font-medium hover:-translate-y-0.5 active:translate-y-px active:scale-[0.97] cursor-pointer tabular-nums',
+                      'tactile-btn mm-chip min-h-[44px] lg:min-h-[40px] rounded-[8px] border text-sm font-medium hover:-translate-y-0.5 active:translate-y-px active:scale-[0.97] cursor-pointer tabular-nums',
                       active
                         ? 'text-white border-midnight shadow-rest'
                         : 'bg-bone text-midnight border-line hover:border-midnight/40',
@@ -249,7 +249,7 @@ export function FinanceCalculator({
                 );
                 return (
                   <div
-                    className="mm-slider-wrap relative h-7 flex items-center"
+                    className="mm-slider-wrap relative h-11 flex items-center"
                     data-dragging={activeSlider === 'rate' ? 'true' : undefined}
                   >
                     <div className="w-full h-1.5 rounded-full bg-line relative overflow-hidden">
@@ -281,7 +281,7 @@ export function FinanceCalculator({
                       onPointerCancel={() => setActiveSlider(null)}
                       onFocus={() => setActiveSlider('rate')}
                       onBlur={() => setActiveSlider(null)}
-                      className="range-slider-thumb absolute inset-0 w-full h-7 z-20"
+                      className="range-slider-thumb absolute inset-0 w-full h-11 z-20"
                     />
                   </div>
                 );
@@ -336,7 +336,7 @@ export function FinanceCalculator({
                 );
                 return (
                   <div
-                    className="mm-slider-wrap relative h-7 flex items-center"
+                    className="mm-slider-wrap relative h-11 flex items-center"
                     data-dragging={activeSlider === 'months' ? 'true' : undefined}
                   >
                     <div className="w-full h-1.5 rounded-full bg-line relative overflow-hidden">
@@ -370,7 +370,7 @@ export function FinanceCalculator({
                       onFocus={() => setActiveSlider('months')}
                       onBlur={() => setActiveSlider(null)}
                       data-testid="calc-months-slider"
-                      className="range-slider-thumb absolute inset-0 w-full h-7 z-20"
+                      className="range-slider-thumb absolute inset-0 w-full h-11 z-20"
                     />
                   </div>
                 );
@@ -393,8 +393,8 @@ export function FinanceCalculator({
                 className="mt-1 font-heading font-bold text-3xl sm:text-[34px] leading-tight text-white tabular-nums"
                 data-testid="calc-monthly-payment"
               >
-                {formatPrice(estimate.monthlyPayment)}
-                <span className="text-sm font-normal text-steel"> / month</span>
+                {formatPrice(estimate.monthlyPayment)}{' '}
+                <span className="inline-block whitespace-nowrap text-sm font-normal text-steel">/ month</span>
               </p>
             </div>
 

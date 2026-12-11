@@ -68,14 +68,14 @@ export function CarActionModals({ mode, car, onClose }: CarActionModalsProps) {
             type="button"
             onClick={onClose}
             aria-label="Close form"
-            className="inline-flex items-center justify-center w-10 h-10 rounded-[8px] text-bone hover:bg-graphite active:scale-95 transition-transform duration-150 cursor-pointer shrink-0"
+            className="inline-flex items-center justify-center w-11 h-11 rounded-[8px] text-bone hover:bg-graphite active:scale-95 transition-transform duration-150 cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-5">
+        <div className="flex-1 overflow-y-auto px-5 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
           {isTestDrive ? (
             <TestDriveForm
               initialCarSlug={car.slug}

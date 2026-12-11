@@ -17,7 +17,7 @@ import {
 } from '../lib/cars-catalogue';
 import { buildWhatsAppUrl, cn } from '../lib/format';
 import { useRouter } from '../lib/router';
-import { Button, ButtonLink, Card, Container, WhatsAppIcon } from '../components/ui';
+import { Button, ButtonLink, Card, CarLineArtIllustration, Container, WhatsAppIcon } from '../components/ui';
 import { CarsFilterControls } from '../components/cars/CarsFilterControls';
 import { MobileFilterSheet } from '../components/cars/MobileFilterSheet';
 import { VehicleCard } from '../components/cars/VehicleCard';
@@ -124,7 +124,7 @@ export function CarsPage() {
               aria-pressed={savedOnly}
               data-testid="toggle-saved-only"
               className={cn(
-                'tactile-btn mm-chip inline-flex items-center gap-2 self-start sm:self-auto min-h-[40px] px-4 py-2 rounded-[8px] border text-sm font-medium shadow-rest hover:-translate-y-0.5 hover:shadow-hover active:translate-y-px active:scale-[0.97] active:shadow-pressed cursor-pointer',
+                'tactile-btn mm-chip inline-flex items-center gap-2 self-start sm:self-auto min-h-[44px] lg:min-h-[40px] px-4 py-2 rounded-[8px] border text-sm font-medium shadow-rest hover:-translate-y-0.5 hover:shadow-hover active:translate-y-px active:scale-[0.97] active:shadow-pressed cursor-pointer',
                 savedOnly
                   ? 'text-white border-signal'
                   : 'bg-bone text-midnight border-line hover:border-midnight',
@@ -166,7 +166,7 @@ export function CarsPage() {
                     <button
                       type="button"
                       onClick={handleClearFilters}
-                      className="text-xs font-medium text-signal hover:text-signal-hover cursor-pointer"
+                      className="text-xs font-medium text-signal-hover hover:underline cursor-pointer"
                     >
                       Clear filters
                     </button>
@@ -185,14 +185,14 @@ export function CarsPage() {
             {/* Right results area */}
             <div className="lg:col-span-9 space-y-6">
               {/* Top results toolbar */}
-              <div className="bg-surface border border-line rounded-[8px] shadow-rest px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div className="flex flex-wrap items-center justify-between sm:justify-start gap-4">
+              <div className="bg-surface border border-line rounded-[8px] shadow-rest px-3 sm:px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
+                <div className="flex flex-wrap items-center justify-between sm:justify-start gap-3 sm:gap-4">
                   {/* Mobile Filters button (opens bottom sheet) */}
                   <button
                     type="button"
                     onClick={() => setMobileSheetOpen(true)}
                     data-testid="mobile-filters-trigger"
-                    className="lg:hidden tactile-btn tactile-btn-dark inline-flex items-center gap-2 min-h-[40px] px-4 py-2 rounded-[8px] bg-midnight text-bone text-sm font-medium shadow-rest cursor-pointer hover:bg-graphite hover:-translate-y-0.5 active:translate-y-px active:scale-[0.98]"
+                    className="lg:hidden tactile-btn tactile-btn-dark inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-[8px] bg-midnight text-bone text-sm font-medium shadow-rest cursor-pointer hover:bg-graphite hover:-translate-y-0.5 active:translate-y-px active:scale-[0.98]"
                   >
                     <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
                     <span>Filters</span>
@@ -220,7 +220,7 @@ export function CarsPage() {
                         type="button"
                         onClick={handleClearFilters}
                         data-testid="clear-filters-btn"
-                        className="inline-flex items-center gap-1 text-xs font-medium text-signal hover:text-signal-hover underline underline-offset-2 cursor-pointer"
+                        className="inline-flex items-center gap-1 min-h-[44px] lg:min-h-[32px] px-2 -mx-2 text-xs font-medium text-signal-hover hover:text-signal underline underline-offset-2 cursor-pointer"
                       >
                         <X className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Clear filters</span>
@@ -246,7 +246,7 @@ export function CarsPage() {
                       value={filters.sort}
                       onChange={(e) => handleSortChange(e.target.value as CarSortOption)}
                       data-testid="cars-sort"
-                      className="w-full min-h-[40px] pl-3 pr-9 py-1.5 rounded-[8px] border border-[#D4CFC5] bg-surface text-sm text-midnight appearance-none focus:outline-none focus:border-midnight/70 cursor-pointer"
+                      className="w-full min-h-[44px] lg:min-h-[40px] pl-3 pr-9 py-1.5 rounded-[8px] border border-[#D4CFC5] bg-surface text-sm text-midnight appearance-none focus:outline-none focus:border-midnight/70 cursor-pointer"
                     >
                       {CAR_SORT_OPTIONS.map((option) => (
                         <option key={option.value} value={option.value}>
@@ -308,9 +308,11 @@ export function CarsPage() {
               ) : (
                 <Card
                   padding="lg"
-                  className="text-center space-y-5 max-w-xl mx-auto my-6 lg:sticky lg:top-24"
+                  className="text-center space-y-5 max-w-xl mx-auto my-4 sm:my-6 lg:sticky lg:top-24"
                   data-testid="cars-empty-state"
                 >
+                  <CarLineArtIllustration tone="light" className="pt-1" />
+
                   <div className="space-y-2">
                     <h2 className="font-heading font-semibold text-xl text-midnight">
                       Nothing matches those filters today

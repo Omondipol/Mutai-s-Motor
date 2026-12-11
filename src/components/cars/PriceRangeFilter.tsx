@@ -100,7 +100,7 @@ export function PriceRangeFilter({
 
       {/* Dual-thumb range slider */}
       <div
-        className="mm-slider-wrap relative h-7 flex items-center"
+        className="mm-slider-wrap relative h-11 flex items-center"
         data-dragging={activeThumb ? 'true' : undefined}
       >
         <div className="w-full h-1.5 rounded-full bg-line relative overflow-hidden">
@@ -135,7 +135,7 @@ export function PriceRangeFilter({
           onBlur={() => setActiveThumb(null)}
           aria-label="Minimum price in KSh"
           data-testid="price-slider-min"
-          className="range-slider-thumb absolute inset-0 w-full h-7 z-20"
+          className="range-slider-thumb absolute inset-0 w-full h-11 z-20"
         />
 
         <input
@@ -152,7 +152,7 @@ export function PriceRangeFilter({
           onBlur={() => setActiveThumb(null)}
           aria-label="Maximum price in KSh"
           data-testid="price-slider-max"
-          className="range-slider-thumb absolute inset-0 w-full h-7 z-30"
+          className="range-slider-thumb absolute inset-0 w-full h-11 z-30"
         />
       </div>
 
@@ -185,7 +185,7 @@ export function PriceRangeFilter({
                 }
               }}
               data-testid="price-input-min"
-              className="w-full min-h-[40px] px-3 py-2 rounded-[8px] border border-[#D4CFC5] bg-surface text-sm text-midnight placeholder:text-[#5B6472] tabular-nums focus:outline-none focus:border-midnight/70"
+              className="w-full min-h-[44px] lg:min-h-[40px] px-3 py-2 rounded-[8px] border border-[#D4CFC5] bg-surface text-sm text-midnight placeholder:text-[#5B6472] tabular-nums focus:outline-none focus:border-midnight/70"
             />
             <span aria-hidden="true" className="mm-field-ring" />
             <span aria-hidden="true" className="mm-field-focus-bar" />
@@ -219,7 +219,7 @@ export function PriceRangeFilter({
                 }
               }}
               data-testid="price-input-max"
-              className="w-full min-h-[40px] px-3 py-2 rounded-[8px] border border-[#D4CFC5] bg-surface text-sm text-midnight placeholder:text-[#5B6472] tabular-nums focus:outline-none focus:border-midnight/70"
+              className="w-full min-h-[44px] lg:min-h-[40px] px-3 py-2 rounded-[8px] border border-[#D4CFC5] bg-surface text-sm text-midnight placeholder:text-[#5B6472] tabular-nums focus:outline-none focus:border-midnight/70"
             />
             <span aria-hidden="true" className="mm-field-ring" />
             <span aria-hidden="true" className="mm-field-focus-bar" />

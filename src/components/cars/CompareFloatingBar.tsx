@@ -78,9 +78,9 @@ export function CompareFloatingBar() {
         role="region"
         aria-label="Selected cars for comparison"
         data-testid="compare-floating-bar"
-        className="fixed inset-x-0 bottom-0 z-40 bg-midnight text-bone border-t border-line-dark shadow-header animate-bar-rise"
+        className="fixed inset-x-0 bottom-0 z-40 bg-midnight text-bone border-t border-line-dark shadow-header animate-bar-rise pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]"
       >
-        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
             <span className="inline-flex items-center justify-center w-8 h-8 rounded-[8px] bg-graphite border border-line-dark text-brass shrink-0">
               <ArrowLeftRight className="w-4 h-4" aria-hidden="true" />
@@ -121,7 +121,7 @@ export function CompareFloatingBar() {
               type="button"
               onClick={clearCompare}
               data-testid="compare-bar-clear"
-              className="px-3 py-2 text-xs sm:text-sm font-medium text-steel hover:text-white cursor-pointer"
+              className="inline-flex items-center min-h-[44px] lg:min-h-[38px] px-3 py-2 text-xs sm:text-sm font-medium text-steel hover:text-white cursor-pointer"
             >
               Clear
             </button>
@@ -169,7 +169,7 @@ export function CompareFloatingBar() {
                     type="button"
                     onClick={() => setModalOpen(false)}
                     aria-label="Close comparison modal"
-                    className="inline-flex items-center justify-center w-10 h-10 rounded-[8px] text-bone hover:bg-graphite cursor-pointer"
+                    className="inline-flex items-center justify-center w-11 h-11 rounded-[8px] text-bone hover:bg-graphite cursor-pointer"
                   >
                     <X className="w-5 h-5" aria-hidden="true" />
                   </button>
@@ -202,9 +202,9 @@ export function CompareFloatingBar() {
                                     type="button"
                                     onClick={() => removeCompare(car.slug)}
                                     aria-label={`Remove ${title}`}
-                                    className="absolute top-1.5 right-1.5 z-20 inline-flex items-center justify-center w-7 h-7 rounded-[6px] bg-midnight/80 text-white hover:bg-midnight cursor-pointer"
+                                    className="absolute top-1.5 right-1.5 z-20 inline-flex items-center justify-center w-9 h-9 rounded-[6px] bg-midnight/85 text-white hover:bg-midnight cursor-pointer"
                                   >
-                                    <X className="w-3.5 h-3.5" aria-hidden="true" />
+                                    <X className="w-4 h-4" aria-hidden="true" />
                                   </button>
                                 </div>
 
@@ -255,7 +255,7 @@ export function CompareFloatingBar() {
                   </table>
                 </div>
 
-                <div className="px-4 sm:px-6 py-4 border-t border-line bg-bone flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                <div className="px-4 sm:px-6 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] border-t border-line bg-bone flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
                   <p className="text-xs text-ink-secondary">
                     Unsure which fits Nakuru roads or your budget best? Ask Joseph directly.
                   </p>

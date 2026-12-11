@@ -11,7 +11,14 @@ export { Select } from './Select';
 export type { SelectProps, SelectOption } from './Select';
 export { Textarea } from './Textarea';
 export type { TextareaProps } from './Textarea';
-export { Skeleton, CarCardSkeleton } from './Skeleton';
+export {
+  Skeleton,
+  CarCardSkeleton,
+  CarsCatalogueSkeleton,
+  CarDetailSkeleton,
+  ContentPageSkeleton,
+} from './Skeleton';
+export { CarLineArtIllustration } from './CarLineArtIllustration';
 export { Reveal, StaggerGrid } from './Reveal';
 export { AccordionSection } from './AccordionSection';
 export { WhatsAppIcon, SocialIcon } from './WhatsAppIcon';

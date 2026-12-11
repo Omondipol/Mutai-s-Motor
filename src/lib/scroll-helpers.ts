@@ -107,3 +107,53 @@ export function nextWhatsAppPulsePhase(
   }
 }
 
+export type PageSkeletonVariant = 'cars' | 'car-detail' | 'content';
+
+/**
+ * Maps a route pathname to the matching Suspense skeleton layout so lazy route
+ * transitions preserve exact page geometry with zero layout shift.
+ */
+export function getPageSkeletonVariant(pathname: string): PageSkeletonVariant {
+  const normalized = getRouteTransitionKey(pathname);
+  if (normalized === '/cars') return 'cars';
+  if (/^\/cars\/[^/]+$/.test(normalized)) return 'car-detail';
+  return 'content';
+}
+
+export interface HorizontalScrollBounds {
+  scrollLeft: number;
+  clientWidth: number;
+  scrollWidth: number;
+  threshold?: number;
+}
+
+export interface HorizontalScrollEdges {
+  canScrollLeft: boolean;
+  canScrollRight: boolean;
+}
+
+/**
+ * Computes whether horizontal scroll arrows and subtle edge fades should be
+ * active given container scroll metrics.
+ */
+export function computeHorizontalScrollEdges({
+  scrollLeft,
+  clientWidth,
+  scrollWidth,
+  threshold = 6,
+}: HorizontalScrollBounds): HorizontalScrollEdges {
+  if (
+    !Number.isFinite(scrollLeft) ||
+    !Number.isFinite(clientWidth) ||
+    !Number.isFinite(scrollWidth) ||
+    clientWidth <= 0 ||
+    scrollWidth <= clientWidth + threshold
+  ) {
+    return { canScrollLeft: false, canScrollRight: false };
+  }
+
+  const safeLeft = Math.max(0, scrollLeft);
+  const canScrollLeft = safeLeft > threshold;
+  const canScrollRight = safeLeft + clientWidth < scrollWidth - threshold;
+  return { canScrollLeft, canScrollRight };
+}

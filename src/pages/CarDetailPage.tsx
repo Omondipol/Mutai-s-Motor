@@ -213,22 +213,22 @@ export function CarDetailPage({ slug }: CarDetailPageProps) {
         <nav aria-label="Breadcrumb" data-testid="car-breadcrumb">
           <ol className="flex flex-wrap items-center gap-1.5 text-xs sm:text-sm text-ink-secondary">
             <li>
-              <AppLink href="/" className="hover:text-midnight">
+              <AppLink href="/" className="inline-flex items-center min-h-[36px] py-1 -my-1 hover:text-midnight">
                 Home
               </AppLink>
             </li>
             <li aria-hidden="true">
-              <ChevronRight className="w-3.5 h-3.5 text-steel" />
+              <ChevronRight className="w-3.5 h-3.5 text-ink-secondary/75" />
             </li>
             <li>
-              <AppLink href="/cars" className="hover:text-midnight">
+              <AppLink href="/cars" className="inline-flex items-center min-h-[36px] py-1 -my-1 hover:text-midnight">
                 Cars
               </AppLink>
             </li>
             <li aria-hidden="true">
-              <ChevronRight className="w-3.5 h-3.5 text-steel" />
+              <ChevronRight className="w-3.5 h-3.5 text-ink-secondary/75" />
             </li>
-            <li aria-current="page" className="font-medium text-midnight truncate max-w-[220px] sm:max-w-none">
+            <li aria-current="page" className="font-medium text-midnight truncate max-w-[210px] sm:max-w-none">
               {title}
             </li>
           </ol>
@@ -335,7 +335,7 @@ export function CarDetailPage({ slug }: CarDetailPageProps) {
                       aria-pressed={saved}
                       aria-label={saved ? `Remove ${title} from saved cars` : `Save ${title}`}
                       className={cn(
-                        'tactile-btn mm-chip inline-flex items-center justify-center w-9 h-9 rounded-[8px] border shadow-rest hover:-translate-y-0.5 hover:shadow-hover active:translate-y-px active:scale-90 active:shadow-pressed cursor-pointer',
+                        'tactile-btn mm-chip inline-flex items-center justify-center w-11 h-11 lg:w-10 lg:h-10 rounded-[8px] border shadow-rest hover:-translate-y-0.5 hover:shadow-hover active:translate-y-px active:scale-90 active:shadow-pressed cursor-pointer',
                         saved
                           ? 'text-white border-signal'
                           : 'bg-surface text-midnight border-line hover:border-midnight',
@@ -354,7 +354,7 @@ export function CarDetailPage({ slug }: CarDetailPageProps) {
                       aria-pressed={comparing}
                       aria-label={comparing ? `Remove ${title} from compare` : `Compare ${title}`}
                       className={cn(
-                        'tactile-btn mm-chip inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-[8px] border text-xs font-medium shadow-rest hover:-translate-y-0.5 active:translate-y-px active:scale-95 cursor-pointer',
+                        'tactile-btn mm-chip inline-flex items-center gap-1.5 min-h-[44px] lg:min-h-[38px] px-3.5 rounded-[8px] border text-xs font-medium shadow-rest hover:-translate-y-0.5 active:translate-y-px active:scale-95 cursor-pointer',
                         comparing
                           ? 'text-bone border-midnight'
                           : 'bg-surface text-ink-secondary border-line hover:border-midnight hover:text-midnight',
@@ -401,7 +401,7 @@ export function CarDetailPage({ slug }: CarDetailPageProps) {
                       <p className="text-sm text-ink-secondary line-through tabular-nums">
                         {formatPrice(car.previousPrice)}
                       </p>
-                      <span className="text-xs font-medium text-signal tabular-nums">
+                      <span className="text-xs font-medium text-signal-hover tabular-nums">
                         Save {formatPrice(priceSavings)}
                       </span>
                     </div>
@@ -538,7 +538,7 @@ export function CarDetailPage({ slug }: CarDetailPageProps) {
                     onClick={handleShare}
                     disabled={isSold}
                     data-testid="action-share"
-                    className="tactile-btn inline-flex items-center justify-center gap-2 min-h-[40px] px-3 py-2 rounded-[8px] border border-line bg-bone/70 text-xs font-medium text-midnight shadow-rest hover:border-midnight hover:-translate-y-0.5 hover:shadow-hover active:translate-y-px active:scale-[0.98] active:shadow-pressed disabled:opacity-45 disabled:pointer-events-none cursor-pointer"
+                    className="tactile-btn inline-flex items-center justify-center gap-2 min-h-[44px] px-3 py-2 rounded-[8px] border border-line bg-bone/70 text-xs font-medium text-midnight shadow-rest hover:border-midnight hover:-translate-y-0.5 hover:shadow-hover active:translate-y-px active:scale-[0.98] active:shadow-pressed disabled:opacity-45 disabled:pointer-events-none cursor-pointer"
                   >
                     <Share2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     <span>{shareFeedback ?? 'Share'}</span>
@@ -549,7 +549,7 @@ export function CarDetailPage({ slug }: CarDetailPageProps) {
                     onClick={handleDownloadSpecSheet}
                     disabled={isSold}
                     data-testid="action-download-sheet"
-                    className="tactile-btn inline-flex items-center justify-center gap-2 min-h-[40px] px-3 py-2 rounded-[8px] border border-line bg-bone/70 text-xs font-medium text-midnight shadow-rest hover:border-midnight hover:-translate-y-0.5 hover:shadow-hover active:translate-y-px active:scale-[0.98] active:shadow-pressed disabled:opacity-45 disabled:pointer-events-none cursor-pointer"
+                    className="tactile-btn inline-flex items-center justify-center gap-2 min-h-[44px] px-3 py-2 rounded-[8px] border border-line bg-bone/70 text-xs font-medium text-midnight shadow-rest hover:border-midnight hover:-translate-y-0.5 hover:shadow-hover active:translate-y-px active:scale-[0.98] active:shadow-pressed disabled:opacity-45 disabled:pointer-events-none cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     <span>Car sheet</span>
@@ -702,7 +702,7 @@ export function CarDetailPage({ slug }: CarDetailPageProps) {
         ? createPortal(
             <div
               data-testid="car-detail-action-bar"
-              className="fixed bottom-0 inset-x-0 z-50 lg:hidden bg-midnight border-t border-line-dark px-3 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] shadow-header animate-bar-rise"
+              className="fixed bottom-0 inset-x-0 z-50 lg:hidden bg-midnight border-t border-line-dark px-3 pl-[calc(0.75rem+env(safe-area-inset-left))] pr-[calc(0.75rem+env(safe-area-inset-right))] pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] shadow-header animate-bar-rise"
             >
               <div className="grid grid-cols-3 gap-2">
                 {isSold ? (

@@ -155,14 +155,17 @@ export function Header() {
 
   return (
     <>
-      {/* Layout spacer matching rest header height so condensing/hiding never shifts page content */}
-      <div aria-hidden="true" className="h-16 sm:h-[72px] bg-midnight shrink-0" />
+      {/* Layout spacer matching rest header height + top notch safe-area so condensing/hiding never shifts page content */}
+      <div
+        aria-hidden="true"
+        className="h-[calc(4rem+env(safe-area-inset-top))] sm:h-[calc(4.5rem+env(safe-area-inset-top))] bg-midnight shrink-0"
+      />
 
       <header
         data-condensed={condensed ? 'true' : 'false'}
         data-hidden={hidden ? 'true' : 'false'}
         className={cn(
-          'mm-header fixed top-0 inset-x-0 z-40 text-white border-b',
+          'mm-header fixed top-0 inset-x-0 z-40 text-white border-b pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]',
           condensed ? 'border-brass/25 shadow-header' : 'border-white/[0.06]',
           hidden && 'mm-header-hidden',
         )}
@@ -318,7 +321,7 @@ export function Header() {
         {/* Spring-eased sliding panel (with right edge bleed so overshoot never reveals a gap) */}
         <div
           className={cn(
-            'absolute top-0 right-0 bottom-0 w-[86vw] max-w-[340px] bg-midnight text-white border-l border-line-dark shadow-2xl flex flex-col after:content-[""] after:absolute after:top-0 after:bottom-0 after:left-full after:w-8 after:bg-midnight',
+            'absolute top-0 right-0 bottom-0 w-[86vw] max-w-[340px] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pr-[env(safe-area-inset-right)] bg-midnight text-white border-l border-line-dark shadow-2xl flex flex-col after:content-[""] after:absolute after:top-0 after:bottom-0 after:left-full after:w-8 after:bg-midnight',
             mobileMenuOpen
               ? 'mm-drawer-panel-open translate-x-0'
               : 'mm-drawer-panel translate-x-full',

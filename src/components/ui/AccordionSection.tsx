@@ -43,7 +43,7 @@ export function AccordionSection({
           aria-expanded={isOpen}
           aria-controls={panelId}
           data-testid={toggleTestId}
-          className="group w-full flex items-center justify-between gap-3 text-left min-h-[36px] rounded-[6px] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
+          className="group w-full flex items-center justify-between gap-3 text-left min-h-[44px] rounded-[6px] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
         >
           <span className="flex items-center gap-2 min-w-0">
             {headerLeading}
@@ -54,7 +54,7 @@ export function AccordionSection({
 
           <span className="flex items-center gap-2.5 shrink-0">
             {headerBadge}
-            <span className="inline-flex items-center justify-center w-7 h-7 rounded-[6px] border border-line bg-bone/70 text-ink-secondary group-hover:border-midnight/40 group-hover:text-midnight transition-colors duration-150">
+            <span className="inline-flex items-center justify-center w-8 h-8 lg:w-7 lg:h-7 rounded-[6px] border border-line bg-bone/70 text-ink-secondary group-hover:border-midnight/40 group-hover:text-midnight transition-colors duration-150">
               <ChevronDown
                 className="mm-accordion-chevron w-4 h-4 shrink-0"
                 aria-hidden="true"

@@ -570,10 +570,12 @@
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(255, 255, 255, 0.56) 50%,
+    rgba(255, 252, 246, 0.28) 28%,
+    rgba(255, 255, 255, 0.72) 50%,
+    rgba(255, 252, 246, 0.28) 72%,
     transparent 100%
   );
-  animation: mm-shimmer-sweep 1.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  animation: mm-shimmer-sweep 1.45s cubic-bezier(0.22, 1, 0.36, 1) infinite;
   will-change: transform;
   pointer-events: none;
 }
@@ -582,7 +584,9 @@
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(245, 243, 238, 0.14) 50%,
+    rgba(184, 147, 90, 0.08) 32%,
+    rgba(245, 243, 238, 0.16) 50%,
+    rgba(184, 147, 90, 0.08) 68%,
     transparent 100%
   );
 }
@@ -1071,11 +1075,11 @@
   }
   30% {
     opacity: 0.52;
-    transform: scale(1.06);
+    transform: scale(1.05);
   }
   100% {
     opacity: 0;
-    transform: scale(1.22);
+    transform: scale(1.15);
   }
 }
 
@@ -1274,6 +1278,50 @@
   transform: rotate(180deg);
 }
 
+/* Line-art car illustration subtle GPU-only rolling wheels & drifting road */
+@keyframes mm-car-wheel-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes mm-car-road-scroll {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-48px, 0, 0);
+  }
+}
+
+@keyframes mm-car-body-bob {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -1.2px, 0);
+  }
+}
+
+.mm-car-wheel-spin {
+  animation: mm-car-wheel-spin 2.8s linear infinite;
+  will-change: transform;
+}
+
+.mm-car-road-scroll {
+  animation: mm-car-road-scroll 1.6s linear infinite;
+  will-change: transform;
+}
+
+.mm-car-body-bob {
+  animation: mm-car-body-bob 2.2s ease-in-out infinite;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto !important;
@@ -1312,7 +1360,10 @@
   .hero-enter-5,
   .hero-enter-6,
   .hero-ken-burns,
-  .hero-strip-float {
+  .hero-strip-float,
+  .mm-car-wheel-spin,
+  .mm-car-road-scroll,
+  .mm-car-body-bob {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;

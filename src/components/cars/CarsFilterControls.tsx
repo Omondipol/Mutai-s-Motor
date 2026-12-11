@@ -53,11 +53,11 @@ function FacetChoiceList<T extends string>({
               aria-pressed={isSelected}
               data-testid={`${testIdPrefix}-${option.toLowerCase().replace(/\s+/g, '-')}`}
               className={cn(
-                'mm-chip w-full min-h-[38px] px-3 py-1.5 rounded-[8px] border text-sm flex items-center justify-between gap-2 text-left active:scale-[0.98] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal',
+                'mm-chip w-full min-h-[44px] lg:min-h-[38px] px-3 py-2 lg:py-1.5 rounded-[8px] border text-sm flex items-center justify-between gap-2 text-left active:scale-[0.98] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal',
                 isSelected
                   ? 'text-bone border-midnight font-medium shadow-rest'
                   : 'bg-surface text-midnight border-transparent hover:bg-bone hover:border-line',
-                count === 0 && !isSelected && 'opacity-55',
+                count === 0 && !isSelected && 'opacity-65',
               )}
             >
               <span aria-hidden="true" className="mm-chip-fill bg-midnight" />
@@ -263,7 +263,7 @@ export function CarsFilterControls({
                   }
                 }}
                 data-testid="filter-mileage-min"
-                className="w-full min-h-[40px] px-3 py-2 rounded-[8px] border border-[#D4CFC5] bg-surface text-sm text-midnight placeholder:text-[#5B6472] tabular-nums focus:outline-none focus:border-midnight/70"
+                className="w-full min-h-[44px] lg:min-h-[40px] px-3 py-2 rounded-[8px] border border-[#D4CFC5] bg-surface text-sm text-midnight placeholder:text-[#5B6472] tabular-nums focus:outline-none focus:border-midnight/70"
               />
               <span aria-hidden="true" className="mm-field-ring" />
               <span aria-hidden="true" className="mm-field-focus-bar" />
@@ -294,7 +294,7 @@ export function CarsFilterControls({
                   }
                 }}
                 data-testid="filter-mileage-max"
-                className="w-full min-h-[40px] px-3 py-2 rounded-[8px] border border-[#D4CFC5] bg-surface text-sm text-midnight placeholder:text-[#5B6472] tabular-nums focus:outline-none focus:border-midnight/70"
+                className="w-full min-h-[44px] lg:min-h-[40px] px-3 py-2 rounded-[8px] border border-[#D4CFC5] bg-surface text-sm text-midnight placeholder:text-[#5B6472] tabular-nums focus:outline-none focus:border-midnight/70"
               />
               <span aria-hidden="true" className="mm-field-ring" />
               <span aria-hidden="true" className="mm-field-focus-bar" />
@@ -365,8 +365,8 @@ export function CarsFilterControls({
 
       {/* Include sold toggle */}
       <div className="pt-5 border-t border-line">
-        <div className="flex items-center justify-between gap-3">
-          <label htmlFor={soldToggleId} className="cursor-pointer">
+        <div className="flex items-center justify-between gap-3 min-h-[44px]">
+          <label htmlFor={soldToggleId} className="cursor-pointer py-1 flex-1">
             <span className="block text-sm font-medium text-midnight">Include sold cars</span>
             <span className="block text-xs text-ink-secondary">
               Show {soldCount} recently sold {soldCount === 1 ? 'car' : 'cars'}
@@ -380,7 +380,7 @@ export function CarsFilterControls({
             onClick={() => update({ includeSold: !filters.includeSold })}
             data-testid="filter-include-sold"
             className={cn(
-              'mm-switch-btn relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border overflow-hidden cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal',
+              'mm-switch-btn relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border overflow-visible cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal after:content-[""] after:absolute after:-inset-2',
               filters.includeSold
                 ? 'border-signal bg-[#D6D1C7]'
                 : 'bg-[#D6D1C7] border-[#C9C3B8]',
@@ -392,8 +392,8 @@ export function CarsFilterControls({
             />
             <span
               className={cn(
-                'mm-switch-thumb relative z-10 inline-block h-4 w-4 rounded-full bg-surface shadow-xs',
-                filters.includeSold ? 'translate-x-5.5' : 'translate-x-0.5',
+                'mm-switch-thumb relative z-10 inline-block h-5 w-5 rounded-full bg-surface shadow-xs',
+                filters.includeSold ? 'translate-x-6' : 'translate-x-1',
               )}
             />
           </button>

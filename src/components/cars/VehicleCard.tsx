@@ -102,7 +102,7 @@ export function VehicleCard({ car, loading = false }: VehicleCardProps) {
           </AppLink>
 
           {badges.length > 0 ? (
-            <div className="absolute top-2.5 left-2.5 z-20 flex flex-wrap gap-1.5 max-w-[calc(100%-60px)] pointer-events-none">
+            <div className="absolute top-2.5 left-2.5 z-20 flex flex-wrap gap-1.5 max-w-[calc(100%-68px)] pointer-events-none">
               {badges.map((variant) => (
                 <Badge key={variant} variant={variant} />
               ))}
@@ -116,7 +116,7 @@ export function VehicleCard({ car, loading = false }: VehicleCardProps) {
             aria-label={saved ? `Remove ${title} from saved cars` : `Save ${title}`}
             data-testid={`save-car-${car.slug}`}
             className={cn(
-              'tactile-btn absolute top-2.5 right-2.5 z-20 inline-flex items-center justify-center w-9 h-9 rounded-[8px] border shadow-rest hover:-translate-y-0.5 hover:shadow-hover active:translate-y-px active:scale-90 active:shadow-pressed cursor-pointer',
+              'tactile-btn absolute top-2.5 right-2.5 z-20 inline-flex items-center justify-center w-11 h-11 lg:w-10 lg:h-10 rounded-[8px] border shadow-rest hover:-translate-y-0.5 hover:shadow-hover active:translate-y-px active:scale-90 active:shadow-pressed cursor-pointer',
               saved
                 ? 'bg-signal text-white border-signal hover:bg-signal-hover'
                 : 'bg-surface/95 text-midnight border-line hover:border-midnight',
@@ -169,15 +169,15 @@ export function VehicleCard({ car, loading = false }: VehicleCardProps) {
           {/* Compact spec icons row: mileage, fuel, transmission */}
           <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[12.5px] text-ink-secondary tabular-nums">
             <span className="inline-flex items-center gap-1">
-              <Gauge className="w-3.5 h-3.5 text-steel shrink-0" aria-hidden="true" />
+              <Gauge className="w-3.5 h-3.5 text-ink-secondary/85 shrink-0" aria-hidden="true" />
               <span>{formatMileage(car.mileageKm)}</span>
             </span>
             <span className="inline-flex items-center gap-1">
-              <Fuel className="w-3.5 h-3.5 text-steel shrink-0" aria-hidden="true" />
+              <Fuel className="w-3.5 h-3.5 text-ink-secondary/85 shrink-0" aria-hidden="true" />
               <span>{car.fuel}</span>
             </span>
             <span className="inline-flex items-center gap-1">
-              <Settings2 className="w-3.5 h-3.5 text-steel shrink-0" aria-hidden="true" />
+              <Settings2 className="w-3.5 h-3.5 text-ink-secondary/85 shrink-0" aria-hidden="true" />
               <span>{car.transmission}</span>
             </span>
           </div>
@@ -203,7 +203,7 @@ export function VehicleCard({ car, loading = false }: VehicleCardProps) {
               aria-label={comparing ? `Remove ${title} from compare` : `Compare ${title}`}
               data-testid={`compare-car-${car.slug}`}
               className={cn(
-                'tactile-btn inline-flex items-center gap-1.5 min-h-[34px] px-2.5 py-1 rounded-[6px] border text-xs font-medium whitespace-nowrap shrink-0 hover:-translate-y-0.5 active:translate-y-px active:scale-95 cursor-pointer',
+                'tactile-btn inline-flex items-center gap-1.5 min-h-[44px] lg:min-h-[38px] px-3 py-1.5 rounded-[6px] border text-xs font-medium whitespace-nowrap shrink-0 hover:-translate-y-0.5 active:translate-y-px active:scale-95 cursor-pointer',
                 comparing
                   ? 'bg-midnight text-bone border-midnight shadow-rest'
                   : 'bg-surface text-ink-secondary border-line hover:border-midnight hover:text-midnight',
