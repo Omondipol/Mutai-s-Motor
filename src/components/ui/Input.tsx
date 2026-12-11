@@ -16,41 +16,62 @@ export function Input({
   id,
   className,
   required,
+  value,
+  defaultValue,
   ...rest
 }: InputProps) {
   const generatedId = useId();
   const inputId = id ?? generatedId;
   const helperId = `${inputId}-helper`;
+  const isFilled =
+    value !== undefined
+      ? String(value).length > 0
+      : defaultValue !== undefined && String(defaultValue).length > 0;
 
   return (
-    <div className="space-y-2 w-full">
+    <div
+      className="mm-field group/field space-y-1.5 w-full"
+      data-tone={tone}
+      data-filled={isFilled ? 'true' : undefined}
+      data-invalid={error ? 'true' : undefined}
+    >
       <label
         htmlFor={inputId}
         className={cn(
-          'block text-sm font-medium',
-          tone === 'dark' ? 'text-bone' : 'text-midnight',
+          'mm-field-label block text-sm font-medium',
+          tone === 'dark'
+            ? 'text-bone/90 group-focus-within/field:text-brass'
+            : 'text-ink-secondary group-focus-within/field:text-midnight',
+          isFilled && (tone === 'dark' ? 'text-bone' : 'text-midnight'),
+          error && 'text-signal-hover',
         )}
       >
         {label}
         {required ? <span className="text-signal ml-1" aria-hidden="true">*</span> : null}
       </label>
 
-      <input
-        id={inputId}
-        required={required}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error || hint ? helperId : undefined}
-        className={cn(
-          'w-full min-h-[48px] px-4 py-3 rounded-[8px] border text-base shadow-[0_1px_2px_rgba(14,17,22,0.03)] focus:outline-none focus:ring-2',
-          tone === 'dark'
-            ? 'bg-midnight text-white placeholder:text-steel border-line-dark focus:border-brass focus:ring-brass/30'
-            : 'bg-surface text-midnight placeholder:text-[#5B6472] border-[#D4CFC5] focus:border-midnight focus:ring-midnight/15',
-          error && 'border-signal focus:border-signal focus:ring-signal/25',
-          'disabled:opacity-60 disabled:cursor-not-allowed',
-          className,
-        )}
-        {...rest}
-      />
+      <div className="mm-field-shell">
+        <input
+          id={inputId}
+          required={required}
+          value={value}
+          defaultValue={defaultValue}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error || hint ? helperId : undefined}
+          className={cn(
+            'w-full min-h-[48px] px-4 py-3 rounded-[8px] border text-base shadow-[0_1px_2px_rgba(14,17,22,0.03)] focus:outline-none',
+            tone === 'dark'
+              ? 'bg-midnight text-white placeholder:text-steel border-line-dark focus:border-brass/70'
+              : 'bg-surface text-midnight placeholder:text-[#5B6472] border-[#D4CFC5] focus:border-midnight/70',
+            error && 'border-signal focus:border-signal',
+            'disabled:opacity-60 disabled:cursor-not-allowed',
+            className,
+          )}
+          {...rest}
+        />
+        <span aria-hidden="true" className="mm-field-ring" />
+        <span aria-hidden="true" className="mm-field-focus-bar" />
+      </div>
 
       {error ? (
         <p id={helperId} role="alert" className="text-[13px] font-medium text-signal-hover">

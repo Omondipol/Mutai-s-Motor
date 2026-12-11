@@ -37,7 +37,7 @@ const POPULAR_SEARCHES = [
 
 export function AboutPage() {
   return (
-    <div className="surface-bone animate-fade-in">
+    <div className="surface-bone">
       {/* Intro band */}
       <section className="surface-midnight text-bone">
         <Container className="py-12 sm:py-16">

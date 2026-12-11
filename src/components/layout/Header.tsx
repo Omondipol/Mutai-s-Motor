@@ -1,28 +1,135 @@
-import React, { useEffect, useState } from 'react';
-import { Menu, Phone, X, ChevronRight } from 'lucide-react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ChevronRight, Menu, Phone, X } from 'lucide-react';
 import { siteConfig } from '../../config/site.config';
 import { buildWhatsAppUrl, cn } from '../../lib/format';
 import { AppLink, useRouter } from '../../lib/router';
+import { computeHeaderScrollState } from '../../lib/scroll-helpers';
 import { ButtonLink, Container, WhatsAppIcon } from '../ui';
+
+interface ActiveIndicatorState {
+  left: number;
+  width: number;
+  visible: boolean;
+  animate: boolean;
+}
 
 export function Header() {
   const { pathname } = useRouter();
-  const [scrolled, setScrolled] = useState(false);
+  const [condensed, setCondensed] = useState(false);
+  const [hidden, setHidden] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  const lastScrollYRef = useRef(0);
+  const hiddenRef = useRef(false);
+  const menuOpenRef = useRef(false);
+  menuOpenRef.current = mobileMenuOpen;
+
+  const navRef = useRef<HTMLElement | null>(null);
+  const hasMeasuredRef = useRef(false);
+  const [indicator, setIndicator] = useState<ActiveIndicatorState>({
+    left: 0,
+    width: 0,
+    visible: false,
+    animate: false,
+  });
+
+  const isActive = useCallback(
+    (href: string) => {
+      if (href === '/cars') {
+        return pathname === '/cars' || pathname.startsWith('/cars/');
+      }
+      return pathname === href;
+    },
+    [pathname],
+  );
+
+  const activeIndex = siteConfig.navLinks.findIndex((link) => isActive(link.href));
+
+  // Scroll listener for condense (blur + shadow) and hide-on-down / return-on-up
   useEffect(() => {
-    const onScroll = () => {
-      setScrolled(window.scrollY > 8);
+    lastScrollYRef.current = Math.max(0, window.scrollY);
+    let rafId = 0;
+
+    const applyScrollState = () => {
+      rafId = 0;
+      const currentY = Math.max(0, window.scrollY);
+      const next = computeHeaderScrollState({
+        scrollY: currentY,
+        previousScrollY: lastScrollYRef.current,
+        currentlyHidden: hiddenRef.current,
+        menuOpen: menuOpenRef.current,
+      });
+
+      lastScrollYRef.current = currentY;
+      hiddenRef.current = next.hidden;
+      setCondensed(next.condensed);
+      setHidden(next.hidden);
     };
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+
+    const scheduleScrollUpdate = () => {
+      if (rafId !== 0) return;
+      rafId = window.requestAnimationFrame(applyScrollState);
+    };
+
+    applyScrollState();
+    window.addEventListener('scroll', scheduleScrollUpdate, { passive: true });
+    return () => {
+      if (rafId !== 0) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', scheduleScrollUpdate);
+    };
   }, []);
 
-  // Close drawer on route change
+  // Ensure header reappears cleanly whenever mobile drawer opens or route changes
+  useEffect(() => {
+    if (mobileMenuOpen) {
+      hiddenRef.current = false;
+      setHidden(false);
+    }
+  }, [mobileMenuOpen]);
+
   useEffect(() => {
     setMobileMenuOpen(false);
+    hiddenRef.current = false;
+    setHidden(false);
   }, [pathname]);
+
+  // Measure and animate desktop active-page brass indicator
+  const measureActiveIndicator = useCallback((shouldAnimate: boolean) => {
+    const navEl = navRef.current;
+    const links = navEl ? navEl.querySelectorAll<HTMLAnchorElement>('[data-nav-link]') : null;
+    const activeEl = activeIndex >= 0 && links ? links[activeIndex] ?? null : null;
+    if (!activeEl) {
+      setIndicator((prev) => ({
+        ...prev,
+        visible: false,
+        animate: shouldAnimate,
+      }));
+      return;
+    }
+
+    setIndicator({
+      left: activeEl.offsetLeft,
+      width: activeEl.offsetWidth,
+      visible: true,
+      animate: shouldAnimate,
+    });
+  }, [activeIndex]);
+
+  useLayoutEffect(() => {
+    const shouldAnimate = hasMeasuredRef.current;
+    measureActiveIndicator(shouldAnimate);
+    if (!hasMeasuredRef.current) {
+      hasMeasuredRef.current = true;
+    }
+  }, [measureActiveIndicator, condensed]);
+
+  useEffect(() => {
+    const navEl = navRef.current;
+    if (!navEl || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => measureActiveIndicator(false));
+    observer.observe(navEl);
+    return () => observer.disconnect();
+  }, [measureActiveIndicator]);
 
   // Lock body scroll and listen for Escape when drawer is open
   useEffect(() => {
@@ -46,63 +153,113 @@ export function Header() {
 
   const whatsAppHref = buildWhatsAppUrl();
 
-  const isActive = (href: string) => {
-    if (href === '/cars') {
-      return pathname === '/cars' || pathname.startsWith('/cars/');
-    }
-    return pathname === href;
-  };
-
   return (
     <>
+      {/* Layout spacer matching rest header height so condensing/hiding never shifts page content */}
+      <div aria-hidden="true" className="h-16 sm:h-[72px] bg-midnight shrink-0" />
+
       <header
+        data-condensed={condensed ? 'true' : 'false'}
+        data-hidden={hidden ? 'true' : 'false'}
         className={cn(
-          'sticky top-0 z-40 bg-midnight text-white border-b',
-          scrolled ? 'border-line-dark shadow-header' : 'border-white/[0.06]',
+          'mm-header fixed top-0 inset-x-0 z-40 text-white border-b',
+          condensed ? 'border-brass/25 shadow-header' : 'border-white/[0.06]',
+          hidden && 'mm-header-hidden',
         )}
       >
-        <Container className="h-16 sm:h-[72px] flex items-center justify-between gap-4 lg:gap-8">
+        {/* Solid dark top surface + translucent blurred scrolled surface */}
+        <span
+          aria-hidden="true"
+          className={cn(
+            'mm-header-blur-layer pointer-events-none absolute inset-0 bg-midnight',
+            condensed ? 'opacity-0' : 'opacity-100',
+          )}
+        />
+        <span
+          aria-hidden="true"
+          className={cn(
+            'mm-header-blur-layer pointer-events-none absolute inset-0 bg-midnight/85 backdrop-blur-md',
+            condensed ? 'opacity-100' : 'opacity-0',
+          )}
+        />
+
+        <Container
+          className={cn(
+            'mm-header-inner relative z-[1] flex items-center justify-between gap-4 lg:gap-8',
+            condensed ? 'h-14 sm:h-[58px]' : 'h-16 sm:h-[72px]',
+          )}
+        >
           {/* Zone 1: Brand wordmark with Brass accent rule */}
           <AppLink
             href="/"
-            className="inline-flex flex-col items-start shrink-0 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brass rounded-[4px]"
+            aria-current={pathname === '/' ? 'page' : undefined}
+            className={cn(
+              'inline-flex flex-col items-start shrink-0 whitespace-nowrap origin-left transition-transform duration-200 ease-out focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brass rounded-[4px]',
+              condensed ? 'scale-[0.94]' : 'scale-100',
+            )}
           >
             <span className="font-heading font-semibold text-[18px] sm:text-[19px] leading-none tracking-[-0.02em] text-white">
               {siteConfig.name}
             </span>
-            <span className="mt-1.5 block w-7 h-[2px] bg-brass" aria-hidden="true" />
+            <span
+              className={cn(
+                'mt-1.5 block h-[2px] bg-brass transition-transform duration-250 origin-left',
+                pathname === '/' ? 'w-9 scale-x-100' : 'w-7 scale-x-90',
+              )}
+              aria-hidden="true"
+            />
           </AppLink>
 
           {/* Zone 2: Primary navigation links (tablet and desktop) */}
           <nav
+            ref={navRef}
             aria-label="Primary"
-            className="hidden md:flex items-center gap-5 lg:gap-7"
+            className="hidden md:flex relative items-center gap-5 lg:gap-7"
           >
             {siteConfig.navLinks.map((link) => {
               const active = isActive(link.href);
               return (
                 <AppLink
                   key={link.href}
+                  data-nav-link=""
                   href={link.href}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'group relative py-2 text-[13.5px] lg:text-sm font-medium whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brass rounded-[4px]',
+                    'mm-nav-link group relative py-2 text-[13.5px] lg:text-sm font-medium whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brass rounded-[4px]',
                     active ? 'text-white' : 'text-bone/80 hover:text-white',
                   )}
                 >
                   {link.label}
+                  {/* Hover brass underline that slides in from the left */}
                   <span
                     aria-hidden="true"
-                    className={cn(
-                      'absolute left-0 right-0 bottom-0 h-[2px] origin-left transition-[transform,opacity] duration-200 ease-out',
-                      active
-                        ? 'bg-brass opacity-100 scale-x-100'
-                        : 'bg-bone/50 opacity-0 scale-x-0 group-hover:opacity-100 group-hover:scale-x-100',
-                    )}
-                  />
+                    className="pointer-events-none absolute left-0 right-0 bottom-0.5 h-[2px] overflow-hidden rounded-full"
+                  >
+                    <span
+                      className={cn(
+                        'mm-nav-brass-line block w-full h-full bg-brass/90',
+                        active && 'hidden',
+                      )}
+                    />
+                  </span>
                 </AppLink>
               );
             })}
+
+            {/* Smooth gliding active-page brass indicator */}
+            <span
+              aria-hidden="true"
+              data-testid="desktop-active-indicator"
+              style={{
+                transform: `translate3d(${indicator.left}px, 0, 0) scaleX(${indicator.visible ? indicator.width : 0})`,
+                opacity: indicator.visible ? 1 : 0,
+              }}
+              className={cn(
+                'pointer-events-none absolute bottom-0.5 left-0 w-[1px] h-[2px] rounded-full bg-brass origin-left',
+                indicator.animate &&
+                  'transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
+              )}
+            />
           </nav>
 
           {/* Zone 3: Primary action (desktop/tablet) or menu trigger (mobile) */}
@@ -142,22 +299,29 @@ export function Header() {
         aria-label="Site navigation"
         aria-hidden={!mobileMenuOpen}
         className={cn(
-          'fixed inset-0 z-50 md:hidden transition-opacity duration-200 ease-out',
+          'fixed inset-0 z-50 md:hidden',
           mobileMenuOpen
-            ? 'opacity-100 pointer-events-auto'
-            : 'opacity-0 pointer-events-none',
+            ? 'visible pointer-events-auto'
+            : 'invisible pointer-events-none transition-[visibility] duration-0 delay-300',
         )}
       >
+        {/* Dimmed blurred backdrop */}
         <div
-          className="absolute inset-0 bg-midnight/75"
+          className={cn(
+            'absolute inset-0 bg-midnight/70 backdrop-blur-sm transition-opacity duration-300 ease-out',
+            mobileMenuOpen ? 'opacity-100' : 'opacity-0',
+          )}
           onClick={() => setMobileMenuOpen(false)}
           aria-hidden="true"
         />
 
+        {/* Spring-eased sliding panel (with right edge bleed so overshoot never reveals a gap) */}
         <div
           className={cn(
-            'absolute top-0 right-0 bottom-0 w-[86vw] max-w-[340px] bg-midnight text-white border-l border-line-dark flex flex-col transition-transform duration-240 ease-[cubic-bezier(0.22,1,0.36,1)]',
-            mobileMenuOpen ? 'translate-x-0' : 'translate-x-full',
+            'absolute top-0 right-0 bottom-0 w-[86vw] max-w-[340px] bg-midnight text-white border-l border-line-dark shadow-2xl flex flex-col after:content-[""] after:absolute after:top-0 after:bottom-0 after:left-full after:w-8 after:bg-midnight',
+            mobileMenuOpen
+              ? 'mm-drawer-panel-open translate-x-0'
+              : 'mm-drawer-panel translate-x-full',
           )}
         >
           <div className="h-16 px-5 flex items-center justify-between border-b border-line-dark shrink-0">
@@ -184,26 +348,44 @@ export function Header() {
 
           <nav aria-label="Mobile navigation" className="flex-1 overflow-y-auto px-5 py-4">
             <ul className="divide-y divide-line-dark/80">
-              {siteConfig.navLinks.map((link) => {
+              {siteConfig.navLinks.map((link, index) => {
                 const active = isActive(link.href);
                 return (
-                  <li key={link.href}>
+                  <li
+                    key={link.href}
+                    style={{
+                      transitionDelay: mobileMenuOpen ? `${75 + index * 55}ms` : '0ms',
+                    }}
+                    className={cn(
+                      'mm-drawer-item',
+                      mobileMenuOpen ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-5',
+                    )}
+                  >
                     <AppLink
                       href={link.href}
                       onClick={() => setMobileMenuOpen(false)}
                       aria-current={active ? 'page' : undefined}
                       className={cn(
-                        'min-h-[56px] py-3 flex items-center justify-between font-heading text-[17px] font-medium',
-                        active ? 'text-white' : 'text-bone/85 hover:text-white',
+                        'min-h-[56px] py-3 px-2 -mx-2 rounded-[6px] flex items-center justify-between font-heading text-[17px] font-medium transition-colors duration-150',
+                        active
+                          ? 'text-white bg-white/[0.06]'
+                          : 'text-bone/85 hover:text-white hover:bg-white/[0.03]',
                       )}
                     >
                       <span className="flex items-center gap-3">
-                        {active ? (
-                          <span className="w-1.5 h-5 bg-brass rounded-[2px]" aria-hidden="true" />
-                        ) : null}
+                        <span
+                          className={cn(
+                            'w-1.5 h-5 bg-brass rounded-[2px] transition-[transform,opacity] duration-200 origin-center',
+                            active ? 'opacity-100 scale-y-100' : 'opacity-0 scale-y-50 w-0 -mr-3',
+                          )}
+                          aria-hidden="true"
+                        />
                         <span>{link.label}</span>
                       </span>
-                      <ChevronRight className="w-4 h-4 text-steel" aria-hidden="true" />
+                      <ChevronRight
+                        className={cn('w-4 h-4', active ? 'text-brass' : 'text-steel')}
+                        aria-hidden="true"
+                      />
                     </AppLink>
                   </li>
                 );
@@ -211,7 +393,15 @@ export function Header() {
             </ul>
           </nav>
 
-          <div className="p-5 border-t border-line-dark bg-graphite/60 space-y-3 shrink-0">
+          <div
+            style={{
+              transitionDelay: mobileMenuOpen ? '360ms' : '0ms',
+            }}
+            className={cn(
+              'mm-drawer-item p-5 border-t border-line-dark bg-graphite/60 space-y-3 shrink-0',
+              mobileMenuOpen ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3',
+            )}
+          >
             <ButtonLink
               href={whatsAppHref}
               target="_blank"

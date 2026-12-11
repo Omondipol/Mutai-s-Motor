@@ -32,6 +32,8 @@ export function CarsPage() {
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const [savedOnly, setSavedOnly] = useState(false);
 
+  const [sortChangedPop, setSortChangedPop] = useState(false);
+
   // Reset pagination to 12 whenever filters, sort, or saved-only toggle changes
   useEffect(() => {
     setVisibleCount(CARS_PAGE_SIZE);
@@ -43,6 +45,12 @@ export function CarsPage() {
       setSavedOnly(false);
     }
   }, [savedOnly, favourites.length]);
+
+  useEffect(() => {
+    if (!sortChangedPop) return;
+    const timer = window.setTimeout(() => setSortChangedPop(false), 260);
+    return () => window.clearTimeout(timer);
+  }, [sortChangedPop]);
 
   const soldCount = useMemo(
     () => cars.filter((car) => car.status === 'sold').length,
@@ -78,6 +86,7 @@ export function CarsPage() {
   };
 
   const handleSortChange = (nextSort: CarSortOption) => {
+    setSortChangedPop(true);
     applyFiltersToUrl({ ...filters, sort: nextSort });
   };
 
@@ -89,7 +98,7 @@ export function CarsPage() {
   const sourcingWhatsAppHref = buildWhatsAppUrl(buildSourcingWhatsAppMessage(filters));
 
   return (
-    <div className="surface-bone animate-fade-in pb-24">
+    <div className="surface-bone pb-24">
       {/* Page header band */}
       <section className="surface-white">
         <Container className="py-8 sm:py-12 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
@@ -115,14 +124,18 @@ export function CarsPage() {
               aria-pressed={savedOnly}
               data-testid="toggle-saved-only"
               className={cn(
-                'tactile-btn inline-flex items-center gap-2 self-start sm:self-auto min-h-[40px] px-4 py-2 rounded-[8px] border text-sm font-medium shadow-rest hover:-translate-y-0.5 hover:shadow-hover active:translate-y-px active:scale-[0.98] active:shadow-pressed cursor-pointer',
+                'tactile-btn mm-chip inline-flex items-center gap-2 self-start sm:self-auto min-h-[40px] px-4 py-2 rounded-[8px] border text-sm font-medium shadow-rest hover:-translate-y-0.5 hover:shadow-hover active:translate-y-px active:scale-[0.97] active:shadow-pressed cursor-pointer',
                 savedOnly
-                  ? 'bg-signal text-white border-signal'
+                  ? 'text-white border-signal'
                   : 'bg-bone text-midnight border-line hover:border-midnight',
               )}
             >
-              <Heart className={cn('w-4 h-4', savedOnly && 'fill-current')} aria-hidden="true" />
-              <span>Saved ({favourites.length})</span>
+              <span aria-hidden="true" className="mm-chip-fill bg-signal" />
+              <Heart
+                className={cn('relative z-10 w-4 h-4', savedOnly && 'fill-current animate-heart-pop')}
+                aria-hidden="true"
+              />
+              <span className="relative z-10">Saved ({favourites.length})</span>
             </button>
           ) : null}
         </Container>
@@ -217,20 +230,23 @@ export function CarsPage() {
                 </div>
 
                 {/* Sort dropdown */}
-                <div className="flex items-center gap-2 sm:shrink-0">
+                <div className="mm-field group/field flex items-center gap-2 sm:shrink-0" data-tone="light" data-filled="true">
                   <label
                     htmlFor="cars-sort-select"
-                    className="text-xs font-medium text-ink-secondary whitespace-nowrap"
+                    className="mm-field-label text-xs font-medium text-ink-secondary group-focus-within/field:text-midnight whitespace-nowrap"
                   >
                     Sort by
                   </label>
-                  <div className="relative flex-1 sm:flex-none">
+                  <div
+                    className={cn('mm-field-shell flex-1 sm:flex-none', sortChangedPop && 'mm-control-pop')}
+                    onAnimationEnd={() => setSortChangedPop(false)}
+                  >
                     <select
                       id="cars-sort-select"
                       value={filters.sort}
                       onChange={(e) => handleSortChange(e.target.value as CarSortOption)}
                       data-testid="cars-sort"
-                      className="w-full min-h-[40px] pl-3 pr-9 py-1.5 rounded-[8px] border border-[#D4CFC5] bg-surface text-sm text-midnight appearance-none focus:outline-none focus:border-midnight focus:ring-2 focus:ring-midnight/15 cursor-pointer"
+                      className="w-full min-h-[40px] pl-3 pr-9 py-1.5 rounded-[8px] border border-[#D4CFC5] bg-surface text-sm text-midnight appearance-none focus:outline-none focus:border-midnight/70 cursor-pointer"
                     >
                       {CAR_SORT_OPTIONS.map((option) => (
                         <option key={option.value} value={option.value}>
@@ -239,9 +255,11 @@ export function CarsPage() {
                       ))}
                     </select>
                     <ChevronDown
-                      className="w-4 h-4 text-ink-secondary pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2"
+                      className="mm-select-chevron w-4 h-4 text-ink-secondary group-focus-within/field:text-midnight pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2"
                       aria-hidden="true"
                     />
+                    <span aria-hidden="true" className="mm-field-ring" />
+                    <span aria-hidden="true" className="mm-field-focus-bar" />
                   </div>
                 </div>
               </div>

@@ -15,7 +15,7 @@ export function NotFoundPage() {
   }, [cars]);
 
   return (
-    <div className="animate-fade-in">
+    <div>
       <section className="bg-midnight text-white py-14 sm:py-20 border-b border-line-dark">
         <Container>
           <div className="max-w-2xl space-y-5">

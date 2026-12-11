@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { LiveCarsProvider } from './lib/live-cars';
 import { RouterProvider, useRouter } from './lib/router';
+import { getRouteTransitionKey } from './lib/scroll-helpers';
 import {
   applyPageSeo,
   getPageSeoMetadata,
@@ -67,7 +68,7 @@ function AdminLoadingFallback() {
 
 function RouteView() {
   const { pathname } = useRouter();
-  const normalized = pathname.replace(/\/+$/, '') || '/';
+  const normalized = getRouteTransitionKey(pathname);
 
   useEffect(() => {
     const isCarDetailRoute = /^\/cars\/[^/]+$/.test(normalized);
@@ -84,30 +85,32 @@ function RouteView() {
     applyPageSeo(seo, origin);
   }, [normalized]);
 
-  if (normalized === '/') {
-    return <HomePage />;
-  }
-
   return (
-    <Suspense fallback={<PageLoadingFallback />}>
-      {normalized === '/cars' ? (
-        <CarsPage />
-      ) : /^\/cars\/([^/]+)$/.test(normalized) ? (
-        <CarDetailPage slug={normalized.replace('/cars/', '')} />
-      ) : normalized === '/sell' || normalized === '/sell-or-trade-in' ? (
-        <SellTradeInPage />
-      ) : normalized === '/finance' ? (
-        <FinancePage />
-      ) : normalized === '/test-drive' ? (
-        <TestDrivePage />
-      ) : normalized === '/about' ? (
-        <AboutPage />
-      ) : normalized === '/contact' ? (
-        <ContactPage />
+    <div key={normalized} data-testid="route-transition-view" className="mm-route-enter">
+      {normalized === '/' ? (
+        <HomePage />
       ) : (
-        <NotFoundPage />
+        <Suspense fallback={<PageLoadingFallback />}>
+          {normalized === '/cars' ? (
+            <CarsPage />
+          ) : /^\/cars\/([^/]+)$/.test(normalized) ? (
+            <CarDetailPage slug={normalized.replace('/cars/', '')} />
+          ) : normalized === '/sell' || normalized === '/sell-or-trade-in' ? (
+            <SellTradeInPage />
+          ) : normalized === '/finance' ? (
+            <FinancePage />
+          ) : normalized === '/test-drive' ? (
+            <TestDrivePage />
+          ) : normalized === '/about' ? (
+            <AboutPage />
+          ) : normalized === '/contact' ? (
+            <ContactPage />
+          ) : (
+            <NotFoundPage />
+          )}
+        </Suspense>
       )}
-    </Suspense>
+    </div>
   );
 }
 

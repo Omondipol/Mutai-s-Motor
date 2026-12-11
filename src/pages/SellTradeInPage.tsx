@@ -11,7 +11,7 @@ export function SellTradeInPage() {
   );
 
   return (
-    <div className="surface-bone pb-16 animate-fade-in">
+    <div className="surface-bone pb-16">
       <section className="surface-midnight text-bone">
         <Container className="py-12 sm:py-16">
           <div className="max-w-2xl space-y-4">

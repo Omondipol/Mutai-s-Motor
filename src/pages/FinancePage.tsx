@@ -60,7 +60,7 @@ export function FinancePage() {
   );
 
   return (
-    <div className="surface-bone pb-16 animate-fade-in">
+    <div className="surface-bone pb-16">
       {/* Midnight header band */}
       <section className="surface-midnight text-bone">
         <Container className="py-12 sm:py-16">

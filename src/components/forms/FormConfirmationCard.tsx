@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, CheckCircle2 } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { Button, ButtonLink, WhatsAppIcon } from '../ui';
 
 interface FormConfirmationCardProps {
@@ -28,16 +28,49 @@ export function FormConfirmationCard({
       role="status"
       aria-live="polite"
     >
-      <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-[#E8F5EE] text-[#1E7A4C]">
-        <CheckCircle2 className="w-7 h-7" aria-hidden="true" />
+      <div className="relative inline-flex items-center justify-center w-14 h-14">
+        <span
+          aria-hidden="true"
+          className="mm-success-halo pointer-events-none absolute inset-0 rounded-full border-2 border-[#1E7A4C]/45"
+        />
+        <span
+          aria-hidden="true"
+          data-testid="success-tick-icon"
+          className="mm-success-badge-pop inline-flex items-center justify-center w-14 h-14 rounded-full bg-[#E8F5EE] text-[#1E7A4C] border border-[#1E7A4C]/15 shadow-rest"
+        >
+          <svg
+            viewBox="0 0 32 32"
+            fill="none"
+            className="w-8 h-8"
+            aria-hidden="true"
+          >
+            <circle
+              cx="16"
+              cy="16"
+              r="12"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeOpacity="0.22"
+            />
+            <path
+              d="M10.2 16.4L14.2 20.4L22 12.2"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              pathLength={1}
+              className="mm-success-tick-stroke"
+            />
+          </svg>
+        </span>
       </div>
 
-      <div className="space-y-2 max-w-md mx-auto">
+      <div className="mm-confirm-copy space-y-2 max-w-md mx-auto">
         <h3 className="font-heading font-semibold text-xl text-midnight">{title}</h3>
         <p className="text-[15px] text-ink-secondary leading-relaxed">{message}</p>
       </div>
 
-      <div className="pt-1 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
+      <div className="mm-confirm-actions pt-1 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
         <ButtonLink
           href="/cars"
           variant="primary"

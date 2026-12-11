@@ -53,17 +53,27 @@ function FacetChoiceList<T extends string>({
               aria-pressed={isSelected}
               data-testid={`${testIdPrefix}-${option.toLowerCase().replace(/\s+/g, '-')}`}
               className={cn(
-                'w-full min-h-[38px] px-3 py-1.5 rounded-[8px] border text-sm flex items-center justify-between gap-2 text-left active:scale-[0.985] transition-transform duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal',
+                'mm-chip w-full min-h-[38px] px-3 py-1.5 rounded-[8px] border text-sm flex items-center justify-between gap-2 text-left active:scale-[0.98] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal',
                 isSelected
-                  ? 'bg-midnight text-bone border-midnight font-medium'
+                  ? 'text-bone border-midnight font-medium shadow-rest'
                   : 'bg-surface text-midnight border-transparent hover:bg-bone hover:border-line',
                 count === 0 && !isSelected && 'opacity-55',
               )}
             >
-              <span className="truncate">{option}</span>
+              <span aria-hidden="true" className="mm-chip-fill bg-midnight" />
+              <span className="relative z-10 flex items-center gap-2 min-w-0">
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'mm-chip-pip w-1.5 h-1.5 rounded-full bg-brass shrink-0',
+                    !isSelected && 'hidden sm:inline-block',
+                  )}
+                />
+                <span className="truncate">{option}</span>
+              </span>
               <span
                 className={cn(
-                  'text-xs tabular-nums shrink-0',
+                  'relative z-10 text-xs tabular-nums shrink-0',
                   isSelected ? 'text-bone/80' : 'text-ink-secondary',
                 )}
               >
@@ -229,50 +239,66 @@ export function CarsFilterControls({
           Mileage (km)
         </p>
         <div className="grid grid-cols-2 gap-2.5">
-          <div>
-            <label htmlFor={minMileageId} className="block text-[11px] font-medium text-ink-secondary mb-1">
+          <div
+            className="mm-field group/field"
+            data-tone="light"
+            data-filled={minMileageText.length > 0 ? 'true' : undefined}
+          >
+            <label htmlFor={minMileageId} className="mm-field-label block text-[11px] font-medium text-ink-secondary group-focus-within/field:text-midnight mb-1">
               Min km
             </label>
-            <input
-              id={minMileageId}
-              type="text"
-              inputMode="numeric"
-              placeholder="0"
-              value={minMileageText}
-              onChange={(e) => setMinMileageText(e.target.value)}
-              onBlur={() => commitMileage(minMileageText, maxMileageText)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  commitMileage(minMileageText, maxMileageText);
-                }
-              }}
-              data-testid="filter-mileage-min"
-              className="w-full min-h-[40px] px-3 py-2 rounded-[8px] border border-[#D4CFC5] bg-surface text-sm text-midnight placeholder:text-[#5B6472] tabular-nums focus:outline-none focus:border-midnight focus:ring-2 focus:ring-midnight/12"
-            />
+            <div className="mm-field-shell">
+              <input
+                id={minMileageId}
+                type="text"
+                inputMode="numeric"
+                placeholder="0"
+                value={minMileageText}
+                onChange={(e) => setMinMileageText(e.target.value)}
+                onBlur={() => commitMileage(minMileageText, maxMileageText)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    commitMileage(minMileageText, maxMileageText);
+                  }
+                }}
+                data-testid="filter-mileage-min"
+                className="w-full min-h-[40px] px-3 py-2 rounded-[8px] border border-[#D4CFC5] bg-surface text-sm text-midnight placeholder:text-[#5B6472] tabular-nums focus:outline-none focus:border-midnight/70"
+              />
+              <span aria-hidden="true" className="mm-field-ring" />
+              <span aria-hidden="true" className="mm-field-focus-bar" />
+            </div>
           </div>
 
-          <div>
-            <label htmlFor={maxMileageId} className="block text-[11px] font-medium text-ink-secondary mb-1">
+          <div
+            className="mm-field group/field"
+            data-tone="light"
+            data-filled={maxMileageText.length > 0 ? 'true' : undefined}
+          >
+            <label htmlFor={maxMileageId} className="mm-field-label block text-[11px] font-medium text-ink-secondary group-focus-within/field:text-midnight mb-1">
               Max km
             </label>
-            <input
-              id={maxMileageId}
-              type="text"
-              inputMode="numeric"
-              placeholder="200,000"
-              value={maxMileageText}
-              onChange={(e) => setMaxMileageText(e.target.value)}
-              onBlur={() => commitMileage(minMileageText, maxMileageText)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  commitMileage(minMileageText, maxMileageText);
-                }
-              }}
-              data-testid="filter-mileage-max"
-              className="w-full min-h-[40px] px-3 py-2 rounded-[8px] border border-[#D4CFC5] bg-surface text-sm text-midnight placeholder:text-[#5B6472] tabular-nums focus:outline-none focus:border-midnight focus:ring-2 focus:ring-midnight/12"
-            />
+            <div className="mm-field-shell">
+              <input
+                id={maxMileageId}
+                type="text"
+                inputMode="numeric"
+                placeholder="200,000"
+                value={maxMileageText}
+                onChange={(e) => setMaxMileageText(e.target.value)}
+                onBlur={() => commitMileage(minMileageText, maxMileageText)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    commitMileage(minMileageText, maxMileageText);
+                  }
+                }}
+                data-testid="filter-mileage-max"
+                className="w-full min-h-[40px] px-3 py-2 rounded-[8px] border border-[#D4CFC5] bg-surface text-sm text-midnight placeholder:text-[#5B6472] tabular-nums focus:outline-none focus:border-midnight/70"
+              />
+              <span aria-hidden="true" className="mm-field-ring" />
+              <span aria-hidden="true" className="mm-field-focus-bar" />
+            </div>
           </div>
         </div>
       </div>
@@ -354,15 +380,19 @@ export function CarsFilterControls({
             onClick={() => update({ includeSold: !filters.includeSold })}
             data-testid="filter-include-sold"
             className={cn(
-              'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal',
+              'mm-switch-btn relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border overflow-hidden cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal',
               filters.includeSold
-                ? 'bg-signal border-signal'
+                ? 'border-signal bg-[#D6D1C7]'
                 : 'bg-[#D6D1C7] border-[#C9C3B8]',
             )}
           >
             <span
+              aria-hidden="true"
+              className="mm-switch-fill absolute inset-0 rounded-full bg-signal"
+            />
+            <span
               className={cn(
-                'inline-block h-4 w-4 rounded-full bg-surface shadow-xs transition-transform duration-150 ease-out',
+                'mm-switch-thumb relative z-10 inline-block h-4 w-4 rounded-full bg-surface shadow-xs',
                 filters.includeSold ? 'translate-x-5.5' : 'translate-x-0.5',
               )}
             />

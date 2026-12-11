@@ -182,7 +182,7 @@ export function CarDetailPage({ slug }: CarDetailPageProps) {
   };
 
   return (
-    <div className="surface-bone animate-fade-in pb-24 lg:pb-16">
+    <div className="surface-bone pb-24 lg:pb-16">
       <Container className="py-6 sm:py-8 space-y-6">
         {/* 1. Breadcrumb */}
         <nav aria-label="Breadcrumb" data-testid="car-breadcrumb">
@@ -291,14 +291,15 @@ export function CarDetailPage({ slug }: CarDetailPageProps) {
                       aria-pressed={saved}
                       aria-label={saved ? `Remove ${title} from saved cars` : `Save ${title}`}
                       className={cn(
-                        'tactile-btn inline-flex items-center justify-center w-9 h-9 rounded-[8px] border shadow-rest hover:-translate-y-0.5 hover:shadow-hover active:translate-y-px active:scale-90 active:shadow-pressed cursor-pointer',
+                        'tactile-btn mm-chip inline-flex items-center justify-center w-9 h-9 rounded-[8px] border shadow-rest hover:-translate-y-0.5 hover:shadow-hover active:translate-y-px active:scale-90 active:shadow-pressed cursor-pointer',
                         saved
-                          ? 'bg-signal text-white border-signal'
+                          ? 'text-white border-signal'
                           : 'bg-surface text-midnight border-line hover:border-midnight',
                       )}
                     >
+                      <span aria-hidden="true" className="mm-chip-fill bg-signal" />
                       <Heart
-                        className={cn('w-4 h-4', saved && 'fill-current', heartPulse && 'animate-heart-pop')}
+                        className={cn('relative z-10 w-4 h-4', saved && 'fill-current', heartPulse && 'animate-heart-pop')}
                         aria-hidden="true"
                       />
                     </button>
@@ -309,24 +310,36 @@ export function CarDetailPage({ slug }: CarDetailPageProps) {
                       aria-pressed={comparing}
                       aria-label={comparing ? `Remove ${title} from compare` : `Compare ${title}`}
                       className={cn(
-                        'tactile-btn inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-[8px] border text-xs font-medium shadow-rest hover:-translate-y-0.5 active:translate-y-px active:scale-95 cursor-pointer',
+                        'tactile-btn mm-chip inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-[8px] border text-xs font-medium shadow-rest hover:-translate-y-0.5 active:translate-y-px active:scale-95 cursor-pointer',
                         comparing
-                          ? 'bg-midnight text-bone border-midnight'
+                          ? 'text-bone border-midnight'
                           : 'bg-surface text-ink-secondary border-line hover:border-midnight hover:text-midnight',
                       )}
                     >
+                      <span aria-hidden="true" className="mm-chip-fill bg-midnight" />
                       <span
                         aria-hidden="true"
                         className={cn(
-                          'inline-flex items-center justify-center w-3.5 h-3.5 rounded-[3px] border',
+                          'relative z-10 inline-flex items-center justify-center w-3.5 h-3.5 rounded-[3px] border overflow-hidden transition-transform duration-150 ease-out',
                           comparing
-                            ? 'bg-signal border-signal text-white'
+                            ? 'mm-compare-box-checked border-signal bg-surface text-white'
                             : 'border-[#B8B2A6] bg-surface',
                         )}
                       >
-                        {comparing ? <Check className="w-2.5 h-2.5 stroke-[3]" /> : null}
+                        <span
+                          className={cn(
+                            'absolute inset-0 bg-signal transition-[opacity,transform] duration-200 ease-out',
+                            comparing ? 'opacity-100 scale-100' : 'opacity-0 scale-50',
+                          )}
+                        />
+                        <Check
+                          className={cn(
+                            'relative z-10 w-2.5 h-2.5 stroke-[3]',
+                            comparing ? 'mm-compare-tick-in' : 'mm-compare-tick-out',
+                          )}
+                        />
                       </span>
-                      <span>Compare</span>
+                      <span className="relative z-10">Compare</span>
                     </button>
                   </div>
                 ) : null}

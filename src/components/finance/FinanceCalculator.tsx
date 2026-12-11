@@ -14,6 +14,7 @@ import {
   getDefaultDeposit,
 } from '../../lib/finance-calculator';
 import { buildWhatsAppUrl, cn, formatPrice } from '../../lib/format';
+import { computeSliderPercent } from '../../lib/scroll-helpers';
 import { ButtonLink, Card, WhatsAppIcon } from '../ui';
 
 export interface FinanceCalculatorProps {
@@ -38,6 +39,7 @@ export function FinanceCalculator({
   const [deposit, setDeposit] = useState<number>(() => getDefaultDeposit(initialPrice));
   const [interestRate, setInterestRate] = useState<number>(DEFAULT_INTEREST_RATE);
   const [months, setMonths] = useState<number>(DEFAULT_LOAN_MONTHS);
+  const [activeSlider, setActiveSlider] = useState<'rate' | 'months' | null>(null);
 
   // Sync price & 30% default deposit when switching cars
   useEffect(() => {
@@ -119,45 +121,61 @@ export function FinanceCalculator({
         {/* Left: Controls */}
         <div className={cn('space-y-5', !isCompact && 'lg:col-span-7')}>
           {/* Car price */}
-          <div className="space-y-2">
+          <div
+            className="mm-field group/field space-y-1.5"
+            data-tone="light"
+            data-filled={price > 0 ? 'true' : undefined}
+          >
             <label
               htmlFor={`calc-price-${variant}`}
-              className="flex items-center justify-between text-sm font-medium text-midnight"
+              className="mm-field-label flex items-center justify-between text-sm font-medium text-midnight"
             >
               <span>Car price (KSh)</span>
               <span className="font-semibold tabular-nums text-midnight">{formatPrice(price)}</span>
             </label>
-            <input
-              id={`calc-price-${variant}`}
-              type="text"
-              inputMode="numeric"
-              disabled={disabled || !allowPriceEdit}
-              value={price ? price.toLocaleString('en-KE') : ''}
-              onChange={(e) => handlePriceChange(e.target.value)}
-              data-testid="calc-price-input"
-              className="w-full min-h-[48px] px-3.5 py-2.5 rounded-[8px] border border-[#D4CFC5] bg-surface text-base text-midnight tabular-nums focus:outline-none focus:border-midnight focus:ring-2 focus:ring-midnight/12 disabled:bg-bone disabled:text-ink-secondary"
-            />
+            <div className="mm-field-shell">
+              <input
+                id={`calc-price-${variant}`}
+                type="text"
+                inputMode="numeric"
+                disabled={disabled || !allowPriceEdit}
+                value={price ? price.toLocaleString('en-KE') : ''}
+                onChange={(e) => handlePriceChange(e.target.value)}
+                data-testid="calc-price-input"
+                className="w-full min-h-[48px] px-3.5 py-2.5 rounded-[8px] border border-[#D4CFC5] bg-surface text-base text-midnight tabular-nums focus:outline-none focus:border-midnight/70 disabled:bg-bone disabled:text-ink-secondary"
+              />
+              <span aria-hidden="true" className="mm-field-ring" />
+              <span aria-hidden="true" className="mm-field-focus-bar" />
+            </div>
           </div>
 
           {/* Deposit (default 30%) */}
-          <div className="space-y-2.5">
+          <div
+            className="mm-field group/field space-y-2.5"
+            data-tone="light"
+            data-filled="true"
+          >
             <label
               htmlFor={`calc-deposit-${variant}`}
-              className="flex items-center justify-between text-sm font-medium text-midnight"
+              className="mm-field-label flex items-center justify-between text-sm font-medium text-midnight"
             >
               <span>Deposit ({estimate.depositPercent}%)</span>
               <span className="font-semibold tabular-nums text-midnight">{formatPrice(deposit)}</span>
             </label>
-            <input
-              id={`calc-deposit-${variant}`}
-              type="text"
-              inputMode="numeric"
-              disabled={disabled}
-              value={deposit ? deposit.toLocaleString('en-KE') : '0'}
-              onChange={(e) => handleDepositChange(e.target.value)}
-              data-testid="calc-deposit-input"
-              className="w-full min-h-[48px] px-3.5 py-2.5 rounded-[8px] border border-[#D4CFC5] bg-surface text-base text-midnight tabular-nums focus:outline-none focus:border-midnight focus:ring-2 focus:ring-midnight/12 disabled:opacity-60"
-            />
+            <div className="mm-field-shell">
+              <input
+                id={`calc-deposit-${variant}`}
+                type="text"
+                inputMode="numeric"
+                disabled={disabled}
+                value={deposit ? deposit.toLocaleString('en-KE') : '0'}
+                onChange={(e) => handleDepositChange(e.target.value)}
+                data-testid="calc-deposit-input"
+                className="w-full min-h-[48px] px-3.5 py-2.5 rounded-[8px] border border-[#D4CFC5] bg-surface text-base text-midnight tabular-nums focus:outline-none focus:border-midnight/70 disabled:opacity-60"
+              />
+              <span aria-hidden="true" className="mm-field-ring" />
+              <span aria-hidden="true" className="mm-field-focus-bar" />
+            </div>
             <div className="grid grid-cols-4 gap-2">
               {DEPOSIT_PRESETS.map((pct) => {
                 const active = estimate.depositPercent === pct;
@@ -166,17 +184,25 @@ export function FinanceCalculator({
                     key={pct}
                     type="button"
                     disabled={disabled}
+                    aria-pressed={active}
                     onClick={() => handleDepositPreset(pct)}
                     data-testid={`calc-deposit-preset-${pct}`}
                     className={cn(
-                      'tactile-btn min-h-[40px] rounded-[8px] border text-sm font-medium hover:-translate-y-0.5 active:translate-y-px active:scale-[0.97] cursor-pointer tabular-nums',
+                      'tactile-btn mm-chip min-h-[40px] rounded-[8px] border text-sm font-medium hover:-translate-y-0.5 active:translate-y-px active:scale-[0.97] cursor-pointer tabular-nums',
                       active
-                        ? 'bg-midnight text-white border-midnight shadow-rest'
+                        ? 'text-white border-midnight shadow-rest'
                         : 'bg-bone text-midnight border-line hover:border-midnight/40',
                       disabled && 'opacity-50 cursor-not-allowed',
                     )}
                   >
-                    {pct}%
+                    <span aria-hidden="true" className="mm-chip-fill bg-midnight" />
+                    <span className="relative z-10 inline-flex items-center justify-center gap-1.5">
+                      <span
+                        aria-hidden="true"
+                        className="mm-chip-pip w-1.5 h-1.5 rounded-full bg-brass"
+                      />
+                      <span>{pct}%</span>
+                    </span>
                   </button>
                 );
               })}
@@ -185,38 +211,81 @@ export function FinanceCalculator({
 
           {/* Interest rate + Period row */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-2">
+            <div
+              className="mm-field group/field space-y-2"
+              data-tone="light"
+              data-filled="true"
+            >
               <label
                 htmlFor={`calc-rate-${variant}`}
-                className="flex items-center justify-between text-sm font-medium text-midnight"
+                className="mm-field-label flex items-center justify-between text-sm font-medium text-midnight"
               >
                 <span>Interest rate (p.a.)</span>
                 <span className="font-semibold tabular-nums text-midnight">{interestRate}%</span>
               </label>
-              <input
-                id={`calc-rate-${variant}`}
-                type="number"
-                inputMode="decimal"
-                min={MIN_INTEREST_RATE}
-                max={MAX_INTEREST_RATE}
-                step={0.5}
-                disabled={disabled}
-                value={interestRate}
-                onChange={(e) => handleRateChange(e.target.value)}
-                data-testid="calc-rate-input"
-                className="w-full min-h-[48px] px-3.5 py-2.5 rounded-[8px] border border-[#D4CFC5] bg-surface text-base text-midnight tabular-nums focus:outline-none focus:border-midnight focus:ring-2 focus:ring-midnight/12 disabled:opacity-60"
-              />
-              <input
-                type="range"
-                aria-label="Interest rate percentage per year"
-                min={MIN_INTEREST_RATE}
-                max={MAX_INTEREST_RATE}
-                step={0.5}
-                disabled={disabled}
-                value={interestRate}
-                onChange={(e) => handleRateChange(e.target.value)}
-                className="w-full accent-signal cursor-pointer"
-              />
+              <div className="mm-field-shell">
+                <input
+                  id={`calc-rate-${variant}`}
+                  type="number"
+                  inputMode="decimal"
+                  min={MIN_INTEREST_RATE}
+                  max={MAX_INTEREST_RATE}
+                  step={0.5}
+                  disabled={disabled}
+                  value={interestRate}
+                  onChange={(e) => handleRateChange(e.target.value)}
+                  data-testid="calc-rate-input"
+                  className="w-full min-h-[48px] px-3.5 py-2.5 rounded-[8px] border border-[#D4CFC5] bg-surface text-base text-midnight tabular-nums focus:outline-none focus:border-midnight/70 disabled:opacity-60"
+                />
+                <span aria-hidden="true" className="mm-field-ring" />
+                <span aria-hidden="true" className="mm-field-focus-bar" />
+              </div>
+
+              {(() => {
+                const ratePercent = computeSliderPercent(
+                  interestRate,
+                  MIN_INTEREST_RATE,
+                  MAX_INTEREST_RATE,
+                );
+                return (
+                  <div
+                    className="mm-slider-wrap relative h-7 flex items-center"
+                    data-dragging={activeSlider === 'rate' ? 'true' : undefined}
+                  >
+                    <div className="w-full h-1.5 rounded-full bg-line relative overflow-hidden">
+                      <div
+                        className="h-full bg-signal rounded-full origin-left"
+                        style={{
+                          width: `${ratePercent}%`,
+                        }}
+                      />
+                    </div>
+                    <span
+                      aria-hidden="true"
+                      className="mm-slider-halo z-10"
+                      style={{
+                        left: `calc(${ratePercent}% + ${10 - ratePercent * 0.2}px)`,
+                      }}
+                    />
+                    <input
+                      type="range"
+                      aria-label="Interest rate percentage per year"
+                      min={MIN_INTEREST_RATE}
+                      max={MAX_INTEREST_RATE}
+                      step={0.5}
+                      disabled={disabled}
+                      value={interestRate}
+                      onChange={(e) => handleRateChange(e.target.value)}
+                      onPointerDown={() => setActiveSlider('rate')}
+                      onPointerUp={() => setActiveSlider(null)}
+                      onPointerCancel={() => setActiveSlider(null)}
+                      onFocus={() => setActiveSlider('rate')}
+                      onBlur={() => setActiveSlider(null)}
+                      className="range-slider-thumb absolute inset-0 w-full h-7 z-20"
+                    />
+                  </div>
+                );
+              })()}
             </div>
 
             <div className="space-y-2">
@@ -235,34 +304,77 @@ export function FinanceCalculator({
                       key={m}
                       type="button"
                       disabled={disabled}
+                      aria-pressed={active}
                       onClick={() => setMonths(m)}
                       data-testid={`calc-months-${m}`}
                       className={cn(
-                        'tactile-btn min-h-[48px] rounded-[8px] border text-sm font-medium hover:-translate-y-0.5 active:translate-y-px active:scale-[0.97] cursor-pointer tabular-nums',
+                        'tactile-btn mm-chip min-h-[48px] rounded-[8px] border text-sm font-medium hover:-translate-y-0.5 active:translate-y-px active:scale-[0.97] cursor-pointer tabular-nums',
                         active
-                          ? 'bg-midnight text-white border-midnight shadow-rest'
+                          ? 'text-white border-midnight shadow-rest'
                           : 'bg-bone text-midnight border-line hover:border-midnight/40',
                         disabled && 'opacity-50 cursor-not-allowed',
                       )}
                     >
-                      {m}
+                      <span aria-hidden="true" className="mm-chip-fill bg-midnight" />
+                      <span className="relative z-10 inline-flex flex-col items-center justify-center leading-tight">
+                        <span>{m}</span>
+                        <span
+                          aria-hidden="true"
+                          className="mm-chip-pip mt-0.5 w-3 h-[2px] rounded-full bg-brass"
+                        />
+                      </span>
                     </button>
                   );
                 })}
               </div>
-              <input
-                id={`calc-months-${variant}`}
-                type="range"
-                aria-label="Repayment period in months"
-                min={MIN_LOAN_MONTHS}
-                max={MAX_LOAN_MONTHS}
-                step={6}
-                disabled={disabled}
-                value={months}
-                onChange={(e) => setMonths(Number(e.target.value))}
-                data-testid="calc-months-slider"
-                className="w-full accent-signal cursor-pointer"
-              />
+
+              {(() => {
+                const monthsPercent = computeSliderPercent(
+                  months,
+                  MIN_LOAN_MONTHS,
+                  MAX_LOAN_MONTHS,
+                );
+                return (
+                  <div
+                    className="mm-slider-wrap relative h-7 flex items-center"
+                    data-dragging={activeSlider === 'months' ? 'true' : undefined}
+                  >
+                    <div className="w-full h-1.5 rounded-full bg-line relative overflow-hidden">
+                      <div
+                        className="h-full bg-signal rounded-full origin-left"
+                        style={{
+                          width: `${monthsPercent}%`,
+                        }}
+                      />
+                    </div>
+                    <span
+                      aria-hidden="true"
+                      className="mm-slider-halo z-10"
+                      style={{
+                        left: `calc(${monthsPercent}% + ${10 - monthsPercent * 0.2}px)`,
+                      }}
+                    />
+                    <input
+                      id={`calc-months-${variant}`}
+                      type="range"
+                      aria-label="Repayment period in months"
+                      min={MIN_LOAN_MONTHS}
+                      max={MAX_LOAN_MONTHS}
+                      step={6}
+                      disabled={disabled}
+                      value={months}
+                      onChange={(e) => setMonths(Number(e.target.value))}
+                      onPointerDown={() => setActiveSlider('months')}
+                      onPointerUp={() => setActiveSlider(null)}
+                      onPointerCancel={() => setActiveSlider(null)}
+                      onFocus={() => setActiveSlider('months')}
+                      onBlur={() => setActiveSlider(null)}
+                      data-testid="calc-months-slider"
+                      className="range-slider-thumb absolute inset-0 w-full h-7 z-20"
+                    />
+                  </div>
+                );
+              })()}
             </div>
           </div>
         </div>
