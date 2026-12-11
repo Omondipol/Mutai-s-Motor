@@ -2,16 +2,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import type { D1Database } from '@cloudflare/workers-types';
-import { createDb, type MutaiDb } from '../db';
-import { carImages, cars } from '../db/schema';
-import { SEED_CARS } from '../db/seed-data';
-import type { R2StorageBucket } from '../lib/r2-upload';
+import { createDb, type MutaiDb } from '../db/index.ts';
+import { carImages, cars } from '../db/schema.ts';
+import { SEED_CARS } from '../db/seed-data.ts';
+import type { R2StorageBucket } from '../lib/r2-upload.ts';
 import {
   BACKUP_PREFIX,
   isValidBackupKey,
   type BackupObjectInfo,
   type BackupStorageAdapter,
-} from './backups';
+} from './backups.ts';
 
 /**
  * Wraps Node 22's built-in SQLite engine in the Cloudflare D1 runtime interface
@@ -90,7 +90,10 @@ export async function createLocalD1Handle(dbFilePath: string): Promise<LocalData
   const sqlite = new DatabaseSync(dbFilePath);
   sqlite.exec('PRAGMA foreign_keys = ON;');
 
-  const migrationPath = path.resolve(process.cwd(), 'drizzle/0000_init.sql');
+  const cwdMigration = path.resolve(process.cwd(), 'drizzle/0000_init.sql');
+  const migrationPath = fs.existsSync(cwdMigration)
+    ? cwdMigration
+    : path.resolve(import.meta.dirname, '../../drizzle/0000_init.sql');
   const migrationSql = fs.readFileSync(migrationPath, 'utf8');
   const statements = migrationSql
     .split('--> statement-breakpoint')

@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
-import { cars, enquiries, testDrives, tradeIns, type MutaiDb } from '../db';
-import { formatMileage, formatPrice } from '../lib/format';
+import { cars, enquiries, testDrives, tradeIns, type MutaiDb } from '../db/index.ts';
+import { formatMileage, formatPrice } from '../lib/format.ts';
 import {
   MAX_TRADE_IN_PHOTOS,
   createTestDriveSchema,
@@ -8,17 +8,17 @@ import {
   extractFriendlyZodErrors,
   normalizeKenyanPhone,
   tradeInFormSchema,
-} from '../lib/form-schemas';
+} from '../lib/form-schemas.ts';
 import {
   ALLOWED_IMAGE_MIME_TYPES,
   MAX_IMAGE_UPLOAD_BYTES,
   uploadCarPhotoToR2,
   type ImageResizer,
   type R2StorageBucket,
-} from '../lib/r2-upload';
-import { SlidingWindowRateLimiter } from './rate-limit';
-import { sendDealerNotificationEmail, type SendDealerEmailInput, type SendDealerEmailResult } from './resend';
-import { verifyTurnstileToken, type VerifyTurnstileInput, type VerifyTurnstileResult } from './turnstile';
+} from '../lib/r2-upload.ts';
+import { SlidingWindowRateLimiter } from './rate-limit.ts';
+import { sendDealerNotificationEmail, type SendDealerEmailInput, type SendDealerEmailResult } from './resend.ts';
+import { verifyTurnstileToken, type VerifyTurnstileInput, type VerifyTurnstileResult } from './turnstile.ts';
 
 export interface FormHandlerDeps {
   db: MutaiDb;

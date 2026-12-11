@@ -5,7 +5,7 @@ import { buildWhatsAppUrl, formatMileage, formatPrice } from '../../lib/format';
 import { buildNotifyWhatsAppMessage, formatArrivalDate } from '../../lib/home-helpers';
 import { getCarImageSrcSet, getCarImageUrl } from '../../lib/images';
 import { AppLink } from '../../lib/router';
-import { Badge, ButtonLink, Card, Container, Reveal, SectionHeading, WhatsAppIcon } from '../ui';
+import { Badge, ButtonLink, Card, Container, SectionHeading, StaggerGrid, WhatsAppIcon } from '../ui';
 import { ProgressiveImage } from '../ui/ProgressiveImage';
 
 interface ArrivingSoonSectionProps {
@@ -21,11 +21,11 @@ export function ArrivingSoonSection({ cars }: ArrivingSoonSectionProps) {
         <SectionHeading
           eyebrow="On the way to Nakuru"
           title="Arriving soon"
+          underline
           description="Vehicles currently clearing through Mombasa or in transit. Reserve early or ask Joseph to message you once they land."
         />
 
-        <Reveal>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <StaggerGrid className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {cars.map((car) => {
               const title = `${car.year} ${car.make} ${car.model}`;
               const primaryImage = car.images[0];
@@ -101,8 +101,7 @@ export function ArrivingSoonSection({ cars }: ArrivingSoonSectionProps) {
                 </Card>
               );
             })}
-          </div>
-        </Reveal>
+        </StaggerGrid>
       </Container>
     </section>
   );

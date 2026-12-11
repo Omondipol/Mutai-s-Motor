@@ -1,7 +1,7 @@
 import React from 'react';
 import type { SeedCar } from '../../db/seed-data';
 import { VehicleCard } from '../cars/VehicleCard';
-import { ButtonLink, Container, Reveal, SectionHeading } from '../ui';
+import { ButtonLink, Container, SectionHeading, StaggerGrid } from '../ui';
 
 interface FeaturedCarsSectionProps {
   cars: SeedCar[];
@@ -17,6 +17,7 @@ export function FeaturedCarsSection({ cars }: FeaturedCarsSectionProps) {
         <SectionHeading
           eyebrow="Hand-picked stock"
           title="Featured cars"
+          underline
           description="Clean, high-demand used cars in Nakuru currently standing on our forecourt, including inspected Toyota, Mazda, Subaru, and Honda models."
           action={
             <ButtonLink href="/cars" variant="secondary" size="sm">
@@ -25,13 +26,11 @@ export function FeaturedCarsSection({ cars }: FeaturedCarsSectionProps) {
           }
         />
 
-        <Reveal>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {cars.map((car) => (
-              <VehicleCard key={car.slug} car={car} />
-            ))}
-          </div>
-        </Reveal>
+        <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {cars.map((car) => (
+            <VehicleCard key={car.slug} car={car} />
+          ))}
+        </StaggerGrid>
       </Container>
     </section>
   );

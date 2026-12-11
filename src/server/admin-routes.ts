@@ -1,14 +1,14 @@
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { eq } from 'drizzle-orm';
 import multer from 'multer';
-import { adminUsers, type MutaiDb } from '../db';
+import { adminUsers, type MutaiDb } from '../db/index.ts';
 import {
   adminAccountCreateSchema,
   adminLoginSchema,
   type InboxKind,
-} from '../lib/admin-schemas';
-import { extractFriendlyZodErrors } from '../lib/form-schemas';
-import { MAX_IMAGE_UPLOAD_BYTES, type R2StorageBucket } from '../lib/r2-upload';
+} from '../lib/admin-schemas.ts';
+import { extractFriendlyZodErrors } from '../lib/form-schemas.ts';
+import { MAX_IMAGE_UPLOAD_BYTES, type R2StorageBucket } from '../lib/r2-upload.ts';
 import {
   ADMIN_SESSION_COOKIE,
   LoginLockoutTracker,
@@ -25,13 +25,13 @@ import {
   signSessionCookieValue,
   verifyPasswordPbkdf2,
   type AuthenticatedAdminUser,
-} from './admin-auth';
+} from './admin-auth.ts';
 import {
   getBackupStatusSummary,
   getOrCreateLatestBackupDownload,
   runWeeklyBackupToR2,
   type BackupStorageAdapter,
-} from './backups';
+} from './backups.ts';
 import {
   applyAdminCarQuickAction,
   createAdminCar,
@@ -45,9 +45,9 @@ import {
   updateAdminCar,
   updateAdminInboxStatus,
   uploadAdminCarPhotos,
-} from './admin-handlers';
-import type { UploadedPhotoFile } from './form-handlers';
-import { extractClientIpFromHeaders } from './rate-limit';
+} from './admin-handlers.ts';
+import type { UploadedPhotoFile } from './form-handlers.ts';
+import { extractClientIpFromHeaders } from './rate-limit.ts';
 
 interface AdminRequest extends Request {
   adminUser?: AuthenticatedAdminUser;

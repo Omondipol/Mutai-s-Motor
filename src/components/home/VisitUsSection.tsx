@@ -1,7 +1,7 @@
 import React from 'react';
 import { Clock, MapPin, Navigation, Phone } from 'lucide-react';
 import { siteConfig } from '../../config/site.config';
-import { ButtonLink, Card, Container, Reveal, SectionHeading } from '../ui';
+import { ButtonLink, Card, Container, SectionHeading, StaggerGrid } from '../ui';
 import { LazyShowroomMap } from './LazyShowroomMap';
 
 export function VisitUsSection() {
@@ -12,11 +12,11 @@ export function VisitUsSection() {
         <SectionHeading
           eyebrow={`Find us in ${siteConfig.city}`}
           title="Visit us"
+          underline
           description="Karibu to our yard in Nakuru. Look over any car in person, check the original logbook, and take it for a short drive."
         />
 
-        <Reveal>
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
+        <StaggerGrid className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
             <div className="lg:col-span-5 flex flex-col">
               <Card padding="md" className="flex-1 flex flex-col justify-between gap-6 bg-bone border-line shadow-rest">
                 <div className="space-y-6">
@@ -86,8 +86,7 @@ export function VisitUsSection() {
             <div className="lg:col-span-7">
               <LazyShowroomMap />
             </div>
-          </div>
-        </Reveal>
+        </StaggerGrid>
       </Container>
     </section>
   );

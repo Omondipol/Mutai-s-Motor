@@ -1,7 +1,7 @@
 import React from 'react';
 import { FileCheck2, Landmark, ShieldCheck, Wrench } from 'lucide-react';
 import { siteConfig, type WhyBuyPoint } from '../../config/site.config';
-import { Card, Container, Reveal, SectionHeading } from '../ui';
+import { Card, Container, SectionHeading, StaggerGrid } from '../ui';
 
 function PointIcon({ icon }: { icon: WhyBuyPoint['icon'] }) {
   const className = 'w-5 h-5 text-brass';
@@ -26,30 +26,29 @@ export function WhyBuySection() {
           tone="dark"
           eyebrow={`Run by ${siteConfig.owner}`}
           title="Why buy from Mutai Motors"
+          underline
           description="Plain dealing, honest inspection notes, and support that stays reachable after you collect your keys."
         />
 
-        <Reveal>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {siteConfig.home.whyBuyPoints.map((point) => (
-              <Card
-                key={point.title}
-                tone="dark"
-                padding="md"
-                interactive
-                className="flex flex-col gap-4"
-              >
-                <div className="inline-flex items-center justify-center w-10 h-10 rounded-[8px] bg-midnight border border-line-dark">
-                  <PointIcon icon={point.icon} />
-                </div>
-                <h3 className="font-heading font-semibold text-base leading-snug text-white">
-                  {point.title}
-                </h3>
-                <p className="text-sm leading-relaxed text-steel">{point.body}</p>
-              </Card>
-            ))}
-          </div>
-        </Reveal>
+        <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {siteConfig.home.whyBuyPoints.map((point) => (
+            <Card
+              key={point.title}
+              tone="dark"
+              padding="md"
+              interactive
+              className="flex flex-col gap-4"
+            >
+              <div className="inline-flex items-center justify-center w-10 h-10 rounded-[8px] bg-midnight border border-line-dark">
+                <PointIcon icon={point.icon} />
+              </div>
+              <h3 className="font-heading font-semibold text-base leading-snug text-white">
+                {point.title}
+              </h3>
+              <p className="text-sm leading-relaxed text-steel">{point.body}</p>
+            </Card>
+          ))}
+        </StaggerGrid>
       </Container>
       <div aria-hidden="true" className="hairline-brass" />
     </section>

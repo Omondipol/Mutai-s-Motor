@@ -1,6 +1,6 @@
-import { siteConfig } from '../config/site.config';
-import type { SeedCar } from '../db/seed-data';
-import { serializeJsonLdSafe } from './car-seo';
+import { siteConfig } from '../config/site.config.ts';
+import type { SeedCar } from '../db/seed-data.ts';
+import { serializeJsonLdSafe } from './car-seo.ts';
 
 export const SITE_DEFAULT_ORIGIN = 'https://mutaimotors.co.ke';
 export const AUTODEALER_JSON_LD_ID = 'mutai-autodealer-json-ld';

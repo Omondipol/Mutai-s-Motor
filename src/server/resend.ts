@@ -1,4 +1,4 @@
-import { siteConfig } from '../config/site.config';
+import { siteConfig } from '../config/site.config.ts';
 
 const RESEND_API_URL = 'https://api.resend.com/emails';
 

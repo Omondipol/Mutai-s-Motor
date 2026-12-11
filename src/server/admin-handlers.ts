@@ -8,8 +8,8 @@ import {
   tradeIns,
   type CarListingStatus,
   type MutaiDb,
-} from '../db';
-import type { SeedCar } from '../db/seed-data';
+} from '../db/index.ts';
+import type { SeedCar } from '../db/seed-data.ts';
 import {
   adminCarSaveSchema,
   adminInboxStatusUpdateSchema,
@@ -21,9 +21,9 @@ import {
   toUnifiedInboxStatus,
   type InboxKind,
   type UnifiedInboxStatus,
-} from '../lib/admin-schemas';
-import { extractFriendlyZodErrors, getNairobiTodayIso } from '../lib/form-schemas';
-import { getCarImageUrl } from '../lib/images';
+} from '../lib/admin-schemas.ts';
+import { extractFriendlyZodErrors, getNairobiTodayIso } from '../lib/form-schemas.ts';
+import { getCarImageUrl } from '../lib/images.ts';
 import {
   ALLOWED_IMAGE_MIME_TYPES,
   MAX_IMAGE_UPLOAD_BYTES,
@@ -31,8 +31,8 @@ import {
   uploadCarPhotoToR2,
   type ImageResizer,
   type R2StorageBucket,
-} from '../lib/r2-upload';
-import type { UploadedPhotoFile } from './form-handlers';
+} from '../lib/r2-upload.ts';
+import type { UploadedPhotoFile } from './form-handlers.ts';
 
 export interface LiveCarRecord extends SeedCar {
   id: number;

@@ -4,7 +4,7 @@ import {
   generateCarImageKey,
   normalizeR2Key,
   type ImageSize,
-} from './images';
+} from './images.ts';
 
 export const MAX_IMAGE_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
 

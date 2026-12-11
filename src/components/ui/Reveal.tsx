@@ -1,66 +1,65 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { forwardRef } from 'react';
 import { cn } from '../../lib/format';
+import { useInView } from '../../lib/use-in-view';
 
 interface RevealProps {
   children: React.ReactNode;
   className?: string;
-  delayMs?: number;
-}
-
-function prefersReducedMotion(): boolean {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-    return true;
-  }
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
 /**
- * Lightweight GPU-only scroll reveal animating strictly opacity and transform.
- * Immediately marks content visible when prefers-reduced-motion is active.
+ * Lightweight GPU-only scroll reveal animating strictly opacity and transform once.
+ * Immediately visible when prefers-reduced-motion is active.
  */
-export function Reveal({ children, className, delayMs = 0 }: RevealProps) {
-  const ref = useRef<HTMLDivElement | null>(null);
-  const [visible, setVisible] = useState<boolean>(() => prefersReducedMotion());
-
-  useEffect(() => {
-    if (visible) return;
-    const node = ref.current;
-    if (!node || typeof IntersectionObserver === 'undefined') {
-      setVisible(true);
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setVisible(true);
-          observer.disconnect();
-        }
-      },
-      { rootMargin: '80px 0px', threshold: 0.01 },
-    );
-
-    observer.observe(node);
-
-    // Safety fallback so slow low-end devices never leave sections hidden
-    const fallbackTimer = window.setTimeout(() => {
-      setVisible(true);
-      observer.disconnect();
-    }, 1200);
-
-    return () => {
-      window.clearTimeout(fallbackTimer);
-      observer.disconnect();
-    };
-  }, [visible]);
+export function Reveal({ children, className }: RevealProps) {
+  const { ref, inView } = useInView<HTMLDivElement>();
 
   return (
     <div
       ref={ref}
-      style={delayMs > 0 && !visible ? { transitionDelay: `${delayMs}ms` } : undefined}
-      className={cn('mm-reveal', visible && 'mm-reveal-visible', className)}
+      className={cn('mm-reveal', inView && 'mm-reveal-visible', className)}
     >
       {children}
     </div>
   );
 }
+
+interface StaggerGridProps extends React.HTMLAttributes<HTMLDivElement> {
+  children: React.ReactNode;
+}
+
+function mergeRefs<T>(...refs: Array<React.Ref<T> | undefined>) {
+  return (node: T | null) => {
+    for (const ref of refs) {
+      if (!ref) continue;
+      if (typeof ref === 'function') {
+        ref(node);
+      } else {
+        (ref as React.MutableRefObject<T | null>).current = node;
+      }
+    }
+  };
+}
+
+/**
+ * Reveals direct child cards in a staggered 60ms sequence once upon entering the viewport.
+ */
+export const StaggerGrid = forwardRef<HTMLDivElement, StaggerGridProps>(function StaggerGrid(
+  { children, className, ...props },
+  forwardedRef,
+) {
+  const { ref, inView } = useInView<HTMLDivElement>({
+    rootMargin: '0px 0px -24px 0px',
+    threshold: 0.04,
+  });
+
+  return (
+    <div
+      ref={mergeRefs(ref, forwardedRef)}
+      className={cn('mm-stagger-grid', inView && 'mm-reveal-visible', className)}
+      {...props}
+    >
+      {children}
+    </div>
+  );
+});

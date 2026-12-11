@@ -1,37 +1,50 @@
 import 'dotenv/config';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import multer from 'multer';
-import { createServer as createViteServer } from 'vite';
-import { incrementCarViews } from './src/db/queries';
-import { MAX_TRADE_IN_PHOTOS } from './src/lib/form-schemas';
-import { MAX_IMAGE_UPLOAD_BYTES } from './src/lib/r2-upload';
-import { buildSitemapXml, SITE_DEFAULT_ORIGIN } from './src/lib/site-seo';
-import { getPublicCarBySlugFromDb, getPublicCatalogCars } from './src/server/admin-handlers';
-import { createAdminRouter } from './src/server/admin-routes';
+import { incrementCarViews } from './src/db/queries.ts';
+import { MAX_TRADE_IN_PHOTOS } from './src/lib/form-schemas.ts';
+import { MAX_IMAGE_UPLOAD_BYTES } from './src/lib/r2-upload.ts';
+import { buildSitemapXml, SITE_DEFAULT_ORIGIN } from './src/lib/site-seo.ts';
+import { getPublicCarBySlugFromDb, getPublicCatalogCars } from './src/server/admin-handlers.ts';
+import { createAdminRouter } from './src/server/admin-routes.ts';
 import {
   handleEnquirySubmission,
   handleTestDriveSubmission,
   handleTradeInSubmission,
   type UploadedPhotoFile,
-} from './src/server/form-handlers';
+} from './src/server/form-handlers.ts';
 import {
   createLocalBackupStorage,
   createLocalD1Handle,
   createLocalR2Bucket,
-} from './src/server/local-d1';
-import { SlidingWindowRateLimiter, extractClientIpFromHeaders } from './src/server/rate-limit';
+} from './src/server/local-d1.ts';
+import { SlidingWindowRateLimiter, extractClientIpFromHeaders } from './src/server/rate-limit.ts';
 
-const PORT = Number(process.env.PORT ?? 3000);
+const PORT = Number(process.env.PORT) || 3000;
 const IS_PROD = process.env.NODE_ENV === 'production';
+
+function resolveWritableDataDir(): string {
+  const preferred = path.resolve(process.cwd(), '.local-data');
+  try {
+    fs.mkdirSync(preferred, { recursive: true });
+    fs.accessSync(preferred, fs.constants.W_OK);
+    return preferred;
+  } catch {
+    const fallback = path.join(os.tmpdir(), 'mutai-motors-data');
+    fs.mkdirSync(fallback, { recursive: true });
+    return fallback;
+  }
+}
 
 async function startServer() {
   const app = express();
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
 
-  const dataDir = path.resolve(process.cwd(), '.local-data');
+  const dataDir = resolveWritableDataDir();
   const dbPath = path.join(dataDir, 'mutai-motors.sqlite');
   const r2Dir = path.join(dataDir, 'r2');
 
@@ -230,13 +243,16 @@ async function startServer() {
   });
 
   if (!IS_PROD) {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
     });
     app.use(vite.middlewares);
   } else {
-    const distDir = path.resolve(process.cwd(), 'dist');
+    const cwdDist = path.resolve(process.cwd(), 'dist');
+    const localDist = path.resolve(import.meta.dirname, 'dist');
+    const distDir = fs.existsSync(path.join(cwdDist, 'index.html')) ? cwdDist : localDist;
     const indexHtmlPath = path.join(distDir, 'index.html');
     app.use(express.static(distDir, { index: false }));
     app.get('*', (_req: Request, res: Response) => {

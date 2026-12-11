@@ -1,6 +1,6 @@
 import { and, count, eq, gt, lt } from 'drizzle-orm';
-import { adminUsers, sessions, type AdminRole, type MutaiDb } from '../db';
-import { SlidingWindowRateLimiter } from './rate-limit';
+import { adminUsers, sessions, type AdminRole, type MutaiDb } from '../db/index.ts';
+import { SlidingWindowRateLimiter } from './rate-limit.ts';
 
 export const ADMIN_SESSION_COOKIE = 'mutai_admin_session';
 export const SESSION_DURATION_MS = 7 * 24 * 60 * 60 * 1000; // 7 days

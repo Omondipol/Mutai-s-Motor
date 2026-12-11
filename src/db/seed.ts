@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { eq } from 'drizzle-orm';
-import type { MutaiDb } from './index';
-import { carImages, cars } from './schema';
-import { SEED_CARS } from './seed-data';
+import type { MutaiDb } from './index.ts';
+import { carImages, cars } from './schema.ts';
+import { SEED_CARS } from './seed-data.ts';
 
 /**
  * Seeds the 20 sample vehicles and their placeholder image records idempotently via Drizzle.

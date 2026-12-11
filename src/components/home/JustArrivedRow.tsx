@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { SeedCar } from '../../db/seed-data';
 import { VehicleCard } from '../cars/VehicleCard';
-import { ButtonLink, Container, Reveal, SectionHeading } from '../ui';
+import { ButtonLink, Container, SectionHeading, StaggerGrid } from '../ui';
 
 interface JustArrivedRowProps {
   cars: SeedCar[];
@@ -47,6 +47,7 @@ export function JustArrivedRow({ cars }: JustArrivedRowProps) {
         <SectionHeading
           eyebrow="Fresh on the yard"
           title="Just arrived"
+          underline
           description="Our latest available cars in Nakuru, inspected and ready for a viewing."
           action={
             <div className="flex items-center gap-2">
@@ -77,23 +78,21 @@ export function JustArrivedRow({ cars }: JustArrivedRowProps) {
           }
         />
 
-        <Reveal>
-          <div
-            ref={scrollerRef}
-            tabIndex={0}
-            aria-label="Newest available cars"
-            className="flex gap-4 sm:gap-6 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-2 -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          >
-            {cars.map((car) => (
-              <div
-                key={car.slug}
-                className="snap-start shrink-0 w-[280px] sm:w-[304px] lg:w-[320px]"
-              >
-                <VehicleCard car={car} />
-              </div>
-            ))}
-          </div>
-        </Reveal>
+        <StaggerGrid
+          ref={scrollerRef}
+          tabIndex={0}
+          aria-label="Newest available cars"
+          className="flex gap-4 sm:gap-6 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-2 -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {cars.map((car) => (
+            <div
+              key={car.slug}
+              className="snap-start shrink-0 w-[280px] sm:w-[304px] lg:w-[320px]"
+            >
+              <VehicleCard car={car} />
+            </div>
+          ))}
+        </StaggerGrid>
       </Container>
     </section>
   );

@@ -7,7 +7,7 @@ import {
   testDrives,
   tradeIns,
   type MutaiDb,
-} from '../db';
+} from '../db/index.ts';
 
 export const BACKUP_PREFIX = 'backups/';
 export const MAX_BACKUPS_TO_KEEP = 8;

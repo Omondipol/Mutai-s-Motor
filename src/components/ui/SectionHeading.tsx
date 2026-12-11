@@ -1,5 +1,6 @@
 import React from 'react';
 import { cn } from '../../lib/format';
+import { useInView } from '../../lib/use-in-view';
 
 interface SectionHeadingProps {
   eyebrow?: string;
@@ -9,6 +10,7 @@ interface SectionHeadingProps {
   tone?: 'light' | 'dark';
   align?: 'left' | 'center';
   action?: React.ReactNode;
+  underline?: boolean;
   className?: string;
 }
 
@@ -20,8 +22,14 @@ export function SectionHeading({
   tone = 'light',
   align = 'left',
   action,
+  underline = false,
   className,
 }: SectionHeadingProps) {
+  const { ref, inView } = useInView<HTMLDivElement>({
+    rootMargin: '0px 0px -28px 0px',
+    threshold: 0.08,
+  });
+
   const headingSizes = {
     h1: 'text-[32px] sm:text-[40px] lg:text-[48px] font-bold leading-[1.1] tracking-[-0.025em]',
     h2: 'text-[24px] sm:text-[32px] font-semibold leading-[1.18] tracking-[-0.02em]',
@@ -30,9 +38,12 @@ export function SectionHeading({
 
   return (
     <div
+      ref={underline ? ref : undefined}
       className={cn(
         'flex flex-col gap-4',
         align === 'center' ? 'items-center text-center' : 'sm:flex-row sm:items-end sm:justify-between',
+        underline && 'mm-reveal',
+        underline && inView && 'mm-reveal-visible',
         className,
       )}
     >
@@ -58,6 +69,17 @@ export function SectionHeading({
         >
           {title}
         </HeadingTag>
+
+        {underline ? (
+          <span
+            aria-hidden="true"
+            className={cn(
+              'block h-[2px] w-14 rounded-full bg-brass origin-left mm-underline-draw',
+              align === 'center' && 'mx-auto origin-center',
+              inView && 'mm-underline-drawn',
+            )}
+          />
+        ) : null}
 
         {description ? (
           <p

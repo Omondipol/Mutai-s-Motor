@@ -7,7 +7,7 @@ import {
   FUEL_TYPES,
   TRANSMISSION_TYPES,
   type CarInspection,
-} from './vehicle-constants';
+} from './vehicle-constants.ts';
 
 export type UnifiedInboxStatus = 'new' | 'contacted' | 'closed';
 export type InboxKind = 'enquiries' | 'test-drives' | 'trade-ins';

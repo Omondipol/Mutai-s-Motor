@@ -12,7 +12,7 @@ import {
   sql,
   type SQL,
 } from 'drizzle-orm';
-import type { MutaiDb } from './index';
+import type { MutaiDb } from './index.ts';
 import {
   carImages,
   cars,
@@ -24,7 +24,7 @@ import {
   type DriveType,
   type FuelType,
   type TransmissionType,
-} from './schema';
+} from './schema.ts';
 
 export type CarWithImages = CarRow & {
   images: CarImageRow[];

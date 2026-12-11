@@ -1,7 +1,7 @@
-import { siteConfig } from '../config/site.config';
-import type { SeedCar } from '../db/seed-data';
-import { formatMileage, formatPrice } from './format';
-import { getCarImageUrl } from './images';
+import { siteConfig } from '../config/site.config.ts';
+import type { SeedCar } from '../db/seed-data.ts';
+import { formatMileage, formatPrice } from './format.ts';
+import { getCarImageUrl } from './images.ts';
 
 const JSON_LD_SCRIPT_ID = 'mutai-car-json-ld';
 

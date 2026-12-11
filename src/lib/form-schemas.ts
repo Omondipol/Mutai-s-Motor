@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ENQUIRY_SOURCES } from './vehicle-constants';
+import { ENQUIRY_SOURCES } from './vehicle-constants.ts';
 
 export const MAX_TRADE_IN_PHOTOS = 6;
 

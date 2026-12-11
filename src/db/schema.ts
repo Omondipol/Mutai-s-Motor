@@ -24,7 +24,7 @@ import {
   type TestDriveStatus,
   type TradeInStatus,
   type TransmissionType,
-} from '../lib/vehicle-constants';
+} from '../lib/vehicle-constants.ts';
 
 export {
   ADMIN_ROLES,

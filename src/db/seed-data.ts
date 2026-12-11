@@ -6,7 +6,7 @@ import type {
   DriveType,
   FuelType,
   TransmissionType,
-} from './schema';
+} from './schema.ts';
 
 export interface SeedCarImage {
   r2Key: string;

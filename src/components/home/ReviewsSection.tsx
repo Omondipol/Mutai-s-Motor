@@ -1,7 +1,7 @@
 import React from 'react';
 import { Star } from 'lucide-react';
 import { siteConfig } from '../../config/site.config';
-import { Card, Container, Reveal, SectionHeading } from '../ui';
+import { Card, Container, SectionHeading, StaggerGrid } from '../ui';
 
 export function ReviewsSection() {
   const { googleRating, reviews } = siteConfig.home;
@@ -13,6 +13,7 @@ export function ReviewsSection() {
         <SectionHeading
           eyebrow="What buyers say"
           title="Reviews"
+          underline
           description="Notes from drivers who bought or traded in their vehicles with Mutai Motors."
           action={
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-midnight">
@@ -34,27 +35,25 @@ export function ReviewsSection() {
           }
         />
 
-        <Reveal>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {reviews.map((review) => (
-              <Card key={review.id} padding="md" className="flex flex-col justify-between gap-6">
-                <div className="space-y-4">
-                  <span className="block w-6 h-[2px] bg-brass/80" aria-hidden="true" />
-                  <p className="text-[15px] leading-relaxed text-midnight">
-                    &ldquo;{review.quote}&rdquo;
-                  </p>
-                </div>
+        <StaggerGrid className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {reviews.map((review) => (
+            <Card key={review.id} padding="md" className="flex flex-col justify-between gap-6">
+              <div className="space-y-4">
+                <span className="block w-6 h-[2px] bg-brass/80" aria-hidden="true" />
+                <p className="text-[15px] leading-relaxed text-midnight">
+                  &ldquo;{review.quote}&rdquo;
+                </p>
+              </div>
 
-                <div className="pt-4 border-t border-line space-y-1">
-                  <p className="font-heading font-semibold text-sm text-midnight">{review.name}</p>
-                  <p className="text-xs text-ink-secondary">
-                    {review.carBought} · {review.town}
-                  </p>
-                </div>
-              </Card>
-            ))}
-          </div>
-        </Reveal>
+              <div className="pt-4 border-t border-line space-y-1">
+                <p className="font-heading font-semibold text-sm text-midnight">{review.name}</p>
+                <p className="text-xs text-ink-secondary">
+                  {review.carBought} · {review.town}
+                </p>
+              </div>
+            </Card>
+          ))}
+        </StaggerGrid>
       </Container>
     </section>
   );

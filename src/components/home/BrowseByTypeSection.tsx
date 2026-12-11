@@ -3,7 +3,7 @@ import { BODY_TYPES, type BodyType } from '../../lib/vehicle-constants';
 import type { SeedCar } from '../../db/seed-data';
 import { buildCarsSearchUrl, getBodyTypeStockCounts } from '../../lib/home-helpers';
 import { AppLink } from '../../lib/router';
-import { Container, Reveal, SectionHeading } from '../ui';
+import { Container, SectionHeading, StaggerGrid } from '../ui';
 
 interface BrowseByTypeSectionProps {
   cars: SeedCar[];
@@ -81,33 +81,32 @@ export function BrowseByTypeSection({ cars }: BrowseByTypeSectionProps) {
         <SectionHeading
           eyebrow="Filter quickly"
           title="Browse by type"
+          underline
           description="Jump straight to the body style that fits your family, business, or Nakuru roads."
         />
 
-        <Reveal>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-            {BODY_TYPES.map((type) => {
-              const count = counts[type];
-              return (
-                <AppLink
-                  key={type}
-                  href={buildCarsSearchUrl({ bodyType: type })}
-                  className="group tactile-btn flex flex-col items-start justify-between gap-4 min-h-[120px] p-4 rounded-[8px] bg-surface border border-line shadow-rest hover:-translate-y-0.5 hover:shadow-hover hover:border-midnight/30 active:translate-y-px active:scale-[0.985] active:shadow-pressed"
-                >
-                  <BodyTypeIcon type={type} />
-                  <div>
-                    <p className="font-heading font-semibold text-sm text-midnight group-hover:text-signal">
-                      {type}
-                    </p>
-                    <p className="mt-1 text-xs text-ink-secondary tabular-nums">
-                      {count} {count === 1 ? 'car' : 'cars'} in stock
-                    </p>
-                  </div>
-                </AppLink>
-              );
-            })}
-          </div>
-        </Reveal>
+        <StaggerGrid className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+          {BODY_TYPES.map((type) => {
+            const count = counts[type];
+            return (
+              <AppLink
+                key={type}
+                href={buildCarsSearchUrl({ bodyType: type })}
+                className="group tactile-btn flex flex-col items-start justify-between gap-4 min-h-[120px] p-4 rounded-[8px] bg-surface border border-line shadow-rest hover:-translate-y-0.5 hover:shadow-hover hover:border-midnight/30 active:translate-y-px active:scale-[0.985] active:shadow-pressed"
+              >
+                <BodyTypeIcon type={type} />
+                <div>
+                  <p className="font-heading font-semibold text-sm text-midnight group-hover:text-signal">
+                    {type}
+                  </p>
+                  <p className="mt-1 text-xs text-ink-secondary tabular-nums">
+                    {count} {count === 1 ? 'car' : 'cars'} in stock
+                  </p>
+                </div>
+              </AppLink>
+            );
+          })}
+        </StaggerGrid>
       </Container>
     </section>
   );
