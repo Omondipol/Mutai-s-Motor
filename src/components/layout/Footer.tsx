@@ -10,9 +10,10 @@ export function Footer() {
   const whatsAppHref = buildWhatsAppUrl();
 
   return (
-    <footer className="bg-midnight text-bone border-t border-line-dark">
+    <footer className="surface-midnight text-bone">
+      <div aria-hidden="true" className="hairline-brass" />
       <Container className="pt-12 pb-24 sm:py-16">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 lg:gap-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
           {/* Column 1: About blurb & social icons */}
           <div className="space-y-4">
             <AppLink href="/" className="inline-flex flex-col items-start">
@@ -24,7 +25,7 @@ export function Footer() {
 
             <p className="text-sm leading-relaxed text-steel">{siteConfig.aboutBlurb}</p>
 
-            <div className="flex items-center gap-2 pt-1">
+            <div className="flex items-center gap-2 pt-2">
               {siteConfig.socialLinks.map((social) => (
                 <a
                   key={social.name}
@@ -32,7 +33,7 @@ export function Footer() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={`Mutai Motors on ${social.name}`}
-                  className="inline-flex items-center justify-center w-10 h-10 rounded-[8px] bg-graphite border border-line-dark text-bone hover:text-white hover:border-brass/60 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass"
+                  className="tactile-btn tactile-btn-dark inline-flex items-center justify-center w-10 h-10 rounded-[8px] bg-graphite border border-line-dark text-bone shadow-dark-rest hover:text-white hover:border-brass/60 hover:-translate-y-0.5 hover:shadow-dark-hover active:translate-y-px active:scale-95 active:shadow-pressed"
                 >
                   <SocialIcon name={social.name} className="w-4 h-4" />
                 </a>
@@ -45,12 +46,12 @@ export function Footer() {
             <h2 className="font-heading text-sm font-semibold text-white tracking-[0.02em]">
               Quick links
             </h2>
-            <ul className="space-y-2.5">
+            <ul className="space-y-2">
               {siteConfig.navLinks.map((link) => (
                 <li key={link.href}>
                   <AppLink
                     href={link.href}
-                    className="inline-flex items-center py-1 text-sm text-steel hover:text-white transition-colors"
+                    className="inline-flex items-center py-1 text-sm text-steel hover:text-white"
                   >
                     {link.label}
                   </AppLink>
@@ -64,11 +65,11 @@ export function Footer() {
             <h2 className="font-heading text-sm font-semibold text-white tracking-[0.02em]">
               Contact
             </h2>
-            <ul className="space-y-3 text-sm">
+            <ul className="space-y-4 text-sm">
               <li>
                 <a
                   href={`tel:${siteConfig.phone}`}
-                  className="inline-flex items-center gap-2.5 py-0.5 text-bone hover:text-white transition-colors"
+                  className="inline-flex items-center gap-2.5 py-0.5 text-bone hover:text-white"
                 >
                   <Phone className="w-4 h-4 text-brass shrink-0" aria-hidden="true" />
                   <span className="tabular-nums">{siteConfig.phoneDisplay}</span>
@@ -79,7 +80,7 @@ export function Footer() {
                   href={whatsAppHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2.5 py-0.5 text-bone hover:text-white transition-colors"
+                  className="inline-flex items-center gap-2.5 py-0.5 text-bone hover:text-white"
                 >
                   <WhatsAppIcon className="w-4 h-4 text-signal shrink-0" />
                   <span>WhatsApp Joseph directly</span>
@@ -88,7 +89,7 @@ export function Footer() {
               <li>
                 <a
                   href={`mailto:${siteConfig.email}`}
-                  className="inline-flex items-center gap-2.5 py-0.5 text-steel hover:text-white transition-colors break-all"
+                  className="inline-flex items-center gap-2.5 py-0.5 text-steel hover:text-white break-all"
                 >
                   <Mail className="w-4 h-4 text-steel shrink-0" aria-hidden="true" />
                   <span>{siteConfig.email}</span>
@@ -108,7 +109,7 @@ export function Footer() {
             <h2 className="font-heading text-sm font-semibold text-white tracking-[0.02em]">
               Opening hours
             </h2>
-            <div className="space-y-2.5 text-sm">
+            <div className="space-y-3 text-sm">
               <div className="flex items-start gap-2.5 text-bone">
                 <Clock className="w-4 h-4 text-brass shrink-0 mt-0.5" aria-hidden="true" />
                 <div className="space-y-1">
@@ -125,7 +126,7 @@ export function Footer() {
         </div>
 
         {/* Bottom trust line & copyright */}
-        <div className="mt-12 pt-6 border-t border-line-dark flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 text-xs text-steel">
+        <div className="mt-12 pt-6 border-t border-line-dark flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 text-xs text-steel">
           <p className="leading-relaxed">{siteConfig.trustLine}</p>
           <p className="shrink-0">
             &copy; {year} {siteConfig.name}. All rights reserved.

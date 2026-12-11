@@ -33,7 +33,7 @@ export function Select({
   const helperId = `${selectId}-helper`;
 
   return (
-    <div className="space-y-1.5 w-full">
+    <div className="space-y-2 w-full">
       <label
         htmlFor={selectId}
         className={cn(
@@ -52,11 +52,11 @@ export function Select({
           aria-invalid={error ? true : undefined}
           aria-describedby={error || hint ? helperId : undefined}
           className={cn(
-            'w-full min-h-[48px] pl-3.5 pr-10 py-2.5 rounded-[8px] border text-base appearance-none transition-colors duration-150 focus:outline-none focus:ring-2 cursor-pointer',
+            'w-full min-h-[48px] pl-4 pr-10 py-3 rounded-[8px] border text-base appearance-none shadow-[0_1px_2px_rgba(14,17,22,0.03)] focus:outline-none focus:ring-2 cursor-pointer',
             tone === 'dark'
-              ? 'bg-midnight text-white border-line-dark focus:border-brass focus:ring-brass/25'
-              : 'bg-surface text-midnight border-[#D4CFC5] focus:border-midnight focus:ring-midnight/12',
-            error && 'border-signal focus:border-signal focus:ring-signal/20',
+              ? 'bg-midnight text-white border-line-dark focus:border-brass focus:ring-brass/30'
+              : 'bg-surface text-midnight border-[#D4CFC5] focus:border-midnight focus:ring-midnight/15',
+            error && 'border-signal focus:border-signal focus:ring-signal/25',
             'disabled:opacity-60 disabled:cursor-not-allowed',
             className,
           )}
@@ -72,7 +72,7 @@ export function Select({
 
         <ChevronDown
           className={cn(
-            'w-4 h-4 pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2',
+            'w-4 h-4 pointer-events-none absolute right-4 top-1/2 -translate-y-1/2',
             tone === 'dark' ? 'text-steel' : 'text-ink-secondary',
           )}
           aria-hidden="true"

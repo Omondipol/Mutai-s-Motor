@@ -90,7 +90,7 @@ export function FinanceCalculator({
   return (
     <Card
       padding={isCompact ? 'md' : 'lg'}
-      className={cn('space-y-5', isCompact ? 'bg-surface border-line' : 'bg-surface border-line shadow-card')}
+      className="space-y-6 bg-surface border-line shadow-rest"
       data-testid={isCompact ? 'finance-calculator-compact' : 'finance-calculator-full'}
     >
       {/* Header */}
@@ -169,9 +169,9 @@ export function FinanceCalculator({
                     onClick={() => handleDepositPreset(pct)}
                     data-testid={`calc-deposit-preset-${pct}`}
                     className={cn(
-                      'min-h-[40px] rounded-[8px] border text-sm font-medium transition-colors cursor-pointer tabular-nums',
+                      'tactile-btn min-h-[40px] rounded-[8px] border text-sm font-medium hover:-translate-y-0.5 active:translate-y-px active:scale-[0.97] cursor-pointer tabular-nums',
                       active
-                        ? 'bg-midnight text-white border-midnight'
+                        ? 'bg-midnight text-white border-midnight shadow-rest'
                         : 'bg-bone text-midnight border-line hover:border-midnight/40',
                       disabled && 'opacity-50 cursor-not-allowed',
                     )}
@@ -238,9 +238,9 @@ export function FinanceCalculator({
                       onClick={() => setMonths(m)}
                       data-testid={`calc-months-${m}`}
                       className={cn(
-                        'min-h-[48px] rounded-[8px] border text-sm font-medium transition-colors cursor-pointer tabular-nums',
+                        'tactile-btn min-h-[48px] rounded-[8px] border text-sm font-medium hover:-translate-y-0.5 active:translate-y-px active:scale-[0.97] cursor-pointer tabular-nums',
                         active
-                          ? 'bg-midnight text-white border-midnight'
+                          ? 'bg-midnight text-white border-midnight shadow-rest'
                           : 'bg-bone text-midnight border-line hover:border-midnight/40',
                         disabled && 'opacity-50 cursor-not-allowed',
                       )}
@@ -270,7 +270,7 @@ export function FinanceCalculator({
         {/* Right / Bottom: Summary output */}
         <div
           className={cn(
-            'rounded-[8px] bg-midnight text-bone p-5 sm:p-6 flex flex-col justify-between space-y-5',
+            'surface-midnight rounded-[8px] border border-line-dark text-bone p-6 flex flex-col justify-between space-y-6 shadow-dark-rest',
             !isCompact && 'lg:col-span-5',
           )}
         >

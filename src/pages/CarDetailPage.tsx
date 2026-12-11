@@ -32,7 +32,7 @@ import { getCarPhotoBadges } from '../lib/cars-catalogue';
 import { buildWhatsAppUrl, cn, formatMileage, formatPrice } from '../lib/format';
 import { AppLink } from '../lib/router';
 import { scheduleCarViewCount } from '../lib/view-counter';
-import { Badge, Button, ButtonLink, Card, Container, SectionHeading, WhatsAppIcon } from '../components/ui';
+import { Badge, Button, ButtonLink, Card, Container, Reveal, SectionHeading, WhatsAppIcon } from '../components/ui';
 import { CarActionModals, type CarActionModalMode } from '../components/cars/CarActionModals';
 import { CarPhotoGallery } from '../components/cars/CarPhotoGallery';
 import { InspectionSummarySection } from '../components/cars/InspectionSummarySection';
@@ -51,6 +51,7 @@ export function CarDetailPage({ slug }: CarDetailPageProps) {
 
   const [modalMode, setModalMode] = useState<CarActionModalMode>(null);
   const [shareFeedback, setShareFeedback] = useState<string | null>(null);
+  const [heartPulse, setHeartPulse] = useState(false);
 
   const similarCars = useMemo(
     () => (car ? getSimilarSeedCars(cars, car, 3) : []),
@@ -181,13 +182,13 @@ export function CarDetailPage({ slug }: CarDetailPageProps) {
   };
 
   return (
-    <div className="animate-fade-in pb-24 lg:pb-16">
-      <Container className="py-5 sm:py-8 space-y-6">
+    <div className="surface-bone animate-fade-in pb-24 lg:pb-16">
+      <Container className="py-6 sm:py-8 space-y-6">
         {/* 1. Breadcrumb */}
         <nav aria-label="Breadcrumb" data-testid="car-breadcrumb">
           <ol className="flex flex-wrap items-center gap-1.5 text-xs sm:text-sm text-ink-secondary">
             <li>
-              <AppLink href="/" className="hover:text-midnight transition-colors">
+              <AppLink href="/" className="hover:text-midnight">
                 Home
               </AppLink>
             </li>
@@ -195,7 +196,7 @@ export function CarDetailPage({ slug }: CarDetailPageProps) {
               <ChevronRight className="w-3.5 h-3.5 text-steel" />
             </li>
             <li>
-              <AppLink href="/cars" className="hover:text-midnight transition-colors">
+              <AppLink href="/cars" className="hover:text-midnight">
                 Cars
               </AppLink>
             </li>
@@ -213,7 +214,7 @@ export function CarDetailPage({ slug }: CarDetailPageProps) {
           <div
             role="status"
             data-testid="sold-car-banner"
-            className="rounded-[8px] border border-midnight/20 bg-midnight text-bone p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+            className="surface-midnight rounded-[8px] border border-line-dark text-bone p-4 sm:p-6 shadow-dark-rest flex flex-col sm:flex-row sm:items-center justify-between gap-4"
           >
             <div className="flex items-start gap-3">
               <AlertCircle className="w-5 h-5 text-brass shrink-0 mt-0.5" aria-hidden="true" />
@@ -282,17 +283,24 @@ export function CarDetailPage({ slug }: CarDetailPageProps) {
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
-                      onClick={() => toggleFavourite(car.slug)}
+                      onClick={() => {
+                        if (!saved) setHeartPulse(true);
+                        toggleFavourite(car.slug);
+                      }}
+                      onAnimationEnd={() => setHeartPulse(false)}
                       aria-pressed={saved}
                       aria-label={saved ? `Remove ${title} from saved cars` : `Save ${title}`}
                       className={cn(
-                        'inline-flex items-center justify-center w-9 h-9 rounded-[8px] border transition-colors cursor-pointer',
+                        'tactile-btn inline-flex items-center justify-center w-9 h-9 rounded-[8px] border shadow-rest hover:-translate-y-0.5 hover:shadow-hover active:translate-y-px active:scale-90 active:shadow-pressed cursor-pointer',
                         saved
                           ? 'bg-signal text-white border-signal'
                           : 'bg-surface text-midnight border-line hover:border-midnight',
                       )}
                     >
-                      <Heart className={cn('w-4 h-4', saved && 'fill-current')} aria-hidden="true" />
+                      <Heart
+                        className={cn('w-4 h-4', saved && 'fill-current', heartPulse && 'animate-heart-pop')}
+                        aria-hidden="true"
+                      />
                     </button>
 
                     <button
@@ -301,7 +309,7 @@ export function CarDetailPage({ slug }: CarDetailPageProps) {
                       aria-pressed={comparing}
                       aria-label={comparing ? `Remove ${title} from compare` : `Compare ${title}`}
                       className={cn(
-                        'inline-flex items-center gap-1.5 min-h-[36px] px-2.5 rounded-[8px] border text-xs font-medium transition-colors cursor-pointer',
+                        'tactile-btn inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-[8px] border text-xs font-medium shadow-rest hover:-translate-y-0.5 active:translate-y-px active:scale-95 cursor-pointer',
                         comparing
                           ? 'bg-midnight text-bone border-midnight'
                           : 'bg-surface text-ink-secondary border-line hover:border-midnight hover:text-midnight',
@@ -467,13 +475,13 @@ export function CarDetailPage({ slug }: CarDetailPageProps) {
                 )}
 
                 {/* Share & Download car sheet */}
-                <div className="pt-2.5 border-t border-line grid grid-cols-2 gap-2.5">
+                <div className="pt-4 border-t border-line grid grid-cols-2 gap-3">
                   <button
                     type="button"
                     onClick={handleShare}
                     disabled={isSold}
                     data-testid="action-share"
-                    className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 py-2 rounded-[8px] border border-line bg-bone/70 text-xs font-medium text-midnight hover:border-midnight transition-colors disabled:opacity-45 disabled:pointer-events-none cursor-pointer"
+                    className="tactile-btn inline-flex items-center justify-center gap-2 min-h-[40px] px-3 py-2 rounded-[8px] border border-line bg-bone/70 text-xs font-medium text-midnight shadow-rest hover:border-midnight hover:-translate-y-0.5 hover:shadow-hover active:translate-y-px active:scale-[0.98] active:shadow-pressed disabled:opacity-45 disabled:pointer-events-none cursor-pointer"
                   >
                     <Share2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     <span>{shareFeedback ?? 'Share'}</span>
@@ -484,7 +492,7 @@ export function CarDetailPage({ slug }: CarDetailPageProps) {
                     onClick={handleDownloadSpecSheet}
                     disabled={isSold}
                     data-testid="action-download-sheet"
-                    className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 py-2 rounded-[8px] border border-line bg-bone/70 text-xs font-medium text-midnight hover:border-midnight transition-colors disabled:opacity-45 disabled:pointer-events-none cursor-pointer"
+                    className="tactile-btn inline-flex items-center justify-center gap-2 min-h-[40px] px-3 py-2 rounded-[8px] border border-line bg-bone/70 text-xs font-medium text-midnight shadow-rest hover:border-midnight hover:-translate-y-0.5 hover:shadow-hover active:translate-y-px active:scale-[0.98] active:shadow-pressed disabled:opacity-45 disabled:pointer-events-none cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     <span>Car sheet</span>
@@ -566,14 +574,14 @@ export function CarDetailPage({ slug }: CarDetailPageProps) {
                 <table className="w-full border-collapse text-sm text-left">
                   <tbody className="divide-y divide-line">
                     {fullSpecifications.map(([label, value]) => (
-                      <tr key={label}>
+                      <tr key={label} className="even:bg-bone/45">
                         <th
                           scope="row"
-                          className="py-2.5 pr-4 w-[42%] sm:w-[36%] font-medium text-ink-secondary align-top"
+                          className="py-2.5 px-2.5 w-[42%] sm:w-[36%] font-medium text-ink-secondary align-top"
                         >
                           {label}
                         </th>
-                        <td className="py-2.5 text-midnight font-medium tabular-nums align-top">
+                        <td className="py-2.5 px-2.5 text-midnight font-medium tabular-nums align-top">
                           {value}
                         </td>
                       </tr>
@@ -610,11 +618,13 @@ export function CarDetailPage({ slug }: CarDetailPageProps) {
               }
             />
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {similarCars.map((similarCar) => (
-                <VehicleCard key={similarCar.slug} car={similarCar} />
-              ))}
-            </div>
+            <Reveal>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                {similarCars.map((similarCar) => (
+                  <VehicleCard key={similarCar.slug} car={similarCar} />
+                ))}
+              </div>
+            </Reveal>
           </section>
         ) : null}
       </Container>
@@ -624,7 +634,7 @@ export function CarDetailPage({ slug }: CarDetailPageProps) {
         ? createPortal(
             <div
               data-testid="car-detail-action-bar"
-              className="fixed bottom-0 inset-x-0 z-50 lg:hidden bg-midnight border-t border-line-dark px-3 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] shadow-header"
+              className="fixed bottom-0 inset-x-0 z-50 lg:hidden bg-midnight border-t border-line-dark px-3 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] shadow-header animate-bar-rise"
             >
               <div className="grid grid-cols-3 gap-2">
                 {isSold ? (

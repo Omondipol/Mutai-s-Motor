@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Check, Fuel, Gauge, Heart, Settings2 } from 'lucide-react';
 import type { SeedCar } from '../../db/seed-data';
 import { useCarCollections } from '../../lib/car-collections';
@@ -27,6 +27,14 @@ export function VehicleCard({ car }: VehicleCardProps) {
   const hasPriceDrop = car.previousPrice !== null && car.previousPrice > car.price;
   const saved = isFavourite(car.slug);
   const comparing = isComparing(car.slug);
+  const [heartPulse, setHeartPulse] = useState(false);
+
+  const handleSaveClick = () => {
+    if (!saved) {
+      setHeartPulse(true);
+    }
+    toggleFavourite(car.slug);
+  };
 
   return (
     <article className="h-full" data-testid={`car-card-${car.slug}`}>
@@ -43,7 +51,7 @@ export function VehicleCard({ car }: VehicleCardProps) {
               srcSet={imageSrcSet}
               sizes="(max-width: 640px) 92vw, (max-width: 1024px) 46vw, 28vw"
               alt={primaryImage?.altText ?? title}
-              imgClassName="transition-transform duration-300 group-hover:scale-[1.02]"
+              imgClassName="transition-transform duration-300 ease-out group-hover:scale-[1.03]"
               fallbackLabel={title}
             />
           </AppLink>
@@ -58,19 +66,20 @@ export function VehicleCard({ car }: VehicleCardProps) {
 
           <button
             type="button"
-            onClick={() => toggleFavourite(car.slug)}
+            onClick={handleSaveClick}
+            onAnimationEnd={() => setHeartPulse(false)}
             aria-pressed={saved}
             aria-label={saved ? `Remove ${title} from saved cars` : `Save ${title}`}
             data-testid={`save-car-${car.slug}`}
             className={cn(
-              'absolute top-2.5 right-2.5 z-20 inline-flex items-center justify-center w-9 h-9 rounded-[8px] border transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal',
+              'tactile-btn absolute top-2.5 right-2.5 z-20 inline-flex items-center justify-center w-9 h-9 rounded-[8px] border shadow-rest hover:-translate-y-0.5 hover:shadow-hover active:translate-y-px active:scale-90 active:shadow-pressed cursor-pointer',
               saved
                 ? 'bg-signal text-white border-signal hover:bg-signal-hover'
                 : 'bg-surface/95 text-midnight border-line hover:border-midnight',
             )}
           >
             <Heart
-              className={cn('w-4 h-4', saved && 'fill-current')}
+              className={cn('w-4 h-4', saved && 'fill-current', heartPulse && 'animate-heart-pop')}
               aria-hidden="true"
             />
           </button>
@@ -86,7 +95,7 @@ export function VehicleCard({ car }: VehicleCardProps) {
             href={`/cars/${car.slug}`}
             className="group block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal rounded-[4px]"
           >
-            <h3 className="font-heading font-semibold text-[15.5px] sm:text-base leading-snug text-midnight group-hover:text-signal transition-colors line-clamp-2">
+            <h3 className="font-heading font-semibold text-[15.5px] sm:text-base leading-snug text-midnight group-hover:text-signal line-clamp-2">
               {title}
             </h3>
           </AppLink>
@@ -107,7 +116,7 @@ export function VehicleCard({ car }: VehicleCardProps) {
             </span>
           </div>
 
-          <div className="mt-auto pt-3.5 mt-3.5 border-t border-line flex items-end justify-between gap-2">
+          <div className="mt-auto pt-4 border-t border-line flex items-end justify-between gap-2">
             <div className="min-w-0">
               {hasPriceDrop && car.previousPrice ? (
                 <p className="text-xs text-ink-secondary line-through tabular-nums">
@@ -126,16 +135,16 @@ export function VehicleCard({ car }: VehicleCardProps) {
               aria-label={comparing ? `Remove ${title} from compare` : `Compare ${title}`}
               data-testid={`compare-car-${car.slug}`}
               className={cn(
-                'inline-flex items-center gap-1.5 min-h-[34px] px-2.5 py-1 rounded-[6px] border text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal',
+                'tactile-btn inline-flex items-center gap-1.5 min-h-[34px] px-2.5 py-1 rounded-[6px] border text-xs font-medium whitespace-nowrap shrink-0 hover:-translate-y-0.5 active:translate-y-px active:scale-95 cursor-pointer',
                 comparing
-                  ? 'bg-midnight text-bone border-midnight'
+                  ? 'bg-midnight text-bone border-midnight shadow-rest'
                   : 'bg-surface text-ink-secondary border-line hover:border-midnight hover:text-midnight',
               )}
             >
               <span
                 aria-hidden="true"
                 className={cn(
-                  'inline-flex items-center justify-center w-3.5 h-3.5 rounded-[3px] border transition-colors',
+                  'inline-flex items-center justify-center w-3.5 h-3.5 rounded-[3px] border',
                   comparing
                     ? 'bg-signal border-signal text-white'
                     : 'border-[#B8B2A6] bg-surface',

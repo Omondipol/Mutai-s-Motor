@@ -3,7 +3,7 @@ import { CheckCircle2, FileText, Landmark, ShieldCheck } from 'lucide-react';
 import { useLiveCars } from '../lib/live-cars';
 import { formatPrice } from '../lib/format';
 import { useRouter } from '../lib/router';
-import { Card, Container, SectionHeading, Select } from '../components/ui';
+import { Card, Container, Reveal, SectionHeading, Select } from '../components/ui';
 import { FinanceCalculator } from '../components/finance/FinanceCalculator';
 import { EnquiryForm } from '../components/forms/EnquiryForm';
 
@@ -60,15 +60,16 @@ export function FinancePage() {
   );
 
   return (
-    <div className="bg-bone pb-16">
+    <div className="surface-bone pb-16 animate-fade-in">
       {/* Midnight header band */}
-      <section className="bg-midnight text-bone border-b border-line-dark py-10 sm:py-14">
-        <Container>
-          <div className="max-w-2xl space-y-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brass">
-              Car Finance &amp; Asset Financing
-            </p>
-            <h1 className="font-heading font-bold text-3xl sm:text-4xl text-white tracking-tight">
+      <section className="surface-midnight text-bone">
+        <Container className="py-12 sm:py-16">
+          <div className="max-w-2xl space-y-4">
+            <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.06em] uppercase text-brass">
+              <span className="inline-block w-6 h-[2px] bg-brass" aria-hidden="true" />
+              <span>Car Finance &amp; Asset Financing</span>
+            </div>
+            <h1 className="font-heading font-bold text-[32px] sm:text-[40px] leading-[1.12] tracking-[-0.025em] text-white">
               Plan your monthly car instalments in KSh
             </h1>
             <p className="text-base text-steel leading-relaxed">
@@ -77,10 +78,11 @@ export function FinancePage() {
             </p>
           </div>
         </Container>
+        <div aria-hidden="true" className="hairline-brass" />
       </section>
 
-      <section className="py-10 sm:py-12">
-        <Container className="space-y-10">
+      <section className="py-12 sm:py-16">
+        <Container className="space-y-8">
           {/* Optional quick pick from current Nakuru stock */}
           <Card padding="md" className="bg-surface border-line">
             <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
@@ -109,35 +111,37 @@ export function FinancePage() {
           />
 
           {/* How financing works in Nakuru */}
-          <div className="space-y-6 pt-2">
+          <div className="space-y-6 pt-4">
             <SectionHeading
               eyebrow="How it works"
               title="Straightforward support with Kenyan banks and Saccos"
               description="We do not act as a lender ourselves, so there are no hidden broker markups — you borrow directly from your preferred bank or Sacco."
             />
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              {FINANCE_STEPS.map((step) => {
-                const Icon = step.icon;
-                return (
-                  <Card key={step.title} padding="md" className="space-y-3 h-full">
-                    <span className="inline-flex items-center justify-center w-10 h-10 rounded-[8px] bg-bone border border-line text-brass-dark">
-                      <Icon className="w-5 h-5" aria-hidden="true" />
-                    </span>
-                    <h3 className="font-heading font-semibold text-base text-midnight">
-                      {step.title}
-                    </h3>
-                    <p className="text-sm text-ink-secondary leading-relaxed">{step.body}</p>
-                  </Card>
-                );
-              })}
-            </div>
+            <Reveal>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {FINANCE_STEPS.map((step) => {
+                  const Icon = step.icon;
+                  return (
+                    <Card key={step.title} padding="md" className="space-y-4 h-full">
+                      <span className="inline-flex items-center justify-center w-10 h-10 rounded-[8px] bg-bone border border-line text-brass-dark">
+                        <Icon className="w-5 h-5" aria-hidden="true" />
+                      </span>
+                      <h3 className="font-heading font-semibold text-base text-midnight">
+                        {step.title}
+                      </h3>
+                      <p className="text-sm text-ink-secondary leading-relaxed">{step.body}</p>
+                    </Card>
+                  );
+                })}
+              </div>
+            </Reveal>
           </div>
 
           {/* Finance enquiry form */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start pt-2">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start pt-4">
             <div className="lg:col-span-7">
-              <Card padding="lg" className="space-y-5">
+              <Card padding="lg" className="space-y-6">
                 <SectionHeading
                   title="Request a pro-forma invoice"
                   description="Tell us which vehicle you are considering and your bank or Sacco. We will prepare the paperwork and call you back."
@@ -162,7 +166,7 @@ export function FinancePage() {
                 <h3 className="font-heading font-semibold text-base text-midnight">
                   Documents banks usually ask for
                 </h3>
-                <ul className="space-y-2.5 text-sm text-ink-secondary">
+                <ul className="space-y-4 text-sm text-ink-secondary">
                   <li className="flex items-start gap-2.5">
                     <CheckCircle2 className="w-4 h-4 text-[#1E7A4C] shrink-0 mt-0.5" aria-hidden="true" />
                     <span>National ID and KRA PIN certificate</span>

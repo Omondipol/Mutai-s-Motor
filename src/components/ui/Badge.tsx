@@ -42,7 +42,7 @@ export function Badge({ variant, tone = 'light', children, className }: BadgePro
   return (
     <span
       className={cn(
-        'inline-flex items-center px-2.5 py-1 rounded-[6px] border text-xs font-medium leading-4 tracking-[0.01em] whitespace-nowrap shrink-0',
+        'inline-flex items-center px-2.5 py-0.5 rounded-[5px] border text-[11.5px] font-medium leading-4 tracking-[0.015em] whitespace-nowrap shrink-0',
         styles[variant],
         className,
       )}

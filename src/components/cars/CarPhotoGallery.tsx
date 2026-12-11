@@ -232,13 +232,13 @@ export function CarPhotoGallery({ images, carTitle, badges }: CarPhotoGalleryPro
 
         {/* Subtle dots */}
         {safeImages.length > 1 ? (
-          <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 pointer-events-none">
+          <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 pointer-events-none">
             {safeImages.map((img, idx) => (
               <span
                 key={`dot-${img.r2Key}-${idx}`}
                 className={cn(
-                  'h-1.5 rounded-full transition-all',
-                  idx === activeIndex ? 'w-5 bg-white' : 'w-1.5 bg-white/55',
+                  'w-1.5 h-1.5 rounded-full bg-white transition-[transform,opacity] duration-200 ease-out',
+                  idx === activeIndex ? 'scale-125 opacity-100' : 'scale-100 opacity-50',
                 )}
               />
             ))}
@@ -257,6 +257,7 @@ export function CarPhotoGallery({ images, carTitle, badges }: CarPhotoGalleryPro
             className="block w-full h-full cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-signal"
           >
             <ProgressiveImage
+              key={`${activeImage.r2Key}-${activeIndex}`}
               src={getCarImageUrl(activeImage.r2Key, 1600)}
               srcSet={getCarImageSrcSet(activeImage.r2Key)}
               sizes="(max-width: 1024px) 100vw, 60vw"
@@ -265,6 +266,7 @@ export function CarPhotoGallery({ images, carTitle, badges }: CarPhotoGalleryPro
               height={675}
               loading="eager"
               fetchPriority="high"
+              imgClassName="animate-photo-swap transition-transform duration-300 ease-out group-hover:scale-[1.015]"
               fallbackLabel={carTitle}
             />
           </button>
@@ -283,7 +285,7 @@ export function CarPhotoGallery({ images, carTitle, badges }: CarPhotoGalleryPro
                 type="button"
                 onClick={() => goToIndex(activeIndex - 1)}
                 aria-label="Previous photo"
-                className="absolute left-3 top-1/2 -translate-y-1/2 z-20 inline-flex items-center justify-center w-10 h-10 rounded-[8px] bg-midnight/75 text-white hover:bg-midnight transition-colors cursor-pointer"
+                className="tactile-btn tactile-btn-dark absolute left-3 top-1/2 -translate-y-1/2 z-20 inline-flex items-center justify-center w-10 h-10 rounded-[8px] bg-midnight/80 text-white shadow-dark-rest hover:bg-midnight hover:scale-105 active:scale-95 cursor-pointer"
               >
                 <ChevronLeft className="w-5 h-5" aria-hidden="true" />
               </button>
@@ -291,7 +293,7 @@ export function CarPhotoGallery({ images, carTitle, badges }: CarPhotoGalleryPro
                 type="button"
                 onClick={() => goToIndex(activeIndex + 1)}
                 aria-label="Next photo"
-                className="absolute right-3 top-1/2 -translate-y-1/2 z-20 inline-flex items-center justify-center w-10 h-10 rounded-[8px] bg-midnight/75 text-white hover:bg-midnight transition-colors cursor-pointer"
+                className="tactile-btn tactile-btn-dark absolute right-3 top-1/2 -translate-y-1/2 z-20 inline-flex items-center justify-center w-10 h-10 rounded-[8px] bg-midnight/80 text-white shadow-dark-rest hover:bg-midnight hover:scale-105 active:scale-95 cursor-pointer"
               >
                 <ChevronRight className="w-5 h-5" aria-hidden="true" />
               </button>
@@ -301,7 +303,7 @@ export function CarPhotoGallery({ images, carTitle, badges }: CarPhotoGalleryPro
           <button
             type="button"
             onClick={() => openLightbox(activeIndex)}
-            className="absolute bottom-3.5 right-3.5 z-20 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] bg-midnight/85 text-bone text-xs font-medium hover:bg-midnight transition-colors cursor-pointer tabular-nums"
+            className="tactile-btn tactile-btn-dark absolute bottom-3.5 right-3.5 z-20 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] bg-midnight/85 text-bone text-xs font-medium shadow-dark-rest hover:bg-midnight hover:-translate-y-0.5 active:translate-y-px active:scale-95 cursor-pointer tabular-nums"
           >
             <Expand className="w-3.5 h-3.5" aria-hidden="true" />
             <span>
@@ -324,9 +326,9 @@ export function CarPhotoGallery({ images, carTitle, badges }: CarPhotoGalleryPro
                   aria-current={selected ? 'true' : undefined}
                   data-testid={`gallery-thumb-${idx}`}
                   className={cn(
-                    'relative aspect-[4/3] rounded-[6px] overflow-hidden border transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal',
+                    'relative aspect-[4/3] rounded-[6px] overflow-hidden border transition-[transform,opacity] duration-150 ease-out active:scale-[0.97] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal',
                     selected
-                      ? 'border-signal ring-2 ring-signal/35'
+                      ? 'border-signal ring-2 ring-signal/35 opacity-100'
                       : 'border-line opacity-80 hover:opacity-100 hover:border-midnight/40',
                   )}
                 >
@@ -352,7 +354,7 @@ export function CarPhotoGallery({ images, carTitle, badges }: CarPhotoGalleryPro
               aria-modal="true"
               aria-label={`${carTitle} full-screen photo viewer`}
               data-testid="photo-lightbox"
-              className="fixed inset-0 z-[70] bg-midnight text-bone flex flex-col select-none"
+              className="fixed inset-0 z-[70] bg-midnight text-bone flex flex-col select-none animate-scrim-in"
             >
               {/* Top bar */}
               <div className="px-4 sm:px-6 py-3 border-b border-line-dark flex items-center justify-between gap-3">
@@ -413,7 +415,7 @@ export function CarPhotoGallery({ images, carTitle, badges }: CarPhotoGalleryPro
                     onClick={() => setLightboxOpen(false)}
                     aria-label="Close photo viewer"
                     data-testid="lightbox-close"
-                    className="ml-1 inline-flex items-center justify-center w-10 h-10 rounded-[8px] bg-graphite text-white hover:bg-signal transition-colors cursor-pointer"
+                    className="ml-1 tactile-btn tactile-btn-dark inline-flex items-center justify-center w-10 h-10 rounded-[8px] bg-graphite text-white hover:bg-signal active:scale-95 cursor-pointer"
                   >
                     <X className="w-5 h-5" aria-hidden="true" />
                   </button>
@@ -438,7 +440,7 @@ export function CarPhotoGallery({ images, carTitle, badges }: CarPhotoGalleryPro
                       onClick={() => goToIndex(activeIndex - 1)}
                       aria-label="Previous photo"
                       data-testid="lightbox-prev"
-                      className="absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 z-20 inline-flex items-center justify-center w-11 h-11 rounded-[8px] bg-graphite/90 border border-line-dark text-white hover:bg-signal transition-colors cursor-pointer"
+                      className="absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 z-20 inline-flex items-center justify-center w-11 h-11 rounded-[8px] bg-graphite/90 border border-line-dark text-white hover:bg-signal active:scale-95 transition-transform duration-150 cursor-pointer"
                     >
                       <ChevronLeft className="w-6 h-6" aria-hidden="true" />
                     </button>
@@ -447,7 +449,7 @@ export function CarPhotoGallery({ images, carTitle, badges }: CarPhotoGalleryPro
                       onClick={() => goToIndex(activeIndex + 1)}
                       aria-label="Next photo"
                       data-testid="lightbox-next"
-                      className="absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 z-20 inline-flex items-center justify-center w-11 h-11 rounded-[8px] bg-graphite/90 border border-line-dark text-white hover:bg-signal transition-colors cursor-pointer"
+                      className="absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 z-20 inline-flex items-center justify-center w-11 h-11 rounded-[8px] bg-graphite/90 border border-line-dark text-white hover:bg-signal active:scale-95 transition-transform duration-150 cursor-pointer"
                     >
                       <ChevronRight className="w-6 h-6" aria-hidden="true" />
                     </button>

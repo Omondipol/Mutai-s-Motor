@@ -1,7 +1,7 @@
 import React from 'react';
 import { FileCheck2, Landmark, ShieldCheck, Wrench } from 'lucide-react';
 import { siteConfig, type WhyBuyPoint } from '../../config/site.config';
-import { Card, Container, SectionHeading } from '../ui';
+import { Card, Container, Reveal, SectionHeading } from '../ui';
 
 function PointIcon({ icon }: { icon: WhyBuyPoint['icon'] }) {
   const className = 'w-5 h-5 text-brass';
@@ -19,8 +19,9 @@ function PointIcon({ icon }: { icon: WhyBuyPoint['icon'] }) {
 
 export function WhyBuySection() {
   return (
-    <section className="bg-midnight text-white py-14 sm:py-20 border-y border-line-dark">
-      <Container className="space-y-8 sm:space-y-10">
+    <section className="surface-midnight text-white">
+      <div aria-hidden="true" className="hairline-brass" />
+      <Container className="py-12 sm:py-20 space-y-8 sm:space-y-12">
         <SectionHeading
           tone="dark"
           eyebrow={`Run by ${siteConfig.owner}`}
@@ -28,20 +29,29 @@ export function WhyBuySection() {
           description="Plain dealing, honest inspection notes, and support that stays reachable after you collect your keys."
         />
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {siteConfig.home.whyBuyPoints.map((point) => (
-            <Card key={point.title} tone="dark" padding="md" className="flex flex-col gap-3.5">
-              <div className="inline-flex items-center justify-center w-10 h-10 rounded-[8px] bg-midnight border border-line-dark">
-                <PointIcon icon={point.icon} />
-              </div>
-              <h3 className="font-heading font-semibold text-base leading-snug text-white">
-                {point.title}
-              </h3>
-              <p className="text-sm leading-relaxed text-steel">{point.body}</p>
-            </Card>
-          ))}
-        </div>
+        <Reveal>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {siteConfig.home.whyBuyPoints.map((point) => (
+              <Card
+                key={point.title}
+                tone="dark"
+                padding="md"
+                interactive
+                className="flex flex-col gap-4"
+              >
+                <div className="inline-flex items-center justify-center w-10 h-10 rounded-[8px] bg-midnight border border-line-dark">
+                  <PointIcon icon={point.icon} />
+                </div>
+                <h3 className="font-heading font-semibold text-base leading-snug text-white">
+                  {point.title}
+                </h3>
+                <p className="text-sm leading-relaxed text-steel">{point.body}</p>
+              </Card>
+            ))}
+          </div>
+        </Reveal>
       </Container>
+      <div aria-hidden="true" className="hairline-brass" />
     </section>
   );
 }

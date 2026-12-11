@@ -5,16 +5,16 @@ import { Container } from '../ui';
 
 export function TrustStrip() {
   return (
-    <section aria-label="Showroom assurances" className="bg-surface border-b border-line">
-      <Container className="py-4 sm:py-5">
-        <ul className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+    <section aria-label="Showroom assurances" className="surface-white border-b border-line">
+      <Container className="py-4 sm:py-6">
+        <ul className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-0 lg:divide-x lg:divide-line">
           {siteConfig.home.trustFacts.map((fact) => (
             <li
               key={fact}
-              className="flex items-center gap-2.5 text-sm font-medium text-midnight"
+              className="flex items-center gap-3 text-sm font-medium text-midnight lg:px-6 lg:first:pl-0 lg:last:pr-0"
             >
               <span
-                className="inline-flex items-center justify-center w-5 h-5 rounded-[4px] bg-bone border border-brass/50 text-brass-dark shrink-0"
+                className="inline-flex items-center justify-center w-6 h-6 rounded-[6px] bg-bone border border-brass/50 text-brass-dark shrink-0"
                 aria-hidden="true"
               >
                 <Check className="w-3.5 h-3.5 stroke-[2.5]" />

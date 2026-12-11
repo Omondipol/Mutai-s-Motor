@@ -78,7 +78,7 @@ export function CompareFloatingBar() {
         role="region"
         aria-label="Selected cars for comparison"
         data-testid="compare-floating-bar"
-        className="fixed inset-x-0 bottom-0 z-40 bg-midnight text-bone border-t border-line-dark shadow-header"
+        className="fixed inset-x-0 bottom-0 z-40 bg-midnight text-bone border-t border-line-dark shadow-header animate-bar-rise"
       >
         <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -121,7 +121,7 @@ export function CompareFloatingBar() {
               type="button"
               onClick={clearCompare}
               data-testid="compare-bar-clear"
-              className="px-3 py-2 text-xs sm:text-sm font-medium text-steel hover:text-white transition-colors cursor-pointer"
+              className="px-3 py-2 text-xs sm:text-sm font-medium text-steel hover:text-white cursor-pointer"
             >
               Clear
             </button>
@@ -152,10 +152,10 @@ export function CompareFloatingBar() {
                 type="button"
                 aria-label="Close comparison"
                 onClick={() => setModalOpen(false)}
-                className="absolute inset-0 bg-midnight/70 cursor-pointer"
+                className="absolute inset-0 bg-midnight/70 cursor-pointer animate-scrim-in"
               />
 
-              <div className="relative z-10 w-full max-w-5xl max-h-[90dvh] bg-surface rounded-[8px] border border-line shadow-header flex flex-col overflow-hidden animate-fade-in">
+              <div className="relative z-10 w-full max-w-5xl max-h-[90dvh] bg-surface rounded-[8px] border border-line shadow-header flex flex-col overflow-hidden animate-modal-pop">
                 <div className="px-4 sm:px-6 py-4 bg-midnight text-bone border-b border-line-dark flex items-center justify-between gap-4">
                   <div>
                     <h2 className="font-heading font-semibold text-lg text-white">
@@ -211,7 +211,7 @@ export function CompareFloatingBar() {
                                 <AppLink
                                   href={`/cars/${car.slug}`}
                                   onClick={() => setModalOpen(false)}
-                                  className="block font-heading font-semibold text-sm text-midnight hover:text-signal transition-colors"
+                                  className="block font-heading font-semibold text-sm text-midnight hover:text-signal"
                                 >
                                   {title}
                                 </AppLink>

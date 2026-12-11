@@ -3,7 +3,7 @@ import { ArrowRight, CheckCircle2, FileCheck2, Landmark, Phone, ShieldCheck, Wre
 import { siteConfig } from '../config/site.config';
 import { buildWhatsAppUrl } from '../lib/format';
 import { AppLink } from '../lib/router';
-import { ButtonLink, Card, Container, SectionHeading, WhatsAppIcon } from '../components/ui';
+import { ButtonLink, Card, Container, Reveal, SectionHeading, WhatsAppIcon } from '../components/ui';
 
 const STANDARDS = [
   {
@@ -37,16 +37,16 @@ const POPULAR_SEARCHES = [
 
 export function AboutPage() {
   return (
-    <div className="bg-bone animate-fade-in">
+    <div className="surface-bone animate-fade-in">
       {/* Intro band */}
-      <section className="bg-midnight text-bone border-b border-line-dark py-12 sm:py-16">
-        <Container>
+      <section className="surface-midnight text-bone">
+        <Container className="py-12 sm:py-16">
           <div className="max-w-3xl space-y-4">
-            <div className="inline-flex items-center gap-2 text-xs font-medium tracking-[0.04em] text-brass">
+            <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.06em] uppercase text-brass">
               <span className="inline-block w-6 h-[2px] bg-brass" aria-hidden="true" />
               <span>About {siteConfig.name}</span>
             </div>
-            <h1 className="font-heading font-semibold text-[30px] sm:text-[40px] leading-[1.14] tracking-[-0.02em] text-white">
+            <h1 className="font-heading font-bold text-[32px] sm:text-[40px] leading-[1.12] tracking-[-0.025em] text-white">
               An independent car dealer in Nakuru built on plain dealing
             </h1>
             <p className="text-[15px] sm:text-base leading-relaxed text-steel">
@@ -57,13 +57,14 @@ export function AboutPage() {
             </p>
           </div>
         </Container>
+        <div aria-hidden="true" className="hairline-brass" />
       </section>
 
       {/* Story & local focus */}
-      <section className="py-12 sm:py-16">
+      <section className="surface-bone py-12 sm:py-16">
         <Container>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            <div className="lg:col-span-7 space-y-5">
+            <div className="lg:col-span-7 space-y-6">
               <SectionHeading
                 eyebrow="How we work"
                 title="Honest cars for Nakuru and Rift Valley roads"
@@ -101,16 +102,16 @@ export function AboutPage() {
                     <li key={item.href}>
                       <AppLink
                         href={item.href}
-                        className="group flex items-center justify-between gap-3 py-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal rounded-[4px]"
+                        className="group flex items-center justify-between gap-4 py-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal rounded-[4px]"
                       >
                         <div className="min-w-0">
-                          <p className="font-heading font-semibold text-sm text-midnight group-hover:text-signal transition-colors">
+                          <p className="font-heading font-semibold text-sm text-midnight group-hover:text-signal">
                             {item.label}
                           </p>
-                          <p className="text-xs text-ink-secondary mt-0.5">{item.note}</p>
+                          <p className="text-xs text-ink-secondary mt-1">{item.note}</p>
                         </div>
                         <ArrowRight
-                          className="w-4 h-4 text-ink-secondary group-hover:text-signal shrink-0 transition-colors"
+                          className="w-4 h-4 text-ink-secondary group-hover:text-signal group-hover:translate-x-0.5 shrink-0 transition-transform duration-150 ease-out"
                           aria-hidden="true"
                         />
                       </AppLink>
@@ -124,37 +125,41 @@ export function AboutPage() {
       </section>
 
       {/* Four standards */}
-      <section className="bg-surface border-y border-line py-12 sm:py-16">
-        <Container className="space-y-8">
+      <section className="surface-white">
+        <div aria-hidden="true" className="hairline-brass" />
+        <Container className="py-12 sm:py-16 space-y-8">
           <SectionHeading
             eyebrow="Our yard standards"
             title="What you can expect on every purchase"
             description="No sales pressure, no surprise fees, and clear paperwork from the first call to handover."
           />
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            {STANDARDS.map((item) => {
-              const Icon = item.icon;
-              return (
-                <Card key={item.title} padding="md" className="bg-bone border-line shadow-none space-y-3">
-                  <div className="inline-flex items-center justify-center w-10 h-10 rounded-[8px] bg-midnight text-brass">
-                    <Icon className="w-5 h-5" aria-hidden="true" />
-                  </div>
-                  <h3 className="font-heading font-semibold text-base text-midnight">
-                    {item.title}
-                  </h3>
-                  <p className="text-sm leading-relaxed text-ink-secondary">{item.body}</p>
-                </Card>
-              );
-            })}
-          </div>
+          <Reveal>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              {STANDARDS.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Card key={item.title} padding="md" className="bg-bone border-line shadow-rest space-y-4">
+                    <div className="inline-flex items-center justify-center w-10 h-10 rounded-[8px] bg-midnight text-brass">
+                      <Icon className="w-5 h-5" aria-hidden="true" />
+                    </div>
+                    <h3 className="font-heading font-semibold text-base text-midnight">
+                      {item.title}
+                    </h3>
+                    <p className="text-sm leading-relaxed text-ink-secondary">{item.body}</p>
+                  </Card>
+                );
+              })}
+            </div>
+          </Reveal>
         </Container>
+        <div aria-hidden="true" className="hairline-brass" />
       </section>
 
       {/* Closing CTA */}
-      <section className="py-12 sm:py-16">
+      <section className="surface-bone py-12 sm:py-16">
         <Container>
-          <Card tone="dark" padding="lg" className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+          <Card tone="dark" padding="lg" className="surface-midnight shadow-dark-hover flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
             <div className="space-y-2 max-w-xl">
               <div className="inline-flex items-center gap-2 text-xs font-medium text-brass">
                 <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -169,7 +174,7 @@ export function AboutPage() {
               </p>
             </div>
 
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 shrink-0">
               <ButtonLink href="/cars" variant="primary" size="lg">
                 Browse available cars
               </ButtonLink>

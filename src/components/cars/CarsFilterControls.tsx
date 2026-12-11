@@ -38,7 +38,7 @@ function FacetChoiceList<T extends string>({
 }: FacetChoiceListProps<T>) {
   return (
     <fieldset className="space-y-2">
-      <legend className="text-xs font-semibold uppercase tracking-[0.04em] text-ink-secondary">
+      <legend className="text-xs font-semibold text-ink-secondary">
         {label}
       </legend>
       <div className="space-y-1">
@@ -53,7 +53,7 @@ function FacetChoiceList<T extends string>({
               aria-pressed={isSelected}
               data-testid={`${testIdPrefix}-${option.toLowerCase().replace(/\s+/g, '-')}`}
               className={cn(
-                'w-full min-h-[38px] px-3 py-1.5 rounded-[8px] border text-sm flex items-center justify-between gap-2 text-left transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal',
+                'w-full min-h-[38px] px-3 py-1.5 rounded-[8px] border text-sm flex items-center justify-between gap-2 text-left active:scale-[0.985] transition-transform duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal',
                 isSelected
                   ? 'bg-midnight text-bone border-midnight font-medium'
                   : 'bg-surface text-midnight border-transparent hover:bg-bone hover:border-line',
@@ -171,7 +171,7 @@ export function CarsFilterControls({
 
       {/* Price range (slider + typed inputs) */}
       <div className="pt-5 border-t border-line space-y-2.5">
-        <p className="text-xs font-semibold uppercase tracking-[0.04em] text-ink-secondary">
+        <p className="text-xs font-semibold text-ink-secondary">
           Price range
         </p>
         <PriceRangeFilter
@@ -185,7 +185,7 @@ export function CarsFilterControls({
 
       {/* Year range */}
       <div className="pt-5 border-t border-line space-y-2.5">
-        <p className="text-xs font-semibold uppercase tracking-[0.04em] text-ink-secondary">
+        <p className="text-xs font-semibold text-ink-secondary">
           Year range
         </p>
         <div className="grid grid-cols-2 gap-2.5">
@@ -225,7 +225,7 @@ export function CarsFilterControls({
 
       {/* Mileage range */}
       <div className="pt-5 border-t border-line space-y-2.5">
-        <p className="text-xs font-semibold uppercase tracking-[0.04em] text-ink-secondary">
+        <p className="text-xs font-semibold text-ink-secondary">
           Mileage (km)
         </p>
         <div className="grid grid-cols-2 gap-2.5">
@@ -354,7 +354,7 @@ export function CarsFilterControls({
             onClick={() => update({ includeSold: !filters.includeSold })}
             data-testid="filter-include-sold"
             className={cn(
-              'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal',
+              'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal',
               filters.includeSold
                 ? 'bg-signal border-signal'
                 : 'bg-[#D6D1C7] border-[#C9C3B8]',
@@ -362,7 +362,7 @@ export function CarsFilterControls({
           >
             <span
               className={cn(
-                'inline-block h-4 w-4 rounded-full bg-surface shadow-xs transition-transform',
+                'inline-block h-4 w-4 rounded-full bg-surface shadow-xs transition-transform duration-150 ease-out',
                 filters.includeSold ? 'translate-x-5.5' : 'translate-x-0.5',
               )}
             />

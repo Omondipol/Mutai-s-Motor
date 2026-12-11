@@ -39,18 +39,18 @@ export function HeroSection({ cars }: HeroSectionProps) {
   };
 
   return (
-    <section className="bg-midnight text-white py-7 sm:py-14 lg:py-16 border-b border-line-dark">
-      <Container className="space-y-6 sm:space-y-8 lg:space-y-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-stretch">
+    <section className="surface-midnight text-white">
+      <Container className="pt-6 pb-10 sm:py-16 space-y-6 sm:space-y-8">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-stretch">
           {/* Left column: Headline, copy, search card, primary CTAs */}
-          <div className="lg:col-span-7 flex flex-col justify-center space-y-5 sm:space-y-6">
-            <div className="space-y-3 sm:space-y-4">
-              <div className="inline-flex items-center gap-2 text-xs font-medium tracking-[0.04em] text-brass">
+          <div className="lg:col-span-7 flex flex-col justify-center space-y-4 sm:space-y-6 animate-fade-in">
+            <div className="space-y-2 sm:space-y-4">
+              <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.06em] uppercase text-brass">
                 <span className="inline-block w-6 h-[2px] bg-brass" aria-hidden="true" />
                 <span>Karibu &middot; {siteConfig.city}, {siteConfig.country}</span>
               </div>
 
-              <h1 className="font-heading font-semibold text-[30px] sm:text-[40px] lg:text-[44px] leading-[1.12] tracking-[-0.02em] text-white">
+              <h1 className="font-heading font-bold text-[32px] sm:text-[42px] lg:text-[48px] leading-[1.1] tracking-[-0.025em] text-white">
                 {siteConfig.home.heroHeadline}
               </h1>
 
@@ -60,11 +60,11 @@ export function HeroSection({ cars }: HeroSectionProps) {
             </div>
 
             {/* Search Card */}
-            <Card padding="sm" className="sm:p-5 bg-surface border-line text-midnight">
+            <Card padding="sm" className="sm:p-6 bg-surface border-line text-midnight shadow-[0_14px_34px_rgba(0,0,0,0.28)]">
               <form
                 onSubmit={handleSubmit}
                 aria-label="Search cars in stock"
-                className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 items-end"
+                className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end"
               >
                 <Select
                   label="Make"
@@ -94,7 +94,7 @@ export function HeroSection({ cars }: HeroSectionProps) {
                   }))}
                 />
 
-                <div className="sm:col-span-3 pt-1">
+                <div className="sm:col-span-3 pt-2">
                   <Button
                     type="submit"
                     variant="dark"
@@ -109,7 +109,7 @@ export function HeroSection({ cars }: HeroSectionProps) {
             </Card>
 
             {/* Two CTA buttons directly beneath search card */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
               <ButtonLink
                 href="/cars"
                 variant="primary"
@@ -134,8 +134,8 @@ export function HeroSection({ cars }: HeroSectionProps) {
           </div>
 
           {/* Right column: Large placeholder car photo area */}
-          <div className="lg:col-span-5 flex flex-col">
-            <div className="relative flex-1 aspect-[16/10] sm:aspect-[16/9] lg:aspect-auto lg:min-h-[420px] rounded-[8px] overflow-hidden border border-line-dark bg-graphite flex flex-col">
+          <div className="lg:col-span-5 flex flex-col animate-fade-in">
+            <div className="relative flex-1 aspect-[16/10] sm:aspect-[16/9] lg:aspect-auto lg:min-h-[420px] rounded-[8px] overflow-hidden border border-line-dark bg-graphite shadow-[0_16px_38px_rgba(0,0,0,0.42)] flex flex-col">
               <div className="relative flex-1 min-h-0">
                 <ProgressiveImage
                   src={getCarImageUrl(siteConfig.home.heroImageKey, 900)}
@@ -149,10 +149,14 @@ export function HeroSection({ cars }: HeroSectionProps) {
                   tone="dark"
                   fallbackLabel="Mutai Motors Nakuru Forecourt"
                 />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-midnight/75 via-midnight/20 to-transparent"
+                />
               </div>
-              <div className="relative z-20 bg-midnight/95 border-t border-line-dark px-4 py-3.5 sm:px-5 sm:py-4">
+              <div className="relative z-20 bg-midnight/95 border-t border-line-dark px-4 py-4 sm:px-6">
                 <p className="text-xs font-medium text-brass">{siteConfig.name} — {siteConfig.city}</p>
-                <p className="mt-0.5 text-sm text-bone">
+                <p className="mt-1 text-sm text-bone">
                   Open {siteConfig.hours.summary} &middot; Inspect before you pay
                 </p>
               </div>
@@ -160,6 +164,7 @@ export function HeroSection({ cars }: HeroSectionProps) {
           </div>
         </div>
       </Container>
+      <div aria-hidden="true" className="hairline-brass" />
     </section>
   );
 }

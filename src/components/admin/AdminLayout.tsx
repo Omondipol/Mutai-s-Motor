@@ -144,7 +144,7 @@ export function AdminLayout({
 
             <AppLink
               href="/"
-              className="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-[8px] border border-line-dark bg-graphite text-xs sm:text-sm font-medium text-bone hover:border-steel transition-colors"
+              className="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-[8px] border border-line-dark bg-graphite text-xs sm:text-sm font-medium text-bone hover:border-steel active:scale-[0.98] transition-transform duration-150"
               data-testid="admin-view-site"
             >
               <ExternalLink className="w-4 h-4 text-brass shrink-0" aria-hidden="true" />
@@ -156,7 +156,7 @@ export function AdminLayout({
               onClick={() => void onLogout()}
               disabled={loggingOut}
               data-testid="admin-logout-btn"
-              className="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-[8px] border border-line-dark bg-midnight text-xs sm:text-sm font-medium text-bone hover:bg-graphite disabled:opacity-60 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-[8px] border border-line-dark bg-midnight text-xs sm:text-sm font-medium text-bone hover:bg-graphite active:scale-[0.98] disabled:opacity-60 transition-transform duration-150 cursor-pointer"
             >
               <LogOut className="w-4 h-4 text-steel shrink-0" aria-hidden="true" />
               <span>{loggingOut ? 'Logging out...' : 'Log out'}</span>
@@ -181,7 +181,7 @@ export function AdminLayout({
                   href={item.href}
                   data-testid={`admin-nav-${item.shortLabel.toLowerCase()}`}
                   className={cn(
-                    'flex items-center justify-between gap-3 min-h-[48px] px-3.5 rounded-[8px] text-sm font-medium transition-colors',
+                    'flex items-center justify-between gap-3 min-h-[48px] px-3.5 rounded-[8px] text-sm font-medium active:scale-[0.985] transition-transform duration-150',
                     active
                       ? 'bg-midnight text-white'
                       : 'text-midnight hover:bg-bone',
@@ -244,7 +244,7 @@ export function AdminLayout({
                       href={item.href}
                       data-testid={`admin-mobile-nav-${item.shortLabel.toLowerCase()}`}
                       className={cn(
-                        'relative flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors',
+                        'relative flex flex-col items-center justify-center gap-1 text-[11px] font-medium active:scale-95 transition-transform duration-150',
                         active ? 'text-white bg-graphite/80' : 'text-steel hover:text-white',
                       )}
                     >

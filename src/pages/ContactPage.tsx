@@ -8,15 +8,16 @@ import { VisitUsSection } from '../components/home/VisitUsSection';
 
 export function ContactPage() {
   return (
-    <div className="bg-bone">
+    <div className="surface-bone animate-fade-in">
       {/* Dark intro band */}
-      <section className="bg-midnight text-bone border-b border-line-dark py-10 sm:py-14">
-        <Container>
-          <div className="max-w-2xl space-y-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brass">
-              Contact Mutai Motors
-            </p>
-            <h1 className="font-heading font-bold text-3xl sm:text-4xl text-white tracking-tight">
+      <section className="surface-midnight text-bone">
+        <Container className="py-12 sm:py-16">
+          <div className="max-w-2xl space-y-4">
+            <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.06em] uppercase text-brass">
+              <span className="inline-block w-6 h-[2px] bg-brass" aria-hidden="true" />
+              <span>Contact Mutai Motors</span>
+            </div>
+            <h1 className="font-heading font-bold text-[32px] sm:text-[40px] leading-[1.12] tracking-[-0.025em] text-white">
               Speak directly with Joseph in Nakuru
             </h1>
             <p className="text-base text-steel leading-relaxed">
@@ -25,14 +26,15 @@ export function ContactPage() {
             </p>
           </div>
         </Container>
+        <div aria-hidden="true" className="hairline-brass" />
       </section>
 
       {/* Main grid: Enquiry form + Direct contact details */}
-      <section className="py-10 sm:py-14">
+      <section className="surface-bone py-12 sm:py-16">
         <Container>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             <div className="lg:col-span-7">
-              <Card padding="lg" className="space-y-5">
+              <Card padding="lg" className="space-y-6">
                 <SectionHeading
                   title="Send us a message"
                   description="Leave your Kenyan phone number and message. We will call you back within a few hours during opening times."
@@ -41,13 +43,13 @@ export function ContactPage() {
               </Card>
             </div>
 
-            <div className="lg:col-span-5 space-y-5">
-              <Card padding="lg" className="space-y-5">
+            <div className="lg:col-span-5 space-y-6">
+              <Card padding="lg" className="space-y-6">
                 <h2 className="font-heading font-semibold text-lg text-midnight">
                   Fastest ways to reach us
                 </h2>
 
-                <div className="space-y-3">
+                <div className="space-y-4">
                   <ButtonLink
                     href={buildWhatsAppUrl()}
                     target="_blank"
@@ -72,7 +74,7 @@ export function ContactPage() {
                 </div>
 
                 <dl className="pt-4 border-t border-line space-y-4 text-sm">
-                  <div className="flex items-start gap-3">
+                  <div className="flex items-start gap-4">
                     <MapPin className="w-5 h-5 text-brass-dark shrink-0 mt-0.5" aria-hidden="true" />
                     <div>
                       <dt className="font-medium text-midnight">Showroom location</dt>
@@ -82,7 +84,7 @@ export function ContactPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-start gap-3">
+                  <div className="flex items-start gap-4">
                     <Clock className="w-5 h-5 text-brass-dark shrink-0 mt-0.5" aria-hidden="true" />
                     <div>
                       <dt className="font-medium text-midnight">Opening hours</dt>
@@ -91,7 +93,7 @@ export function ContactPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-start gap-3">
+                  <div className="flex items-start gap-4">
                     <Mail className="w-5 h-5 text-brass-dark shrink-0 mt-0.5" aria-hidden="true" />
                     <div>
                       <dt className="font-medium text-midnight">Email</dt>
@@ -108,7 +110,7 @@ export function ContactPage() {
                 </dl>
               </Card>
 
-              <Card padding="md" className="bg-surface border-line space-y-2.5">
+              <Card padding="md" className="bg-surface border-line space-y-4">
                 <h3 className="font-heading font-semibold text-base text-midnight">
                   Want to drive a car before deciding?
                 </h3>
@@ -116,7 +118,7 @@ export function ContactPage() {
                   Book a dedicated time slot so we have the vehicle parked out front and ready when
                   you arrive in Nakuru.
                 </p>
-                <div className="pt-1">
+                <div>
                   <ButtonLink href="/test-drive" variant="secondary" size="sm">
                     Book a test drive
                   </ButtonLink>

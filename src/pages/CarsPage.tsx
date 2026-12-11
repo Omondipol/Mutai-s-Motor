@@ -89,16 +89,16 @@ export function CarsPage() {
   const sourcingWhatsAppHref = buildWhatsAppUrl(buildSourcingWhatsAppMessage(filters));
 
   return (
-    <div className="animate-fade-in pb-24">
+    <div className="surface-bone animate-fade-in pb-24">
       {/* Page header band */}
-      <section className="bg-surface border-b border-line py-8 sm:py-10">
-        <Container className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+      <section className="surface-white">
+        <Container className="py-8 sm:py-12 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
           <div className="space-y-2 max-w-2xl">
-            <div className="inline-flex items-center gap-2 text-xs font-medium tracking-[0.04em] text-brass-dark">
+            <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.06em] uppercase text-brass-dark">
               <span className="inline-block w-5 h-[2px] bg-brass" aria-hidden="true" />
               <span>Nakuru showroom stock</span>
             </div>
-            <h1 className="font-heading font-semibold text-[26px] sm:text-[34px] leading-[1.15] tracking-[-0.02em] text-midnight">
+            <h1 className="font-heading font-bold text-[28px] sm:text-[36px] leading-[1.14] tracking-[-0.025em] text-midnight">
               Available cars
             </h1>
             <p className="text-[15px] text-ink-secondary leading-relaxed">
@@ -115,7 +115,7 @@ export function CarsPage() {
               aria-pressed={savedOnly}
               data-testid="toggle-saved-only"
               className={cn(
-                'inline-flex items-center gap-2 self-start sm:self-auto min-h-[40px] px-3.5 py-2 rounded-[8px] border text-sm font-medium transition-colors cursor-pointer',
+                'tactile-btn inline-flex items-center gap-2 self-start sm:self-auto min-h-[40px] px-4 py-2 rounded-[8px] border text-sm font-medium shadow-rest hover:-translate-y-0.5 hover:shadow-hover active:translate-y-px active:scale-[0.98] active:shadow-pressed cursor-pointer',
                 savedOnly
                   ? 'bg-signal text-white border-signal'
                   : 'bg-bone text-midnight border-line hover:border-midnight',
@@ -126,20 +126,21 @@ export function CarsPage() {
             </button>
           ) : null}
         </Container>
+        <div aria-hidden="true" className="hairline-brass" />
       </section>
 
       {/* Main layout: desktop left filter sidebar + right results column */}
-      <section className="py-6 sm:py-8">
+      <section className="py-8">
         <Container>
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
             {/* Desktop filter sidebar */}
             <aside
               aria-label="Vehicle filters"
-              className="hidden lg:block lg:col-span-3"
+              className="hidden lg:block lg:col-span-3 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto"
               data-testid="desktop-filter-sidebar"
             >
-              <Card padding="md" className="space-y-5">
-                <div className="flex items-center justify-between gap-2 pb-3 border-b border-line">
+              <Card padding="md" className="space-y-6">
+                <div className="flex items-center justify-between gap-2 pb-4 border-b border-line">
                   <div className="flex items-center gap-2">
                     <h2 className="font-heading font-semibold text-base text-midnight">Filters</h2>
                     {activeFilterCount > 0 ? (
@@ -169,16 +170,16 @@ export function CarsPage() {
             </aside>
 
             {/* Right results area */}
-            <div className="lg:col-span-9 space-y-5">
+            <div className="lg:col-span-9 space-y-6">
               {/* Top results toolbar */}
-              <div className="bg-surface border border-line rounded-[8px] px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                <div className="flex flex-wrap items-center justify-between sm:justify-start gap-3">
+              <div className="bg-surface border border-line rounded-[8px] shadow-rest px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div className="flex flex-wrap items-center justify-between sm:justify-start gap-4">
                   {/* Mobile Filters button (opens bottom sheet) */}
                   <button
                     type="button"
                     onClick={() => setMobileSheetOpen(true)}
                     data-testid="mobile-filters-trigger"
-                    className="lg:hidden inline-flex items-center gap-2 min-h-[40px] px-3.5 py-2 rounded-[8px] bg-midnight text-bone text-sm font-medium cursor-pointer hover:bg-graphite transition-colors"
+                    className="lg:hidden tactile-btn tactile-btn-dark inline-flex items-center gap-2 min-h-[40px] px-4 py-2 rounded-[8px] bg-midnight text-bone text-sm font-medium shadow-rest cursor-pointer hover:bg-graphite hover:-translate-y-0.5 active:translate-y-px active:scale-[0.98]"
                   >
                     <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
                     <span>Filters</span>
@@ -229,7 +230,7 @@ export function CarsPage() {
                       value={filters.sort}
                       onChange={(e) => handleSortChange(e.target.value as CarSortOption)}
                       data-testid="cars-sort"
-                      className="w-full min-h-[40px] pl-3 pr-9 py-1.5 rounded-[8px] border border-[#D4CFC5] bg-surface text-sm text-midnight appearance-none focus:outline-none focus:border-midnight focus:ring-2 focus:ring-midnight/12 cursor-pointer"
+                      className="w-full min-h-[40px] pl-3 pr-9 py-1.5 rounded-[8px] border border-[#D4CFC5] bg-surface text-sm text-midnight appearance-none focus:outline-none focus:border-midnight focus:ring-2 focus:ring-midnight/15 cursor-pointer"
                     >
                       {CAR_SORT_OPTIONS.map((option) => (
                         <option key={option.value} value={option.value}>
@@ -249,7 +250,7 @@ export function CarsPage() {
               {compareNotice ? (
                 <div
                   role="status"
-                  className="rounded-[8px] border border-brass/50 bg-[#FBF7EE] px-4 py-2.5 text-sm text-midnight"
+                  className="rounded-[8px] border border-brass/50 bg-[#FBF7EE] px-4 py-3 text-sm text-midnight"
                 >
                   {compareNotice}
                 </div>
@@ -260,7 +261,7 @@ export function CarsPage() {
                 <>
                   <h2 className="sr-only">Matching cars in stock</h2>
                   <div
-                    className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5"
+                    className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6"
                     data-testid="cars-grid"
                   >
                     {visibleCars.map((car) => (

@@ -441,7 +441,7 @@ export function SellTradeInForm() {
           type="button"
           onClick={() => fileInputRef.current?.click()}
           disabled={photos.length >= MAX_TRADE_IN_PHOTOS}
-          className="w-full min-h-[112px] rounded-[8px] border-2 border-dashed border-[#CFC9BD] bg-bone/70 hover:bg-bone hover:border-midnight/40 transition-colors p-5 flex flex-col items-center justify-center gap-2 text-center cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          className="tactile-btn w-full min-h-[112px] rounded-[8px] border-2 border-dashed border-[#CFC9BD] bg-bone/70 shadow-rest hover:bg-bone hover:border-midnight/40 hover:-translate-y-0.5 hover:shadow-hover active:translate-y-px active:scale-[0.99] active:shadow-pressed p-6 flex flex-col items-center justify-center gap-2 text-center cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           data-testid="trade-in-upload-trigger"
         >
           <span className="inline-flex items-center justify-center w-11 h-11 rounded-[8px] bg-surface border border-line text-brass-dark">
@@ -486,7 +486,7 @@ export function SellTradeInForm() {
                   type="button"
                   onClick={() => removePhoto(item.id)}
                   aria-label={`Remove photo ${idx + 1}`}
-                  className="absolute top-2 right-2 inline-flex items-center justify-center w-8 h-8 rounded-[6px] bg-midnight/85 text-white hover:bg-signal transition-colors cursor-pointer"
+                  className="tactile-btn tactile-btn-dark absolute top-2 right-2 inline-flex items-center justify-center w-8 h-8 rounded-[6px] bg-midnight/85 text-white hover:bg-signal active:scale-95 cursor-pointer"
                 >
                   <Trash2 className="w-4 h-4" aria-hidden="true" />
                 </button>

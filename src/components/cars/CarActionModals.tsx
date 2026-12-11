@@ -50,10 +50,10 @@ export function CarActionModals({ mode, car, onClose }: CarActionModalsProps) {
         type="button"
         aria-label="Close modal"
         onClick={onClose}
-        className="absolute inset-0 bg-midnight/70 cursor-pointer"
+        className="absolute inset-0 bg-midnight/70 cursor-pointer animate-scrim-in"
       />
 
-      <div className="relative z-10 w-full sm:max-w-lg max-h-[92dvh] bg-surface rounded-t-[16px] sm:rounded-[8px] border border-line shadow-header flex flex-col overflow-hidden animate-fade-in">
+      <div className="relative z-10 w-full sm:max-w-lg max-h-[92dvh] bg-surface rounded-t-[16px] sm:rounded-[8px] border border-line shadow-header flex flex-col overflow-hidden animate-sheet-up sm:animate-modal-pop">
         {/* Header */}
         <div className="px-5 py-4 bg-midnight text-bone border-b border-line-dark flex items-start justify-between gap-4">
           <div className="min-w-0">
@@ -68,7 +68,7 @@ export function CarActionModals({ mode, car, onClose }: CarActionModalsProps) {
             type="button"
             onClick={onClose}
             aria-label="Close form"
-            className="inline-flex items-center justify-center w-10 h-10 rounded-[8px] text-bone hover:bg-graphite cursor-pointer shrink-0"
+            className="inline-flex items-center justify-center w-10 h-10 rounded-[8px] text-bone hover:bg-graphite active:scale-95 transition-transform duration-150 cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </button>

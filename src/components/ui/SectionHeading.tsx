@@ -23,9 +23,9 @@ export function SectionHeading({
   className,
 }: SectionHeadingProps) {
   const headingSizes = {
-    h1: 'text-[28px] sm:text-[36px] lg:text-[42px] leading-[1.15] tracking-[-0.02em]',
-    h2: 'text-[24px] sm:text-[30px] leading-[1.2] tracking-[-0.015em]',
-    h3: 'text-[20px] sm:text-[22px] leading-[1.25] tracking-[-0.01em]',
+    h1: 'text-[32px] sm:text-[40px] lg:text-[48px] font-bold leading-[1.1] tracking-[-0.025em]',
+    h2: 'text-[24px] sm:text-[32px] font-semibold leading-[1.18] tracking-[-0.02em]',
+    h3: 'text-[20px] sm:text-[24px] font-semibold leading-[1.25] tracking-[-0.015em]',
   };
 
   return (
@@ -40,7 +40,7 @@ export function SectionHeading({
         {eyebrow ? (
           <div
             className={cn(
-              'inline-flex items-center gap-2 text-xs font-medium tracking-[0.04em]',
+              'inline-flex items-center gap-2 text-xs font-semibold tracking-[0.06em] uppercase',
               tone === 'dark' ? 'text-brass' : 'text-brass-dark',
             )}
           >
@@ -51,7 +51,7 @@ export function SectionHeading({
 
         <HeadingTag
           className={cn(
-            'font-heading font-semibold',
+            'font-heading',
             headingSizes[HeadingTag],
             tone === 'dark' ? 'text-white' : 'text-midnight',
           )}

@@ -27,12 +27,12 @@ export function Card({
       className={cn(
         'rounded-[8px] border overflow-hidden',
         tone === 'dark'
-          ? 'bg-graphite border-line-dark text-bone'
-          : 'bg-surface border-line text-midnight shadow-card',
+          ? 'bg-graphite border-line-dark text-bone shadow-dark-rest'
+          : 'bg-surface border-line text-midnight shadow-rest',
         interactive &&
           (tone === 'dark'
-            ? 'transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-brass/50'
-            : 'transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-card-hover hover:border-[#CFC8BC]'),
+            ? 'transition-transform duration-200 ease-out hover:-translate-y-0.5 hover:shadow-dark-hover hover:border-brass/50 active:translate-y-0 active:shadow-dark-rest'
+            : 'transition-transform duration-200 ease-out hover:-translate-y-0.5 hover:shadow-hover hover:border-[#CFC8BC] active:translate-y-0 active:shadow-pressed'),
         paddingClasses[padding],
         className,
       )}

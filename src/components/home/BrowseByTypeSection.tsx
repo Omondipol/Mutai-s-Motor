@@ -3,14 +3,15 @@ import { BODY_TYPES, type BodyType } from '../../lib/vehicle-constants';
 import type { SeedCar } from '../../db/seed-data';
 import { buildCarsSearchUrl, getBodyTypeStockCounts } from '../../lib/home-helpers';
 import { AppLink } from '../../lib/router';
-import { Container, SectionHeading } from '../ui';
+import { Container, Reveal, SectionHeading } from '../ui';
 
 interface BrowseByTypeSectionProps {
   cars: SeedCar[];
 }
 
 function BodyTypeIcon({ type }: { type: BodyType }) {
-  const shared = 'w-11 h-7 text-midnight group-hover:text-signal transition-colors';
+  const shared =
+    'w-11 h-7 text-midnight group-hover:text-signal group-hover:translate-x-1 transition-transform duration-200 ease-out';
 
   switch (type) {
     case 'SUV':
@@ -74,36 +75,39 @@ export function BrowseByTypeSection({ cars }: BrowseByTypeSectionProps) {
   const counts = getBodyTypeStockCounts(cars);
 
   return (
-    <section className="py-12 sm:py-16 border-t border-line bg-surface/60">
-      <Container className="space-y-6 sm:space-y-8">
+    <section className="surface-white">
+      <div aria-hidden="true" className="hairline-brass" />
+      <Container className="py-12 sm:py-16 space-y-6 sm:space-y-8">
         <SectionHeading
           eyebrow="Filter quickly"
           title="Browse by type"
           description="Jump straight to the body style that fits your family, business, or Nakuru roads."
         />
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
-          {BODY_TYPES.map((type) => {
-            const count = counts[type];
-            return (
-              <AppLink
-                key={type}
-                href={buildCarsSearchUrl({ bodyType: type })}
-                className="group flex flex-col items-start justify-between gap-4 min-h-[116px] p-4 rounded-[8px] bg-surface border border-line shadow-card hover:-translate-y-0.5 hover:shadow-card-hover hover:border-midnight/30 transition-[transform,box-shadow,border-color] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal"
-              >
-                <BodyTypeIcon type={type} />
-                <div>
-                  <p className="font-heading font-semibold text-sm text-midnight group-hover:text-signal transition-colors">
-                    {type}
-                  </p>
-                  <p className="mt-0.5 text-xs text-ink-secondary tabular-nums">
-                    {count} {count === 1 ? 'car' : 'cars'} in stock
-                  </p>
-                </div>
-              </AppLink>
-            );
-          })}
-        </div>
+        <Reveal>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+            {BODY_TYPES.map((type) => {
+              const count = counts[type];
+              return (
+                <AppLink
+                  key={type}
+                  href={buildCarsSearchUrl({ bodyType: type })}
+                  className="group tactile-btn flex flex-col items-start justify-between gap-4 min-h-[120px] p-4 rounded-[8px] bg-surface border border-line shadow-rest hover:-translate-y-0.5 hover:shadow-hover hover:border-midnight/30 active:translate-y-px active:scale-[0.985] active:shadow-pressed"
+                >
+                  <BodyTypeIcon type={type} />
+                  <div>
+                    <p className="font-heading font-semibold text-sm text-midnight group-hover:text-signal">
+                      {type}
+                    </p>
+                    <p className="mt-1 text-xs text-ink-secondary tabular-nums">
+                      {count} {count === 1 ? 'car' : 'cars'} in stock
+                    </p>
+                  </div>
+                </AppLink>
+              );
+            })}
+          </div>
+        </Reveal>
       </Container>
     </section>
   );

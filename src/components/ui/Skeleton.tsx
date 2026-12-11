@@ -24,14 +24,14 @@ export function CarCardSkeleton() {
   return (
     <Card padding="none" aria-label="Loading vehicle">
       <Skeleton className="w-full aspect-[4/3] rounded-none" />
-      <div className="p-4 sm:p-5 space-y-3">
-        <div className="flex items-center justify-between gap-3">
+      <div className="p-4 sm:p-6 space-y-4">
+        <div className="flex items-center justify-between gap-4">
           <Skeleton className="h-5 w-24 rounded-[6px]" />
           <Skeleton className="h-4 w-20" />
         </div>
         <Skeleton className="h-6 w-3/4" />
         <Skeleton className="h-4 w-2/3" />
-        <div className="pt-3 border-t border-line flex items-center justify-between">
+        <div className="pt-4 border-t border-line flex items-center justify-between">
           <Skeleton className="h-6 w-32" />
           <Skeleton className="h-4 w-16" />
         </div>

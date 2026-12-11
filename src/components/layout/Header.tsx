@@ -57,7 +57,7 @@ export function Header() {
     <>
       <header
         className={cn(
-          'sticky top-0 z-40 bg-midnight text-white border-b transition-[box-shadow,border-color] duration-200',
+          'sticky top-0 z-40 bg-midnight text-white border-b',
           scrolled ? 'border-line-dark shadow-header' : 'border-white/[0.06]',
         )}
       >
@@ -86,7 +86,7 @@ export function Header() {
                   href={link.href}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'relative py-2 text-[13.5px] lg:text-sm font-medium whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brass rounded-[4px]',
+                    'group relative py-2 text-[13.5px] lg:text-sm font-medium whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brass rounded-[4px]',
                     active ? 'text-white' : 'text-bone/80 hover:text-white',
                   )}
                 >
@@ -94,8 +94,10 @@ export function Header() {
                   <span
                     aria-hidden="true"
                     className={cn(
-                      'absolute left-0 right-0 bottom-0 h-[2px] transition-opacity duration-150',
-                      active ? 'bg-brass opacity-100' : 'bg-bone/40 opacity-0',
+                      'absolute left-0 right-0 bottom-0 h-[2px] origin-left transition-[transform,opacity] duration-200 ease-out',
+                      active
+                        ? 'bg-brass opacity-100 scale-x-100'
+                        : 'bg-bone/50 opacity-0 scale-x-0 group-hover:opacity-100 group-hover:scale-x-100',
                     )}
                   />
                 </AppLink>
@@ -124,7 +126,7 @@ export function Header() {
               aria-label="Open menu"
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-navigation-drawer"
-              className="md:hidden inline-flex items-center justify-center w-11 h-11 -mr-1.5 rounded-[8px] text-bone hover:text-white hover:bg-white/10 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass cursor-pointer"
+              className="md:hidden tactile-btn tactile-btn-dark inline-flex items-center justify-center w-11 h-11 -mr-1.5 rounded-[8px] text-bone hover:text-white hover:bg-white/10 active:scale-95 cursor-pointer"
             >
               <Menu className="w-6 h-6" aria-hidden="true" />
             </button>
@@ -140,10 +142,10 @@ export function Header() {
         aria-label="Site navigation"
         aria-hidden={!mobileMenuOpen}
         className={cn(
-          'fixed inset-0 z-50 md:hidden transition-[opacity,visibility] duration-200',
+          'fixed inset-0 z-50 md:hidden transition-opacity duration-200 ease-out',
           mobileMenuOpen
-            ? 'opacity-100 visible pointer-events-auto'
-            : 'opacity-0 invisible pointer-events-none',
+            ? 'opacity-100 pointer-events-auto'
+            : 'opacity-0 pointer-events-none',
         )}
       >
         <div
@@ -154,7 +156,7 @@ export function Header() {
 
         <div
           className={cn(
-            'absolute top-0 right-0 bottom-0 w-[86vw] max-w-[340px] bg-midnight text-white border-l border-line-dark flex flex-col transition-transform duration-200 ease-out',
+            'absolute top-0 right-0 bottom-0 w-[86vw] max-w-[340px] bg-midnight text-white border-l border-line-dark flex flex-col transition-transform duration-240 ease-[cubic-bezier(0.22,1,0.36,1)]',
             mobileMenuOpen ? 'translate-x-0' : 'translate-x-full',
           )}
         >
@@ -174,7 +176,7 @@ export function Header() {
               type="button"
               onClick={() => setMobileMenuOpen(false)}
               aria-label="Close menu"
-              className="inline-flex items-center justify-center w-11 h-11 -mr-1.5 rounded-[8px] text-bone hover:text-white hover:bg-white/10 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass cursor-pointer"
+              className="tactile-btn tactile-btn-dark inline-flex items-center justify-center w-11 h-11 -mr-1.5 rounded-[8px] text-bone hover:text-white hover:bg-white/10 active:scale-95 cursor-pointer"
             >
               <X className="w-6 h-6" aria-hidden="true" />
             </button>
@@ -191,7 +193,7 @@ export function Header() {
                       onClick={() => setMobileMenuOpen(false)}
                       aria-current={active ? 'page' : undefined}
                       className={cn(
-                        'min-h-[56px] py-3 flex items-center justify-between font-heading text-[17px] font-medium transition-colors',
+                        'min-h-[56px] py-3 flex items-center justify-between font-heading text-[17px] font-medium',
                         active ? 'text-white' : 'text-bone/85 hover:text-white',
                       )}
                     >

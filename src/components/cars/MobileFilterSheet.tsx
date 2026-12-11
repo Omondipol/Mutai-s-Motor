@@ -78,11 +78,11 @@ export function MobileFilterSheet({
         type="button"
         aria-label="Close filters"
         onClick={onClose}
-        className="absolute inset-0 bg-midnight/60 cursor-pointer"
+        className="absolute inset-0 bg-midnight/60 cursor-pointer animate-scrim-in"
       />
 
       {/* Bottom sheet panel */}
-      <div className="relative z-10 bg-surface rounded-t-[16px] border-t border-line max-h-[88dvh] flex flex-col shadow-header animate-fade-in">
+      <div className="relative z-10 bg-surface rounded-t-[16px] border-t border-line max-h-[88dvh] flex flex-col shadow-header animate-sheet-up">
         {/* Grab handle */}
         <div className="flex justify-center pt-2.5 pb-1">
           <span className="w-10 h-1 rounded-full bg-line" aria-hidden="true" />
@@ -114,7 +114,7 @@ export function MobileFilterSheet({
               type="button"
               onClick={onClose}
               aria-label="Close filters"
-              className="inline-flex items-center justify-center w-10 h-10 rounded-[8px] text-midnight hover:bg-bone cursor-pointer"
+              className="inline-flex items-center justify-center w-10 h-10 rounded-[8px] text-midnight hover:bg-bone active:scale-95 transition-transform duration-150 cursor-pointer"
             >
               <X className="w-5 h-5" aria-hidden="true" />
             </button>

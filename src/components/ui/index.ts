@@ -12,4 +12,5 @@ export type { SelectProps, SelectOption } from './Select';
 export { Textarea } from './Textarea';
 export type { TextareaProps } from './Textarea';
 export { Skeleton, CarCardSkeleton } from './Skeleton';
+export { Reveal } from './Reveal';
 export { WhatsAppIcon, SocialIcon } from './WhatsAppIcon';
