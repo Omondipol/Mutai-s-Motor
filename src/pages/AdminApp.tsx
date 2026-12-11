@@ -87,23 +87,32 @@ export function AdminApp() {
   }, [authStatus?.authenticated, loadDashboard]);
 
   const handleAuthenticated = (user: AdminUserInfo) => {
-    setAuthStatus({
+    setAuthStatus((prev) => ({
+      ...prev,
       authenticated: true,
       user,
       needsInitialOwnerSetup: false,
-    });
+    }));
   };
 
   const handleLogout = async () => {
+    const cfLogoutUrl =
+      authStatus?.authMethod === 'cloudflare_access' ? authStatus.cloudflareAccess?.logoutUrl : null;
     setLoggingOut(true);
     await logoutAdmin();
     setLoggingOut(false);
     setDashboardData(null);
-    setAuthStatus({
+    setAuthStatus((prev) => ({
+      ...prev,
       authenticated: false,
       user: null,
+      authMethod: null,
       needsInitialOwnerSetup: false,
-    });
+    }));
+    if (cfLogoutUrl && /^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com\/cdn-cgi\/access\/logout$/.test(cfLogoutUrl)) {
+      window.location.assign(cfLogoutUrl);
+      return;
+    }
     navigate('/admin');
   };
 
@@ -121,6 +130,8 @@ export function AdminApp() {
     return (
       <AdminAuthScreen
         needsInitialOwnerSetup={Boolean(authStatus?.needsInitialOwnerSetup)}
+        emailOtpAvailable={Boolean(authStatus?.emailOtpAvailable)}
+        cloudflareAccess={authStatus?.cloudflareAccess}
         onAuthenticated={handleAuthenticated}
       />
     );

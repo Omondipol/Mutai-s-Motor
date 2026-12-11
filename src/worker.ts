@@ -24,13 +24,20 @@ import {
   createAdminAccount,
   createAdminSession,
   deleteAdminSession,
-  getSessionAdminUser,
   LoginLockoutTracker,
   parseCookieHeader,
   SESSION_DURATION_MS,
   signSessionCookieValue,
   verifyPasswordPbkdf2,
 } from './server/admin-auth';
+import {
+  buildAdminAuthStatusResponse,
+  createOtpRequestRateLimiter,
+  handleAdminOtpRequest,
+  handleAdminOtpVerify,
+  resolveAuthenticatedAdminForRequest,
+  type AdminAuthConfigInput,
+} from './server/admin-auth-flow';
 import {
   adaptCloudflareR2BackupStorage,
   getBackupStatusSummary,
@@ -76,6 +83,9 @@ export interface WorkerEnv {
   DEALER_EMAIL?: string;
   RESEND_FROM_EMAIL?: string;
   SESSION_SECRET?: string;
+  CF_ACCESS_TEAM_DOMAIN?: string;
+  CF_ACCESS_AUD?: string;
+  ADMIN_OWNER_EMAIL?: string;
 }
 
 const formRateLimiter = new SlidingWindowRateLimiter({
@@ -87,6 +97,8 @@ const loginLockout = new LoginLockoutTracker({
   windowMs: 15 * 60 * 1000,
   maxFailures: 5,
 });
+
+const otpRateLimiter = createOtpRequestRateLimiter();
 
 const workerImageResizer = createWorkerPassthroughResizer();
 
@@ -201,7 +213,16 @@ async function handleAdminApi(
   const method = request.method.toUpperCase();
   const cookies = parseCookieHeader(request.headers.get('cookie') ?? undefined);
   const sessionToken = cookies[ADMIN_SESSION_COOKIE];
+  const cfAccessJwt = request.headers.get('cf-access-jwt-assertion') ?? undefined;
   const bucket = adaptR2Bucket(env.MEDIA);
+  const authConfig: AdminAuthConfigInput = {
+    sessionSecret: env.SESSION_SECRET,
+    cfAccessTeamDomain: env.CF_ACCESS_TEAM_DOMAIN,
+    cfAccessAud: env.CF_ACCESS_AUD,
+    adminOwnerEmail: env.ADMIN_OWNER_EMAIL,
+    resendApiKey: env.RESEND_API_KEY,
+    resendFromEmail: env.RESEND_FROM_EMAIL,
+  };
 
   if (!['GET', 'HEAD', 'OPTIONS'].includes(method) && !passesAdminCsrfCheck(request, url)) {
     return adminJsonResponse(
@@ -210,18 +231,51 @@ async function handleAdminApi(
     );
   }
 
-  // Auth status
+  // Auth status (checks Mutai session cookie or Cloudflare Access signed JWT)
   if (method === 'GET' && subpath === '/auth/status') {
-    const [user, counts] = await Promise.all([
-      getSessionAdminUser(db, sessionToken, new Date(), env.SESSION_SECRET),
-      countAdminUsersByRole(db),
-    ]);
-    return adminJsonResponse({
-      ok: true,
-      authenticated: Boolean(user),
-      user,
-      needsInitialOwnerSetup: counts.owners === 0,
+    const statusPayload = await buildAdminAuthStatusResponse({
+      db,
+      sessionCookieValue: sessionToken,
+      cfAccessJwtAssertion: cfAccessJwt,
+      config: authConfig,
     });
+    return adminJsonResponse(statusPayload);
+  }
+
+  // Request a 6-digit one-time passcode via Resend email
+  if (method === 'POST' && subpath === '/auth/otp/request') {
+    const body = await readJsonBody(request);
+    if (!body.ok) {
+      return adminJsonResponse({ ok: false, error: 'Invalid request body.' }, 400);
+    }
+    const result = await handleAdminOtpRequest({
+      db,
+      body: body.data,
+      clientIp: getClientIp(request),
+      otpRateLimiter,
+      config: authConfig,
+    });
+    return adminJsonResponse(result.body, result.status);
+  }
+
+  // Verify 6-digit email OTP and establish an admin session cookie
+  if (method === 'POST' && subpath === '/auth/otp/verify') {
+    const body = await readJsonBody(request);
+    if (!body.ok) {
+      return adminJsonResponse({ ok: false, error: 'Invalid request body.' }, 400);
+    }
+    const result = await handleAdminOtpVerify({
+      db,
+      body: body.data,
+      clientIp: getClientIp(request),
+      lockoutTracker: loginLockout,
+      config: authConfig,
+    });
+    return adminJsonResponse(
+      result.body,
+      result.status,
+      result.setCookieHeader ? { 'Set-Cookie': result.setCookieHeader } : undefined,
+    );
   }
 
   // First-time owner setup (locks permanently once 1 owner exists)
@@ -241,9 +295,9 @@ async function handleAdminApi(
 
     const parsed = adminAccountCreateSchema.safeParse(body.data);
     if (!parsed.success) {
-      const fieldErrors = extractFriendlyZodErrors(parsed.error);
+      const friendly = extractFriendlyZodErrors(parsed.error);
       return adminJsonResponse(
-        { ok: false, error: Object.values(fieldErrors)[0] ?? 'Please check the details.', fieldErrors },
+        { ok: false, error: friendly.summary || 'Please check the details.', fieldErrors: friendly.fieldErrors },
         400,
       );
     }
@@ -276,9 +330,9 @@ async function handleAdminApi(
 
     const parsed = adminLoginSchema.safeParse(body.data);
     if (!parsed.success) {
-      const fieldErrors = extractFriendlyZodErrors(parsed.error);
+      const friendly = extractFriendlyZodErrors(parsed.error);
       return adminJsonResponse(
-        { ok: false, error: Object.values(fieldErrors)[0] ?? 'Enter your email and password.', fieldErrors },
+        { ok: false, error: friendly.summary || 'Enter your email and password.', fieldErrors: friendly.fieldErrors },
         400,
       );
     }
@@ -347,8 +401,14 @@ async function handleAdminApi(
     );
   }
 
-  // Strict session gate for every remaining admin route
-  const currentUser = await getSessionAdminUser(db, sessionToken, new Date(), env.SESSION_SECRET);
+  // Strict session / Cloudflare Access gate for every remaining admin route
+  const resolvedAuth = await resolveAuthenticatedAdminForRequest({
+    db,
+    sessionCookieValue: sessionToken,
+    cfAccessJwtAssertion: cfAccessJwt,
+    config: authConfig,
+  });
+  const currentUser = resolvedAuth.user;
   if (!currentUser) {
     return adminJsonResponse(
       { ok: false, error: 'Please sign in to open Mutai Motors admin.' },
@@ -471,9 +531,9 @@ async function handleAdminApi(
       if (!body.ok) return adminJsonResponse({ ok: false, error: 'Invalid request body.' }, 400);
       const parsed = adminAccountCreateSchema.safeParse(body.data);
       if (!parsed.success) {
-        const fieldErrors = extractFriendlyZodErrors(parsed.error);
+        const friendly = extractFriendlyZodErrors(parsed.error);
         return adminJsonResponse(
-          { ok: false, error: Object.values(fieldErrors)[0] ?? 'Check the staff details.', fieldErrors },
+          { ok: false, error: friendly.summary || 'Check the staff details.', fieldErrors: friendly.fieldErrors },
           400,
         );
       }
@@ -483,7 +543,7 @@ async function handleAdminApi(
     }
     const staffDelMatch = /^\/staff\/(\d+)$/.exec(subpath);
     if (method === 'DELETE' && staffDelMatch) {
-      const res = await deleteAdminStaffAccount(db, Number(staffDelMatch[1]), currentUser.id);
+      const res = await deleteAdminStaffAccount(db, currentUser.id, Number(staffDelMatch[1]));
       return adminJsonResponse(res, res.ok ? 200 : 400);
     }
   }

@@ -21,7 +21,16 @@ export interface AdminAccountRow extends AdminUserInfo {
 export interface AdminAuthStatus {
   authenticated: boolean;
   user: AdminUserInfo | null;
+  authMethod?: 'session' | 'cloudflare_access' | null;
   needsInitialOwnerSetup: boolean;
+  emailOtpAvailable?: boolean;
+  cloudflareAccess?: {
+    configured: boolean;
+    teamDomain: string | null;
+    active: boolean;
+    logoutUrl: string | null;
+    unauthorizedEmail: string | null;
+  };
 }
 
 export interface ApiResult<T> {
@@ -93,6 +102,26 @@ export async function loginAdmin(payload: {
   password: string;
 }): Promise<ApiResult<{ user: AdminUserInfo }>> {
   return adminRequest<{ user: AdminUserInfo }>('/api/admin/auth/login', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function requestAdminEmailOtp(payload: {
+  email: string;
+}): Promise<ApiResult<{ message: string }>> {
+  return adminRequest<{ message: string }>('/api/admin/auth/otp/request', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function verifyAdminEmailOtp(payload: {
+  email: string;
+  code: string;
+  name?: string;
+}): Promise<ApiResult<{ user: AdminUserInfo }>> {
+  return adminRequest<{ user: AdminUserInfo }>('/api/admin/auth/otp/verify', {
     method: 'POST',
     body: JSON.stringify(payload),
   });

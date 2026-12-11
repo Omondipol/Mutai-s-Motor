@@ -20,12 +20,19 @@ import {
   createAdminSession,
   createLoginRateLimiter,
   deleteAdminSession,
-  getSessionAdminUser,
   parseCookieHeader,
   signSessionCookieValue,
   verifyPasswordPbkdf2,
   type AuthenticatedAdminUser,
 } from './admin-auth.ts';
+import {
+  buildAdminAuthStatusResponse,
+  createOtpRequestRateLimiter,
+  handleAdminOtpRequest,
+  handleAdminOtpVerify,
+  resolveAuthenticatedAdminForRequest,
+  type AdminAuthConfigInput,
+} from './admin-auth-flow.ts';
 import {
   getBackupStatusSummary,
   getOrCreateLatestBackupDownload,
@@ -59,6 +66,11 @@ export interface CreateAdminRouterDeps {
   bucket: R2StorageBucket;
   backupStorage?: BackupStorageAdapter;
   sessionSecret?: string;
+  cfAccessTeamDomain?: string;
+  cfAccessAud?: string;
+  adminOwnerEmail?: string;
+  resendApiKey?: string;
+  resendFromEmail?: string;
 }
 
 function isTrustedMutationRequest(req: Request): boolean {
@@ -85,10 +97,24 @@ export function createAdminRouter({
   bucket,
   backupStorage,
   sessionSecret,
+  cfAccessTeamDomain,
+  cfAccessAud,
+  adminOwnerEmail,
+  resendApiKey,
+  resendFromEmail,
 }: CreateAdminRouterDeps): express.Router {
   const router = express.Router();
   const lockoutTracker = new LoginLockoutTracker();
   const loginRateLimiter = createLoginRateLimiter();
+  const otpRateLimiter = createOtpRequestRateLimiter();
+  const authConfig: AdminAuthConfigInput = {
+    sessionSecret,
+    cfAccessTeamDomain,
+    cfAccessAud,
+    adminOwnerEmail,
+    resendApiKey,
+    resendFromEmail,
+  };
 
   const photoUpload = multer({
     storage: multer.memoryStorage(),
@@ -123,21 +149,43 @@ export function createAdminRouter({
   const getIp = (req: Request): string =>
     extractClientIpFromHeaders(req.headers, req.ip ?? req.socket.remoteAddress ?? undefined);
 
-  // Check current session & whether initial owner setup is needed
+  // Check current session, Cloudflare Access assertion & whether initial owner setup is needed
   router.get('/auth/status', async (req: Request, res: Response) => {
     const cookies = parseCookieHeader(req.headers.cookie);
-    const sessionId = cookies[ADMIN_SESSION_COOKIE];
-    const [user, counts] = await Promise.all([
-      getSessionAdminUser(db, sessionId, new Date(), sessionSecret),
-      countAdminUsersByRole(db),
-    ]);
-
-    res.json({
-      ok: true,
-      authenticated: Boolean(user),
-      user,
-      needsInitialOwnerSetup: counts.owners === 0,
+    const statusPayload = await buildAdminAuthStatusResponse({
+      db,
+      sessionCookieValue: cookies[ADMIN_SESSION_COOKIE],
+      cfAccessJwtAssertion: req.header('cf-access-jwt-assertion') ?? undefined,
+      config: authConfig,
     });
+    res.json(statusPayload);
+  });
+
+  // Request a 6-digit one-time passcode via email (Resend)
+  router.post('/auth/otp/request', async (req: Request, res: Response) => {
+    const result = await handleAdminOtpRequest({
+      db,
+      body: req.body,
+      clientIp: getIp(req),
+      otpRateLimiter,
+      config: authConfig,
+    });
+    res.status(result.status).json(result.body);
+  });
+
+  // Verify 6-digit email OTP and establish an admin session
+  router.post('/auth/otp/verify', async (req: Request, res: Response) => {
+    const result = await handleAdminOtpVerify({
+      db,
+      body: req.body,
+      clientIp: getIp(req),
+      lockoutTracker,
+      config: authConfig,
+    });
+    if (result.setCookieHeader) {
+      res.setHeader('Set-Cookie', result.setCookieHeader);
+    }
+    res.status(result.status).json(result.body);
   });
 
   // One-time owner account creation — locks permanently once an owner exists
@@ -265,14 +313,19 @@ export function createAdminRouter({
   });
 
   // =========================================================================
-  // STRICT SESSION GATE — No route below works without a valid session cookie
+  // STRICT SESSION / CLOUDFLARE ACCESS GATE — No route below works without auth
   // =========================================================================
   router.use(async (req: AdminRequest, res: Response, next: NextFunction) => {
     const cookies = parseCookieHeader(req.headers.cookie);
     const sessionId = cookies[ADMIN_SESSION_COOKIE];
-    const user = await getSessionAdminUser(db, sessionId, new Date(), sessionSecret);
+    const resolved = await resolveAuthenticatedAdminForRequest({
+      db,
+      sessionCookieValue: sessionId,
+      cfAccessJwtAssertion: req.header('cf-access-jwt-assertion') ?? undefined,
+      config: authConfig,
+    });
 
-    if (!user) {
+    if (!resolved.user) {
       res.status(401).json({
         ok: false,
         error: 'Please sign in to access the Mutai Motors admin area.',
@@ -280,7 +333,7 @@ export function createAdminRouter({
       return;
     }
 
-    req.adminUser = user;
+    req.adminUser = resolved.user;
     req.adminSessionId = sessionId;
     next();
   });

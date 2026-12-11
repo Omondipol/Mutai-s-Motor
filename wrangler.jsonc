@@ -33,10 +33,15 @@
     "crons": ["0 2 * * SUN"]
   },
   // Non-secret runtime configuration (secrets are stored via `wrangler secret put`).
+  // For Cloudflare Zero Trust One-Time PIN login on /admin, set CF_ACCESS_TEAM_DOMAIN,
+  // CF_ACCESS_AUD (Application Audience tag), and optionally ADMIN_OWNER_EMAIL.
   "vars": {
     "R2_PUBLIC_URL": "/media",
     "DEALER_EMAIL": "info@mutaimotors.co.ke",
-    "RESEND_FROM_EMAIL": "Mutai Motors <notifications@mutaimotors.co.ke>"
+    "RESEND_FROM_EMAIL": "Mutai Motors <notifications@mutaimotors.co.ke>",
+    "CF_ACCESS_TEAM_DOMAIN": "",
+    "CF_ACCESS_AUD": "",
+    "ADMIN_OWNER_EMAIL": ""
   }
   // Once mutaimotors.co.ke is added to Cloudflare DNS, uncomment routes below
   // (or attach Custom Domains in Cloudflare Dashboard -> Workers -> Settings -> Domains & Routes):

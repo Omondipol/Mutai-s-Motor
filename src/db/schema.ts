@@ -206,6 +206,26 @@ export const sessions = sqliteTable(
   ],
 );
 
+export const adminLoginCodes = sqliteTable(
+  'admin_login_codes',
+  {
+    id: text('id').primaryKey(),
+    email: text('email').notNull(),
+    codeHash: text('code_hash').notNull(),
+    purpose: text('purpose', { enum: ['login', 'owner_setup'] }).notNull().default('login'),
+    attempts: integer('attempts').notNull().default(0),
+    expiresAt: text('expires_at').notNull(),
+    usedAt: text('used_at'),
+    createdAt: text('created_at')
+      .notNull()
+      .default(sql`(CURRENT_TIMESTAMP)`),
+  },
+  (table) => [
+    index('idx_admin_login_codes_email').on(table.email),
+    index('idx_admin_login_codes_expires_at').on(table.expiresAt),
+  ],
+);
+
 export type CarRow = typeof cars.$inferSelect;
 export type NewCarRow = typeof cars.$inferInsert;
 export type CarImageRow = typeof carImages.$inferSelect;
@@ -215,3 +235,4 @@ export type TestDriveRow = typeof testDrives.$inferSelect;
 export type TradeInRow = typeof tradeIns.$inferSelect;
 export type AdminUserRow = typeof adminUsers.$inferSelect;
 export type SessionRow = typeof sessions.$inferSelect;
+export type AdminLoginCodeRow = typeof adminLoginCodes.$inferSelect;

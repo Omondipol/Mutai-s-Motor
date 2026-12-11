@@ -108,4 +108,17 @@ CREATE TABLE `trade_ins` (
 	`created_at` text DEFAULT (CURRENT_TIMESTAMP) NOT NULL
 );
 --> statement-breakpoint
-CREATE INDEX `idx_trade_ins_status` ON `trade_ins` (`status`);
+CREATE INDEX `idx_trade_ins_status` ON `trade_ins` (`status`);--> statement-breakpoint
+CREATE TABLE `admin_login_codes` (
+	`id` text PRIMARY KEY NOT NULL,
+	`email` text NOT NULL,
+	`code_hash` text NOT NULL,
+	`purpose` text DEFAULT 'login' NOT NULL,
+	`attempts` integer DEFAULT 0 NOT NULL,
+	`expires_at` text NOT NULL,
+	`used_at` text,
+	`created_at` text DEFAULT (CURRENT_TIMESTAMP) NOT NULL
+);
+--> statement-breakpoint
+CREATE INDEX `idx_admin_login_codes_email` ON `admin_login_codes` (`email`);--> statement-breakpoint
+CREATE INDEX `idx_admin_login_codes_expires_at` ON `admin_login_codes` (`expires_at`);
