@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   AlertCircle,
@@ -32,7 +32,8 @@ import { getCarPhotoBadges } from '../lib/cars-catalogue';
 import { buildWhatsAppUrl, cn, formatMileage, formatPrice } from '../lib/format';
 import { AppLink } from '../lib/router';
 import { scheduleCarViewCount } from '../lib/view-counter';
-import { Badge, Button, ButtonLink, Card, Container, Reveal, SectionHeading, WhatsAppIcon } from '../components/ui';
+import { useInView } from '../lib/use-in-view';
+import { AccordionSection, Badge, Button, ButtonLink, Card, Container, Reveal, SectionHeading, WhatsAppIcon } from '../components/ui';
 import { CarActionModals, type CarActionModalMode } from '../components/cars/CarActionModals';
 import { CarPhotoGallery } from '../components/cars/CarPhotoGallery';
 import { InspectionSummarySection } from '../components/cars/InspectionSummarySection';
@@ -52,6 +53,30 @@ export function CarDetailPage({ slug }: CarDetailPageProps) {
   const [modalMode, setModalMode] = useState<CarActionModalMode>(null);
   const [shareFeedback, setShareFeedback] = useState<string | null>(null);
   const [heartPulse, setHeartPulse] = useState(false);
+  const [isActionStuck, setIsActionStuck] = useState(false);
+
+  const stickySentinelRef = useRef<HTMLDivElement | null>(null);
+  const { ref: specStripRef, inView: specIconsRevealed } = useInView<HTMLElement>({
+    rootMargin: '0px 0px -24px 0px',
+    threshold: 0.08,
+  });
+
+  useEffect(() => {
+    const sentinel = stickySentinelRef.current;
+    if (!sentinel || typeof IntersectionObserver === 'undefined') return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        setIsActionStuck(!entry.isIntersecting && entry.boundingClientRect.top <= 97);
+      },
+      { rootMargin: '-97px 0px 0px 0px', threshold: 0 },
+    );
+
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [car?.slug]);
 
   const similarCars = useMemo(
     () => (car ? getSimilarSeedCars(cars, car, 3) : []),
@@ -261,13 +286,32 @@ export function CarDetailPage({ slug }: CarDetailPageProps) {
             <CarPhotoGallery images={car.images} carTitle={title} badges={badges} />
           </div>
 
-          {/* 2 & 8. Title, Price & Action Panel (sticky on desktop, immediately below gallery on mobile) */}
+          {/* Sticky sentinel at initial row top for GPU shadow change when pinned */}
+          <div
+            ref={stickySentinelRef}
+            aria-hidden="true"
+            className="hidden lg:block lg:col-span-4 lg:col-start-9 lg:row-start-1 h-px w-full pointer-events-none"
+          />
+
+          {/* 2 & 8. Title, Price & Action Panel (sticky on desktop with gentle shadow change, immediately below gallery on mobile) */}
           <aside
             aria-label="Vehicle summary and actions"
             className="lg:col-span-4 lg:col-start-9 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-24"
             data-testid="car-action-panel"
+            data-stuck={isActionStuck ? 'true' : 'false'}
           >
-            <Card padding="md" className="space-y-5">
+            <div className="relative rounded-[8px]">
+              <div
+                aria-hidden="true"
+                className="mm-sticky-action-shadow pointer-events-none absolute inset-0 rounded-[8px]"
+              />
+              <Card
+                padding="md"
+                className={cn(
+                  'mm-sticky-card-border relative z-10 space-y-5 transition-colors duration-200',
+                  isActionStuck && 'border-[#CFC7B9]',
+                )}
+              >
               {/* Badges + Save & Compare */}
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div className="flex items-center gap-1.5 flex-wrap">
@@ -521,21 +565,28 @@ export function CarDetailPage({ slug }: CarDetailPageProps) {
                 <p>{siteConfig.hours.weekdays}</p>
               </div>
             </Card>
+            </div>
           </aside>
 
           {/* Left details stack: Key facts, Description, Features, Inspection, Full Specs, Calculator */}
           <div className="lg:col-span-8 lg:col-start-1 lg:row-start-2 space-y-6">
-            {/* 3. Key facts strip */}
-            <section aria-label="Key vehicle facts" data-testid="key-facts-strip">
+            {/* 3. Key facts strip with scroll-triggered spec icons */}
+            <section
+              ref={specStripRef}
+              aria-label="Key vehicle facts"
+              data-testid="key-facts-strip"
+              data-revealed={specIconsRevealed ? 'true' : undefined}
+              className="mm-spec-strip"
+            >
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
                 {keyFacts.map((fact) => {
                   const Icon = fact.icon;
                   return (
                     <div
                       key={fact.label}
-                      className="rounded-[8px] bg-surface border border-line px-3 py-3 flex flex-col gap-1.5"
+                      className="mm-spec-item rounded-[8px] bg-surface border border-line px-3 py-3 flex flex-col gap-1.5 shadow-rest"
                     >
-                      <Icon className="w-4 h-4 text-brass-dark shrink-0" aria-hidden="true" />
+                      <Icon className="mm-spec-icon w-4 h-4 text-brass-dark shrink-0" aria-hidden="true" />
                       <span className="text-[11px] text-ink-secondary leading-tight">
                         {fact.label}
                       </span>
@@ -548,41 +599,45 @@ export function CarDetailPage({ slug }: CarDetailPageProps) {
               </div>
             </section>
 
-            {/* 4. Description + Two-column features list */}
-            <Card padding="md" className="space-y-6">
-              <div className="space-y-2.5">
-                <h2 className="font-heading font-semibold text-lg text-midnight">
-                  About this car
-                </h2>
-                <p className="text-[15px] leading-relaxed text-ink-secondary">{car.description}</p>
-              </div>
-
-              {car.features.length > 0 ? (
-                <div className="pt-5 border-t border-line space-y-3" data-testid="car-features-list">
-                  <h2 className="font-heading font-semibold text-lg text-midnight">Features</h2>
-                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5">
-                    {car.features.map((feature) => (
-                      <li key={feature} className="flex items-start gap-2 text-sm text-midnight">
-                        <Check
-                          className="w-4 h-4 text-brass-dark shrink-0 mt-0.5"
-                          aria-hidden="true"
-                        />
-                        <span>{feature}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
+            {/* 4. Description + Features accordion */}
+            <Card padding="md" className="space-y-2.5">
+              <h2 className="font-heading font-semibold text-lg text-midnight">
+                About this car
+              </h2>
+              <p className="text-[15px] leading-relaxed text-ink-secondary">{car.description}</p>
             </Card>
 
-            {/* 5. Inspection summary */}
+            {car.features.length > 0 ? (
+              <AccordionSection
+                title="Features"
+                defaultOpen
+                testId="car-features-list"
+                toggleTestId="accordion-toggle-features"
+              >
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5">
+                  {car.features.map((feature) => (
+                    <li key={feature} className="flex items-start gap-2 text-sm text-midnight">
+                      <Check
+                        className="w-4 h-4 text-brass-dark shrink-0 mt-0.5"
+                        aria-hidden="true"
+                      />
+                      <span>{feature}</span>
+                    </li>
+                  ))}
+                </ul>
+              </AccordionSection>
+            ) : null}
+
+            {/* 5. Inspection summary accordion */}
             <InspectionSummarySection inspection={car.inspection} />
 
-            {/* 6. Full specification table */}
-            <Card padding="md" className="space-y-4" data-testid="full-spec-table">
-              <h2 className="font-heading font-semibold text-lg text-midnight pb-3 border-b border-line">
-                Full specifications
-              </h2>
+            {/* 6. Full specification table accordion */}
+            <AccordionSection
+              title="Full specifications"
+              defaultOpen
+              testId="full-spec-table"
+              toggleTestId="accordion-toggle-specs"
+            >
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-sm text-left">
                   <tbody className="divide-y divide-line">
@@ -602,7 +657,7 @@ export function CarDetailPage({ slug }: CarDetailPageProps) {
                   </tbody>
                 </table>
               </div>
-            </Card>
+            </AccordionSection>
 
             {/* 7. Compact interactive instalment calculator */}
             <InstalmentCalculatorSection price={car.price} carTitle={title} disabled={isSold} />

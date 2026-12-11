@@ -13,4 +13,5 @@ export { Textarea } from './Textarea';
 export type { TextareaProps } from './Textarea';
 export { Skeleton, CarCardSkeleton } from './Skeleton';
 export { Reveal, StaggerGrid } from './Reveal';
+export { AccordionSection } from './AccordionSection';
 export { WhatsAppIcon, SocialIcon } from './WhatsAppIcon';
