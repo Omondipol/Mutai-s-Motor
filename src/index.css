@@ -275,23 +275,89 @@
 
 @keyframes mm-heart-pop {
   0% {
-    transform: scale(1);
+    transform: scale(0.84);
   }
-  45% {
-    transform: scale(1.26);
+  42% {
+    transform: scale(1.32);
+  }
+  72% {
+    transform: scale(0.92);
   }
   100% {
     transform: scale(1);
   }
 }
 
-@keyframes quiet-skeleton {
-  0%,
+@keyframes mm-heart-ring {
+  0% {
+    opacity: 0.78;
+    transform: scale(0.55);
+  }
   100% {
+    opacity: 0;
+    transform: scale(1.85);
+  }
+}
+
+@keyframes mm-heart-spark {
+  0% {
     opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  65% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--spark-x, 0px), var(--spark-y, -16px), 0) scale(0.25);
+  }
+}
+
+@keyframes mm-checkbox-pop {
+  0% {
+    transform: scale(0.92);
   }
   50% {
-    opacity: 0.55;
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes mm-tick-draw {
+  0% {
+    opacity: 0;
+    transform: translate3d(-1.5px, 1.5px, 0) scale(0.35) rotate(-14deg);
+  }
+  65% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1.14) rotate(2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+}
+
+@keyframes mm-price-drop-pulse {
+  0%,
+  100% {
+    opacity: 0.66;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+}
+
+@keyframes mm-shimmer-sweep {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+  100% {
+    transform: translate3d(100%, 0, 0);
   }
 }
 
@@ -460,11 +526,137 @@
 }
 
 .animate-heart-pop {
-  animation: mm-heart-pop 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: mm-heart-pop 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mm-heart-ring {
+  animation: mm-heart-ring 440ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.mm-heart-spark {
+  animation: mm-heart-spark 440ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.mm-compare-box-checked {
+  animation: mm-checkbox-pop 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mm-compare-tick-in {
+  animation: mm-tick-draw 260ms cubic-bezier(0.22, 1, 0.36, 1) 40ms both;
+}
+
+.mm-compare-tick-out {
+  opacity: 0;
+  transform: scale(0.4);
+  transition:
+    opacity 120ms ease-out,
+    transform 120ms ease-out;
+}
+
+.mm-price-drop-pulse {
+  animation: mm-price-drop-pulse 2.6s ease-in-out infinite;
 }
 
 .animate-skeleton {
-  animation: quiet-skeleton 1.6s ease-in-out infinite;
+  position: relative;
+  overflow: hidden;
+}
+
+.animate-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translate3d(-100%, 0, 0);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.56) 50%,
+    transparent 100%
+  );
+  animation: mm-shimmer-sweep 1.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform;
+  pointer-events: none;
+}
+
+.animate-skeleton-dark::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(245, 243, 238, 0.14) 50%,
+    transparent 100%
+  );
+}
+
+/* VehicleCard hover (desktop) & quick press (mobile) */
+.mm-vehicle-card-shadow {
+  box-shadow: 0 20px 42px rgba(14, 17, 22, 0.16), 0 8px 18px rgba(14, 17, 22, 0.09);
+  opacity: 0;
+  transition:
+    opacity 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mm-vehicle-card-surface {
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mm-vehicle-photo {
+  transition:
+    opacity 200ms ease-out,
+    transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mm-vehicle-gradient {
+  opacity: 0;
+  background: linear-gradient(180deg, transparent 35%, rgba(14, 17, 22, 0.58) 100%);
+  transition: opacity 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mm-vehicle-pill {
+  opacity: 0;
+  transform: translate3d(-10px, 0, 0);
+  transition:
+    opacity 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (min-width: 768px) and (hover: hover) {
+  .mm-vehicle-card:hover .mm-vehicle-card-surface,
+  .mm-vehicle-card:has(.mm-vehicle-photo-link:focus-visible) .mm-vehicle-card-surface {
+    transform: translate3d(0, -5px, 0);
+  }
+
+  .mm-vehicle-card:hover .mm-vehicle-card-shadow,
+  .mm-vehicle-card:has(.mm-vehicle-photo-link:focus-visible) .mm-vehicle-card-shadow {
+    opacity: 1;
+    transform: translate3d(0, -5px, 0);
+  }
+
+  .mm-vehicle-card:hover .mm-vehicle-photo,
+  .mm-vehicle-card:has(.mm-vehicle-photo-link:focus-visible) .mm-vehicle-photo {
+    transform: scale(1.06);
+  }
+
+  .mm-vehicle-card:hover .mm-vehicle-gradient,
+  .mm-vehicle-card:has(.mm-vehicle-photo-link:focus-visible) .mm-vehicle-gradient {
+    opacity: 1;
+  }
+
+  .mm-vehicle-card:hover .mm-vehicle-pill,
+  .mm-vehicle-card:has(.mm-vehicle-photo-link:focus-visible) .mm-vehicle-pill {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@media (max-width: 767px), (hover: none) {
+  .mm-vehicle-card-surface {
+    transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .mm-vehicle-card:not(:has(button:active)):active .mm-vehicle-card-surface {
+    transform: scale(0.982) translate3d(0, 1px, 0);
+  }
 }
 
 @keyframes mm-card-rise {
@@ -632,7 +824,9 @@
   .animate-bar-rise,
   .animate-photo-swap,
   .animate-heart-pop,
-  .animate-skeleton,
+  .mm-compare-box-checked,
+  .mm-compare-tick-in,
+  .mm-price-drop-pulse,
   .hero-enter-1,
   .hero-enter-2,
   .hero-enter-3,
@@ -646,6 +840,9 @@
     transform: none !important;
   }
 
+  .mm-heart-ring,
+  .mm-heart-spark,
+  .animate-skeleton::after,
   .hero-light-sweep {
     animation: none !important;
     opacity: 0 !important;

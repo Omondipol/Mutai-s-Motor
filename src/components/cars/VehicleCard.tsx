@@ -1,20 +1,43 @@
-import React, { useState } from 'react';
-import { Check, Fuel, Gauge, Heart, Settings2 } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { ArrowRight, Fuel, Gauge, Heart, Settings2 } from 'lucide-react';
 import type { SeedCar } from '../../db/seed-data';
 import { useCarCollections } from '../../lib/car-collections';
 import { getCarPhotoBadges } from '../../lib/cars-catalogue';
 import { cn, formatMileage, formatPrice } from '../../lib/format';
 import { getCarImageSrcSet, getCarImageUrl } from '../../lib/images';
 import { AppLink } from '../../lib/router';
-import { Badge, Card } from '../ui';
+import { Badge, Card, CarCardSkeleton } from '../ui';
 import { ProgressiveImage } from '../ui/ProgressiveImage';
 
 interface VehicleCardProps {
-  car: SeedCar;
+  car?: SeedCar;
+  loading?: boolean;
 }
 
-export function VehicleCard({ car }: VehicleCardProps) {
+const HEART_BURST_SPARKS: ReadonlyArray<{ x: string; y: string; tone: 'signal' | 'brass' }> = [
+  { x: '0px', y: '-18px', tone: 'signal' },
+  { x: '16px', y: '-9px', tone: 'brass' },
+  { x: '16px', y: '9px', tone: 'signal' },
+  { x: '0px', y: '18px', tone: 'brass' },
+  { x: '-16px', y: '9px', tone: 'signal' },
+  { x: '-16px', y: '-9px', tone: 'brass' },
+];
+
+export { CarCardSkeleton as VehicleCardSkeleton };
+
+export function VehicleCard({ car, loading = false }: VehicleCardProps) {
   const { isFavourite, isComparing, toggleFavourite, toggleCompare } = useCarCollections();
+  const [heartBurst, setHeartBurst] = useState(false);
+
+  useEffect(() => {
+    if (!heartBurst) return;
+    const timer = window.setTimeout(() => setHeartBurst(false), 480);
+    return () => window.clearTimeout(timer);
+  }, [heartBurst]);
+
+  if (loading || !car) {
+    return <CarCardSkeleton />;
+  }
 
   const title = `${car.year} ${car.make} ${car.model}`;
   const primaryImage = car.images[0];
@@ -27,23 +50,30 @@ export function VehicleCard({ car }: VehicleCardProps) {
   const hasPriceDrop = car.previousPrice !== null && car.previousPrice > car.price;
   const saved = isFavourite(car.slug);
   const comparing = isComparing(car.slug);
-  const [heartPulse, setHeartPulse] = useState(false);
 
   const handleSaveClick = () => {
     if (!saved) {
-      setHeartPulse(true);
+      setHeartBurst(true);
+    } else {
+      setHeartBurst(false);
     }
     toggleFavourite(car.slug);
   };
 
   return (
-    <article className="h-full" data-testid={`car-card-${car.slug}`}>
-      <Card padding="none" interactive className="h-full flex flex-col">
-        {/* 4:3 photo area with photo badges & save heart */}
+    <article className="mm-vehicle-card relative h-full" data-testid={`car-card-${car.slug}`}>
+      {/* Separate GPU-composited shadow layer (only opacity & transform animate) */}
+      <span
+        aria-hidden="true"
+        className="mm-vehicle-card-shadow pointer-events-none absolute inset-0 rounded-[8px]"
+      />
+
+      <Card padding="none" className="mm-vehicle-card-surface relative z-[1] h-full flex flex-col">
+        {/* 4:3 photo area with slow zoom, hover bottom gradient, View details pill, badges & save heart */}
         <div className="relative aspect-[4/3] w-full overflow-hidden">
           <AppLink
             href={`/cars/${car.slug}`}
-            className="group block w-full h-full focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-signal"
+            className="mm-vehicle-photo-link block w-full h-full focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-signal"
             aria-label={`View details for ${title}`}
           >
             <ProgressiveImage
@@ -51,9 +81,24 @@ export function VehicleCard({ car }: VehicleCardProps) {
               srcSet={imageSrcSet}
               sizes="(max-width: 640px) 92vw, (max-width: 1024px) 46vw, 28vw"
               alt={primaryImage?.altText ?? title}
-              imgClassName="transition-transform duration-300 ease-out group-hover:scale-[1.03]"
+              imgClassName="mm-vehicle-photo"
               fallbackLabel={title}
             />
+
+            {/* Soft gradient revealed at the bottom of the photo on desktop hover */}
+            <span
+              aria-hidden="true"
+              className="mm-vehicle-gradient pointer-events-none absolute inset-x-0 bottom-0 h-2/3 z-10"
+            />
+
+            {/* Small "View details" pill sliding in on desktop hover */}
+            <span
+              aria-hidden="true"
+              className="mm-vehicle-pill pointer-events-none absolute bottom-2.5 left-2.5 z-20 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface/95 text-midnight text-[11px] font-semibold tracking-[0.01em] shadow-rest"
+            >
+              <span>View details</span>
+              <ArrowRight className="w-3 h-3 text-signal" />
+            </span>
           </AppLink>
 
           {badges.length > 0 ? (
@@ -67,7 +112,6 @@ export function VehicleCard({ car }: VehicleCardProps) {
           <button
             type="button"
             onClick={handleSaveClick}
-            onAnimationEnd={() => setHeartPulse(false)}
             aria-pressed={saved}
             aria-label={saved ? `Remove ${title} from saved cars` : `Save ${title}`}
             data-testid={`save-car-${car.slug}`}
@@ -78,8 +122,30 @@ export function VehicleCard({ car }: VehicleCardProps) {
                 : 'bg-surface/95 text-midnight border-line hover:border-midnight',
             )}
           >
+            {heartBurst ? (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 flex items-center justify-center"
+              >
+                <span className="mm-heart-ring w-6 h-6 rounded-full border border-signal" />
+                {HEART_BURST_SPARKS.map((spark, index) => (
+                  <span
+                    key={index}
+                    style={{
+                      '--spark-x': spark.x,
+                      '--spark-y': spark.y,
+                    } as React.CSSProperties}
+                    className={cn(
+                      'mm-heart-spark absolute w-1.5 h-1.5 rounded-full',
+                      spark.tone === 'brass' ? 'bg-brass' : 'bg-signal',
+                    )}
+                  />
+                ))}
+              </span>
+            ) : null}
+
             <Heart
-              className={cn('w-4 h-4', saved && 'fill-current', heartPulse && 'animate-heart-pop')}
+              className={cn('relative z-10 w-4 h-4', saved && 'fill-current', heartBurst && 'animate-heart-pop')}
               aria-hidden="true"
             />
           </button>
@@ -119,8 +185,10 @@ export function VehicleCard({ car }: VehicleCardProps) {
           <div className="mt-auto pt-4 border-t border-line flex items-end justify-between gap-2">
             <div className="min-w-0">
               {hasPriceDrop && car.previousPrice ? (
-                <p className="text-xs text-ink-secondary line-through tabular-nums">
-                  {formatPrice(car.previousPrice)}
+                <p className="text-xs text-ink-secondary tabular-nums">
+                  <span className="inline-block origin-left line-through mm-price-drop-pulse">
+                    {formatPrice(car.previousPrice)}
+                  </span>
                 </p>
               ) : null}
               <p className="font-heading font-bold text-[17px] leading-tight text-signal tabular-nums">
@@ -144,13 +212,34 @@ export function VehicleCard({ car }: VehicleCardProps) {
               <span
                 aria-hidden="true"
                 className={cn(
-                  'inline-flex items-center justify-center w-3.5 h-3.5 rounded-[3px] border',
+                  'relative inline-flex items-center justify-center w-3.5 h-3.5 rounded-[3px] border overflow-hidden',
                   comparing
-                    ? 'bg-signal border-signal text-white'
+                    ? 'border-signal bg-surface mm-compare-box-checked'
                     : 'border-[#B8B2A6] bg-surface',
                 )}
               >
-                {comparing ? <Check className="w-2.5 h-2.5 stroke-[3]" /> : null}
+                <span
+                  className={cn(
+                    'absolute inset-0 bg-signal transition-[transform,opacity] duration-200 ease-out',
+                    comparing ? 'opacity-100 scale-100' : 'opacity-0 scale-50',
+                  )}
+                />
+                <svg
+                  viewBox="0 0 12 12"
+                  fill="none"
+                  className={cn(
+                    'relative z-10 w-2.5 h-2.5 text-white',
+                    comparing ? 'mm-compare-tick-in' : 'mm-compare-tick-out',
+                  )}
+                >
+                  <path
+                    d="M2.2 6.3L4.9 9L9.8 3.4"
+                    stroke="currentColor"
+                    strokeWidth="2.1"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
               </span>
               <span>Compare</span>
             </button>

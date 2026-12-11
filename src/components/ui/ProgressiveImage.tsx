@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Car } from 'lucide-react';
 import { cn } from '../../lib/format';
 import { Skeleton } from './Skeleton';
@@ -33,8 +33,23 @@ export function ProgressiveImage({
   fallbackLabel,
 }: ProgressiveImageProps) {
   const isEager = loading === 'eager';
+  const imgRef = useRef<HTMLImageElement | null>(null);
   const [loaded, setLoaded] = useState(isEager);
   const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+    if (isEager) {
+      setLoaded(true);
+      return;
+    }
+    const el = imgRef.current;
+    if (el && el.complete && el.naturalWidth > 0) {
+      setLoaded(true);
+    } else {
+      setLoaded(false);
+    }
+  }, [src, isEager]);
 
   return (
     <div
@@ -53,6 +68,7 @@ export function ProgressiveImage({
 
       {!failed ? (
         <img
+          ref={imgRef}
           src={src}
           srcSet={srcSet}
           sizes={sizes}

@@ -82,7 +82,7 @@ export function JustArrivedRow({ cars }: JustArrivedRowProps) {
           ref={scrollerRef}
           tabIndex={0}
           aria-label="Newest available cars"
-          className="flex gap-4 sm:gap-6 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-2 -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex gap-4 sm:gap-6 overflow-x-auto snap-x snap-mandatory scroll-smooth pt-2 pb-5 -mt-2 -mx-4 px-4 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {cars.map((car) => (
             <div

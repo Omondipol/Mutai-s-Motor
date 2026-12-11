@@ -8,7 +8,7 @@ import {
   SITE_DEFAULT_ORIGIN,
 } from './lib/site-seo';
 import { SiteLayout } from './components/layout/SiteLayout';
-import { Container, Skeleton } from './components/ui';
+import { CarCardSkeleton, Container, Skeleton } from './components/ui';
 import { HomePage } from './pages/HomePage';
 
 // Code-split secondary routes and the dealer admin area to keep initial mobile load light
@@ -42,10 +42,12 @@ function PageLoadingFallback() {
       <Container className="space-y-6">
         <Skeleton className="h-8 w-56" />
         <Skeleton className="h-4 w-full max-w-xl" />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 pt-4">
-          <Skeleton className="h-64 w-full" />
-          <Skeleton className="h-64 w-full" />
-          <Skeleton className="h-64 w-full hidden lg:block" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 pt-4">
+          <CarCardSkeleton />
+          <CarCardSkeleton />
+          <div className="hidden lg:block">
+            <CarCardSkeleton />
+          </div>
         </div>
       </Container>
     </div>
