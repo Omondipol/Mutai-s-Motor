@@ -38,6 +38,7 @@ export interface ApiResult<T> {
   data?: T;
   error?: string;
   fieldErrors?: Record<string, string>;
+  cloudflareRedirectRequired?: boolean;
 }
 
 async function adminRequest<T>(
@@ -56,7 +57,17 @@ async function adminRequest<T>(
       credentials: 'include',
       headers,
       cache: 'no-store',
+      redirect: 'manual',
     });
+
+    if (response.type === 'opaqueredirect') {
+      return {
+        ok: false,
+        status: 401,
+        cloudflareRedirectRequired: true,
+        error: 'Cloudflare Zero Trust sign-in is required.',
+      };
+    }
 
     const json = (await response.json().catch(() => null)) as
       | (T & { ok?: boolean; error?: string; fieldErrors?: Record<string, string> })

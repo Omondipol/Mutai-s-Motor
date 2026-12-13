@@ -45,16 +45,36 @@ export function AdminApp() {
   const [dashboardLoading, setDashboardLoading] = useState(false);
   const [dashboardError, setDashboardError] = useState<string | null>(null);
 
+  const triggerCloudflareAccessPopup = useCallback(() => {
+    if (typeof window === 'undefined') return;
+    const guardKey = 'mm_cf_redirect_once';
+    if (window.sessionStorage.getItem(guardKey)) return;
+    window.sessionStorage.setItem(guardKey, '1');
+    const redirectTarget = `${window.location.pathname}${window.location.search}`;
+    window.location.assign(
+      `/cdn-cgi/access/login?redirect_url=${encodeURIComponent(redirectTarget)}`,
+    );
+  }, []);
+
   const checkAuth = useCallback(async () => {
     setCheckingAuth(true);
     const res = await fetchAdminAuthStatus();
+    if (res.cloudflareRedirectRequired) {
+      triggerCloudflareAccessPopup();
+      setCheckingAuth(false);
+      setAuthStatus({ authenticated: false, user: null, needsInitialOwnerSetup: false });
+      return;
+    }
     setCheckingAuth(false);
     if (res.ok && res.data) {
+      if (res.data.authenticated && typeof window !== 'undefined') {
+        window.sessionStorage.removeItem('mm_cf_redirect_once');
+      }
       setAuthStatus(res.data);
     } else {
       setAuthStatus({ authenticated: false, user: null, needsInitialOwnerSetup: false });
     }
-  }, []);
+  }, [triggerCloudflareAccessPopup]);
 
   useEffect(() => {
     void checkAuth();
@@ -65,6 +85,11 @@ export function AdminApp() {
     setDashboardError(null);
     const res = await fetchAdminDashboard();
     setDashboardLoading(false);
+
+    if (res.cloudflareRedirectRequired) {
+      triggerCloudflareAccessPopup();
+      return;
+    }
 
     if (res.status === 401) {
       setAuthStatus({ authenticated: false, user: null, needsInitialOwnerSetup: false });
@@ -77,7 +102,7 @@ export function AdminApp() {
     }
 
     setDashboardData(res.data.data);
-  }, []);
+  }, [triggerCloudflareAccessPopup]);
 
   useEffect(() => {
     if (authStatus?.authenticated) {

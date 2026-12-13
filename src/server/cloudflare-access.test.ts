@@ -372,7 +372,35 @@ test('Cloudflare Access JWT auto-provisions first owner when ADMIN_OWNER_EMAIL i
     });
     assert.equal(otherAuth.user, null);
     assert.equal(otherAuth.cloudflareUnauthorizedEmail, 'stranger@example.com');
+
+    // Configured ADMIN_OWNER_EMAIL updates existing owner cleanly when verified by Cloudflare Access
+    const newOwnerJwt = await signJwtRs256(
+      { alg: 'RS256', kid: 'cf-auto-1' },
+      {
+        iss: 'https://mutaimotors.cloudflareaccess.com',
+        aud: [aud],
+        exp: nowSec + 3600,
+        email: 'polycarpomondi07@gmail.com',
+        common_name: 'Polycarp Omondi',
+      },
+      privateKey,
+    );
+    const updatedOwnerAuth = await resolveAuthenticatedAdminForRequest({
+      db,
+      sessionCookieValue: undefined,
+      cfAccessJwtAssertion: newOwnerJwt,
+      config: {
+        cfAccessTeamDomain: teamDomain,
+        cfAccessAud: aud,
+        adminOwnerEmail: 'polycarpomondi07@gmail.com',
+      },
+      fetchImpl: mockFetch,
+    });
+    assert.equal(updatedOwnerAuth.user?.email, 'polycarpomondi07@gmail.com');
+    assert.equal(updatedOwnerAuth.user?.role, 'owner');
+    assert.equal(updatedOwnerAuth.authMethod, 'cloudflare_access');
   } finally {
     sqlite.close();
   }
 });
+

@@ -23,6 +23,23 @@ export function AdminAuthScreen({
     );
   };
 
+  React.useEffect(() => {
+    if (!cloudflareAccess?.configured || cloudflareAccess.unauthorizedEmail) return;
+    if (typeof window === 'undefined') return;
+    const host = window.location.hostname.toLowerCase();
+    const isNonCloudflarePreview =
+      host === 'localhost' || host === '127.0.0.1' || host.endsWith('.run.app');
+    if (isNonCloudflarePreview) return;
+
+    const guardKey = 'mm_cf_redirect_once';
+    if (window.sessionStorage.getItem(guardKey)) return;
+    window.sessionStorage.setItem(guardKey, '1');
+    const redirectTarget = `${window.location.pathname}${window.location.search}`;
+    window.location.assign(
+      `/cdn-cgi/access/login?redirect_url=${encodeURIComponent(redirectTarget)}`,
+    );
+  }, [cloudflareAccess?.configured, cloudflareAccess?.unauthorizedEmail]);
+
   const validLogoutUrl =
     cloudflareAccess?.logoutUrl &&
     /^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com\/cdn-cgi\/access\/logout$/.test(

@@ -113,9 +113,11 @@ export async function resolveAuthenticatedAdminForRequest(input: {
 
       const configuredOwnerEmail = (input.config.adminOwnerEmail ?? '').trim().toLowerCase();
       const counts = await countAdminUsersByRole(input.db);
+      const displayName = identity.commonName?.trim() || deriveDisplayNameFromEmail(identity.email);
+
       if (counts.owners === 0 && (!configuredOwnerEmail || configuredOwnerEmail === identity.email)) {
         const created = await createAdminAccount(input.db, {
-          name: identity.commonName?.trim() || deriveDisplayNameFromEmail(identity.email),
+          name: displayName,
           email: identity.email,
           password: generateUnreachableRandomPassword(),
           role: 'owner',
@@ -128,6 +130,33 @@ export async function resolveAuthenticatedAdminForRequest(input: {
             cloudflareConfigured,
             cloudflareUnauthorizedEmail: null,
           };
+        }
+      } else if (configuredOwnerEmail && configuredOwnerEmail === identity.email) {
+        const currentOwners = await input.db
+          .select({ id: adminUsers.id })
+          .from(adminUsers)
+          .where(eq(adminUsers.role, 'owner'))
+          .limit(1);
+        if (currentOwners[0]) {
+          const updated = await input.db
+            .update(adminUsers)
+            .set({ email: identity.email, name: displayName })
+            .where(eq(adminUsers.id, currentOwners[0].id))
+            .returning({
+              id: adminUsers.id,
+              name: adminUsers.name,
+              email: adminUsers.email,
+              role: adminUsers.role,
+            });
+          if (updated[0]) {
+            return {
+              user: updated[0],
+              authMethod: 'cloudflare_access',
+              cloudflareTeamSlug: teamSlug,
+              cloudflareConfigured,
+              cloudflareUnauthorizedEmail: null,
+            };
+          }
         }
       }
 
