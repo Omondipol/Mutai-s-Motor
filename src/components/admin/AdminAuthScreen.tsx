@@ -43,7 +43,9 @@ export function AdminAuthScreen({
       : 'Sign In | Mutai Motors Admin',
   );
 
-  const [signInMode, setSignInMode] = useState<SignInMode>('otp');
+  const [signInMode, setSignInMode] = useState<SignInMode>(() =>
+    emailOtpAvailable || cloudflareAccess?.configured ? 'otp' : 'password',
+  );
   const [name, setName] = useState('Joseph Mutai');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
