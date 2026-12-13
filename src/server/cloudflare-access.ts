@@ -255,3 +255,14 @@ export async function verifyCloudflareAccessJwt({
 export function clearCloudflareJwksCache(): void {
   jwksCache.clear();
 }
+
+export function extractCloudflareAccessAssertion(
+  headerValue: string | undefined | null,
+  cookies: Record<string, string | undefined>,
+): string | undefined {
+  const fromHeader = (headerValue ?? '').trim();
+  if (fromHeader) return fromHeader;
+  const fromCookie = (cookies['CF_Authorization'] ?? '').trim();
+  return fromCookie || undefined;
+}
+

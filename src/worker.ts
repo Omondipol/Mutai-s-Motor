@@ -21,17 +21,14 @@ import {
   createAdminAccount,
   deleteAdminSession,
   extractBearerToken,
-  LoginLockoutTracker,
   parseCookieHeader,
 } from './server/admin-auth';
 import {
   buildAdminAuthStatusResponse,
-  createOtpRequestRateLimiter,
-  handleAdminOtpRequest,
-  handleAdminOtpVerify,
   resolveAuthenticatedAdminForRequest,
   type AdminAuthConfigInput,
 } from './server/admin-auth-flow';
+import { extractCloudflareAccessAssertion } from './server/cloudflare-access';
 import {
   adaptCloudflareR2BackupStorage,
   getBackupStatusSummary,
@@ -92,13 +89,6 @@ const formRateLimiter = new SlidingWindowRateLimiter({
   windowMs: 10 * 60 * 1000,
   maxRequests: 8,
 });
-
-const loginLockout = new LoginLockoutTracker({
-  windowMs: 15 * 60 * 1000,
-  maxFailures: 5,
-});
-
-const otpRateLimiter = createOtpRequestRateLimiter();
 
 const workerImageResizer = createWorkerPassthroughResizer();
 
@@ -215,15 +205,16 @@ async function handleAdminApi(
   const sessionToken =
     extractBearerToken(request.headers.get('authorization') ?? undefined) ??
     cookies[ADMIN_SESSION_COOKIE];
-  const cfAccessJwt = request.headers.get('cf-access-jwt-assertion') ?? undefined;
+  const cfAccessJwt = extractCloudflareAccessAssertion(
+    request.headers.get('cf-access-jwt-assertion'),
+    cookies,
+  );
   const bucket = adaptR2Bucket(env.MEDIA);
   const authConfig: AdminAuthConfigInput = {
     sessionSecret: env.SESSION_SECRET,
     cfAccessTeamDomain: env.CF_ACCESS_TEAM_DOMAIN,
     cfAccessAud: env.CF_ACCESS_AUD,
     adminOwnerEmail: env.ADMIN_OWNER_EMAIL,
-    resendApiKey: env.RESEND_API_KEY,
-    resendFromEmail: env.RESEND_FROM_EMAIL,
   };
 
   if (!['GET', 'HEAD', 'OPTIONS'].includes(method) && !passesAdminCsrfCheck(request, url)) {
@@ -242,42 +233,6 @@ async function handleAdminApi(
       config: authConfig,
     });
     return adminJsonResponse(statusPayload);
-  }
-
-  // Request a 6-digit one-time passcode via Resend email
-  if (method === 'POST' && subpath === '/auth/otp/request') {
-    const body = await readJsonBody(request);
-    if (!body.ok) {
-      return adminJsonResponse({ ok: false, error: 'Invalid request body.' }, 400);
-    }
-    const result = await handleAdminOtpRequest({
-      db,
-      body: body.data,
-      clientIp: getClientIp(request),
-      otpRateLimiter,
-      config: authConfig,
-    });
-    return adminJsonResponse(result.body, result.status);
-  }
-
-  // Verify 6-digit email OTP and establish an admin session cookie
-  if (method === 'POST' && subpath === '/auth/otp/verify') {
-    const body = await readJsonBody(request);
-    if (!body.ok) {
-      return adminJsonResponse({ ok: false, error: 'Invalid request body.' }, 400);
-    }
-    const result = await handleAdminOtpVerify({
-      db,
-      body: body.data,
-      clientIp: getClientIp(request),
-      lockoutTracker: loginLockout,
-      config: authConfig,
-    });
-    return adminJsonResponse(
-      result.body,
-      result.status,
-      result.setCookieHeader ? { 'Set-Cookie': result.setCookieHeader } : undefined,
-    );
   }
 
   // Logout

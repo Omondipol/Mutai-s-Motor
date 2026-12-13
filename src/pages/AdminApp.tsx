@@ -5,7 +5,6 @@ import {
   fetchAdminDashboard,
   logoutAdmin,
   type AdminAuthStatus,
-  type AdminUserInfo,
 } from '../lib/admin-api';
 import { useLiveCars } from '../lib/live-cars';
 import { useRouter } from '../lib/router';
@@ -86,15 +85,6 @@ export function AdminApp() {
     }
   }, [authStatus?.authenticated, loadDashboard]);
 
-  const handleAuthenticated = (user: AdminUserInfo) => {
-    setAuthStatus((prev) => ({
-      ...prev,
-      authenticated: true,
-      user,
-      needsInitialOwnerSetup: false,
-    }));
-  };
-
   const handleLogout = async () => {
     const cfLogoutUrl =
       authStatus?.authMethod === 'cloudflare_access' ? authStatus.cloudflareAccess?.logoutUrl : null;
@@ -125,14 +115,12 @@ export function AdminApp() {
     return <AdminCheckingScreen />;
   }
 
-  // Gate every single /admin route behind a valid authenticated session
+  // Gate every single /admin route behind Cloudflare Zero Trust Access
   if (!authStatus?.authenticated || !authStatus.user) {
     return (
       <AdminAuthScreen
-        needsInitialOwnerSetup={Boolean(authStatus?.needsInitialOwnerSetup)}
-        emailOtpAvailable={Boolean(authStatus?.emailOtpAvailable)}
         cloudflareAccess={authStatus?.cloudflareAccess}
-        onAuthenticated={handleAuthenticated}
+        onRetryCheck={() => void checkAuth()}
       />
     );
   }

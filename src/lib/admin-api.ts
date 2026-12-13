@@ -23,7 +23,6 @@ export interface AdminAuthStatus {
   user: AdminUserInfo | null;
   authMethod?: 'session' | 'cloudflare_access' | null;
   needsInitialOwnerSetup: boolean;
-  emailOtpAvailable?: boolean;
   cloudflareAccess?: {
     configured: boolean;
     teamDomain: string | null;
@@ -41,17 +40,12 @@ export interface ApiResult<T> {
   fieldErrors?: Record<string, string>;
 }
 
-let inMemorySessionToken: string | null = null;
-
 async function adminRequest<T>(
   path: string,
   options: RequestInit = {},
 ): Promise<ApiResult<T>> {
   const headers = new Headers(options.headers);
   headers.set('X-Requested-With', 'MutaiAdmin');
-  if (inMemorySessionToken && !headers.has('Authorization')) {
-    headers.set('Authorization', `Bearer ${inMemorySessionToken}`);
-  }
   if (!(options.body instanceof FormData) && options.body && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
@@ -63,10 +57,6 @@ async function adminRequest<T>(
       headers,
       cache: 'no-store',
     });
-
-    if (response.status === 401) {
-      inMemorySessionToken = null;
-    }
 
     const json = (await response.json().catch(() => null)) as
       | (T & { ok?: boolean; error?: string; fieldErrors?: Record<string, string> })
@@ -95,39 +85,10 @@ export async function fetchAdminAuthStatus(): Promise<ApiResult<AdminAuthStatus>
   return adminRequest<AdminAuthStatus>('/api/admin/auth/status');
 }
 
-export async function requestAdminEmailOtp(payload: {
-  email: string;
-}): Promise<ApiResult<{ message: string }>> {
-  return adminRequest<{ message: string }>('/api/admin/auth/otp/request', {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  });
-}
-
-export async function verifyAdminEmailOtp(payload: {
-  email: string;
-  code: string;
-  name?: string;
-}): Promise<ApiResult<{ user: AdminUserInfo; sessionToken?: string }>> {
-  const res = await adminRequest<{ user: AdminUserInfo; sessionToken?: string }>(
-    '/api/admin/auth/otp/verify',
-    {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    },
-  );
-  if (res.ok && res.data?.sessionToken) {
-    inMemorySessionToken = res.data.sessionToken;
-  }
-  return res;
-}
-
 export async function logoutAdmin(): Promise<ApiResult<{ ok: true }>> {
-  const res = await adminRequest<{ ok: true }>('/api/admin/auth/logout', {
+  return adminRequest<{ ok: true }>('/api/admin/auth/logout', {
     method: 'POST',
   });
-  inMemorySessionToken = null;
-  return res;
 }
 
 export async function fetchAdminDashboard(): Promise<ApiResult<{ data: AdminDashboardData }>> {
@@ -290,9 +251,6 @@ export async function downloadLatestAdminBackup(): Promise<
 > {
   try {
     const downloadHeaders: Record<string, string> = { 'X-Requested-With': 'MutaiAdmin' };
-    if (inMemorySessionToken) {
-      downloadHeaders.Authorization = `Bearer ${inMemorySessionToken}`;
-    }
     const response = await fetch('/api/admin/backups/latest', {
       method: 'GET',
       credentials: 'include',

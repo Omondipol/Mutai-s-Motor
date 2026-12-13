@@ -159,8 +159,6 @@ async function startServer() {
       cfAccessTeamDomain: process.env.CF_ACCESS_TEAM_DOMAIN,
       cfAccessAud: process.env.CF_ACCESS_AUD,
       adminOwnerEmail: process.env.ADMIN_OWNER_EMAIL,
-      resendApiKey: process.env.RESEND_API_KEY,
-      resendFromEmail: process.env.RESEND_FROM_EMAIL,
     }),
   );
 

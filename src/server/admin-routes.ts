@@ -6,7 +6,6 @@ import { extractFriendlyZodErrors } from '../lib/form-schemas.ts';
 import { MAX_IMAGE_UPLOAD_BYTES, type R2StorageBucket } from '../lib/r2-upload.ts';
 import {
   ADMIN_SESSION_COOKIE,
-  LoginLockoutTracker,
   buildClearSessionCookieHeader,
   createAdminAccount,
   deleteAdminSession,
@@ -16,12 +15,10 @@ import {
 } from './admin-auth.ts';
 import {
   buildAdminAuthStatusResponse,
-  createOtpRequestRateLimiter,
-  handleAdminOtpRequest,
-  handleAdminOtpVerify,
   resolveAuthenticatedAdminForRequest,
   type AdminAuthConfigInput,
 } from './admin-auth-flow.ts';
+import { extractCloudflareAccessAssertion } from './cloudflare-access.ts';
 import {
   getBackupStatusSummary,
   getOrCreateLatestBackupDownload,
@@ -43,7 +40,6 @@ import {
   uploadAdminCarPhotos,
 } from './admin-handlers.ts';
 import type { UploadedPhotoFile } from './form-handlers.ts';
-import { extractClientIpFromHeaders } from './rate-limit.ts';
 
 interface AdminRequest extends Request {
   adminUser?: AuthenticatedAdminUser;
@@ -58,8 +54,6 @@ export interface CreateAdminRouterDeps {
   cfAccessTeamDomain?: string;
   cfAccessAud?: string;
   adminOwnerEmail?: string;
-  resendApiKey?: string;
-  resendFromEmail?: string;
 }
 
 function generateInternalStaffCredential(): string {
@@ -95,19 +89,13 @@ export function createAdminRouter({
   cfAccessTeamDomain,
   cfAccessAud,
   adminOwnerEmail,
-  resendApiKey,
-  resendFromEmail,
 }: CreateAdminRouterDeps): express.Router {
   const router = express.Router();
-  const lockoutTracker = new LoginLockoutTracker();
-  const otpRateLimiter = createOtpRequestRateLimiter();
   const authConfig: AdminAuthConfigInput = {
     sessionSecret,
     cfAccessTeamDomain,
     cfAccessAud,
     adminOwnerEmail,
-    resendApiKey,
-    resendFromEmail,
   };
 
   const photoUpload = multer({
@@ -140,9 +128,6 @@ export function createAdminRouter({
     next();
   });
 
-  const getIp = (req: Request): string =>
-    extractClientIpFromHeaders(req.headers, req.ip ?? req.socket.remoteAddress ?? undefined);
-
   const getSessionToken = (req: Request): string | undefined => {
     const bearer = extractBearerToken(req.headers.authorization);
     if (bearer) return bearer;
@@ -150,42 +135,20 @@ export function createAdminRouter({
     return cookies[ADMIN_SESSION_COOKIE];
   };
 
-  // Check current session, Cloudflare Access assertion & whether initial owner setup is needed
+  const getCfAccessToken = (req: Request): string | undefined => {
+    const cookies = parseCookieHeader(req.headers.cookie);
+    return extractCloudflareAccessAssertion(req.header('cf-access-jwt-assertion'), cookies);
+  };
+
+  // Check current session & Cloudflare Zero Trust Access assertion
   router.get('/auth/status', async (req: Request, res: Response) => {
     const statusPayload = await buildAdminAuthStatusResponse({
       db,
       sessionCookieValue: getSessionToken(req),
-      cfAccessJwtAssertion: req.header('cf-access-jwt-assertion') ?? undefined,
+      cfAccessJwtAssertion: getCfAccessToken(req),
       config: authConfig,
     });
     res.json(statusPayload);
-  });
-
-  // Request a 6-digit one-time passcode via email (Resend)
-  router.post('/auth/otp/request', async (req: Request, res: Response) => {
-    const result = await handleAdminOtpRequest({
-      db,
-      body: req.body,
-      clientIp: getIp(req),
-      otpRateLimiter,
-      config: authConfig,
-    });
-    res.status(result.status).json(result.body);
-  });
-
-  // Verify 6-digit email OTP and establish an admin session
-  router.post('/auth/otp/verify', async (req: Request, res: Response) => {
-    const result = await handleAdminOtpVerify({
-      db,
-      body: req.body,
-      clientIp: getIp(req),
-      lockoutTracker,
-      config: authConfig,
-    });
-    if (result.setCookieHeader) {
-      res.setHeader('Set-Cookie', result.setCookieHeader);
-    }
-    res.status(result.status).json(result.body);
   });
 
   // Logout
@@ -203,14 +166,14 @@ export function createAdminRouter({
     const resolved = await resolveAuthenticatedAdminForRequest({
       db,
       sessionCookieValue: sessionId,
-      cfAccessJwtAssertion: req.header('cf-access-jwt-assertion') ?? undefined,
+      cfAccessJwtAssertion: getCfAccessToken(req),
       config: authConfig,
     });
 
     if (!resolved.user) {
       res.status(401).json({
         ok: false,
-        error: 'Please sign in to access the Mutai Motors admin area.',
+        error: 'Please sign in with Cloudflare One-Time PIN to access the Mutai Motors admin area.',
       });
       return;
     }

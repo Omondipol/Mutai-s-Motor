@@ -125,20 +125,6 @@ export function fromUnifiedInboxStatus(kind: InboxKind, status: UnifiedInboxStat
   return 'new';
 }
 
-export const adminOtpRequestSchema = z.object({
-  email: z.string().trim().email('Please enter a valid email address.').max(160),
-});
-
-export const adminOtpVerifySchema = z.object({
-  email: z.string().trim().email('Please enter a valid email address.').max(160),
-  code: z
-    .string()
-    .trim()
-    .transform((v) => v.replace(/\s+/g, ''))
-    .refine((v) => /^\d{6}$/.test(v), 'Please enter the 6-digit passcode sent to your email.'),
-  name: z.string().trim().max(100).optional(),
-});
-
 export const adminStaffCreateSchema = z.object({
   name: z.string().trim().min(2, 'Please enter a full name (at least 2 letters).').max(100),
   email: z.string().trim().email('Please enter a valid email address.').max(160),

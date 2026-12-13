@@ -80,7 +80,9 @@ export function AdminStaffView({ currentUser }: AdminStaffViewProps) {
 
     setName('');
     setEmail('');
-    setFormSuccess('Staff access added. They can sign in using their email one-time passcode.');
+    setFormSuccess(
+      'Staff access added. Make sure this email is also allowed in your Cloudflare Zero Trust One-Time PIN policy.',
+    );
     await loadAccounts();
   };
 
@@ -224,7 +226,8 @@ export function AdminStaffView({ currentUser }: AdminStaffViewProps) {
             </div>
 
             <p className="text-xs text-ink-secondary">
-              Staff sign in using a one-time passcode sent to this email address.
+              Staff sign in through Cloudflare Zero Trust&apos;s One-Time PIN popup using this
+              email address.
             </p>
 
             <Button

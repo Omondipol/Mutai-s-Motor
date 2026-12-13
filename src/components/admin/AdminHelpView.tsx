@@ -55,9 +55,8 @@ const HELP_GUIDES = [
     icon: ShieldCheck,
     title: 'Staying safe on your phone',
     steps: [
-      'Sign in using a one-time passcode sent to your email (via Cloudflare Zero Trust One-Time PIN or 6-digit email passcode).',
-      'Only add trusted Mutai Motors team members under "Team". The owner can add or remove up to two staff accounts at any time.',
-      'If someone enters the wrong passcode five times in a row, sign-in pauses automatically for 15 minutes to keep the site safe.',
+      'Sign in using Cloudflare Zero Trust’s One-Time PIN popup window sent to your email.',
+      'Only add trusted Mutai Motors team members under "Team" and allow their email in your Cloudflare Access policy.',
       'Tap "Log out" in the top right if you ever sign in on a shared phone or computer.',
     ],
   },
