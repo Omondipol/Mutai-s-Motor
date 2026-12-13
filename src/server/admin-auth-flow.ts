@@ -8,9 +8,11 @@ import {
   createAdminAccount,
   createAdminSession,
   getSessionAdminUser,
+  hashPasswordPbkdf2,
   LoginLockoutTracker,
   SESSION_DURATION_MS,
   signSessionCookieValue,
+  verifyPasswordPbkdf2,
   type AuthenticatedAdminUser,
 } from './admin-auth.ts';
 import { consumeAdminEmailOtp, issueAdminEmailOtp } from './admin-otp.ts';
@@ -29,8 +31,80 @@ export interface AdminAuthConfigInput {
   cfAccessTeamDomain?: string;
   cfAccessAud?: string;
   adminOwnerEmail?: string;
+  seedAdminEmail?: string;
+  seedAdminPassword?: string;
+  seedAdminName?: string;
   resendApiKey?: string;
   resendFromEmail?: string;
+}
+
+const syncedEnvOwnersByDb = new WeakMap<MutaiDb, string>();
+
+async function sha256Hex(value: string): Promise<string> {
+  const bytes = new TextEncoder().encode(value);
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  const digest = await globalThis.crypto.subtle.digest('SHA-256', copy.buffer);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * Ensures an owner account configured via server env vars (SEED_ADMIN_EMAIL +
+ * SEED_ADMIN_PASSWORD) exists and matches the configured password across fresh
+ * deploys or restarts. Never logs or stores plaintext passwords.
+ */
+export async function syncSeededOwnerFromEnv(
+  db: MutaiDb,
+  config: AdminAuthConfigInput,
+): Promise<void> {
+  const email = (config.seedAdminEmail ?? config.adminOwnerEmail ?? '').trim().toLowerCase();
+  const password = config.seedAdminPassword ?? '';
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 8) {
+    return;
+  }
+
+  const fingerprint = await sha256Hex(`${email}\0${password}\0${config.seedAdminName ?? ''}`);
+  if (syncedEnvOwnersByDb.get(db) === fingerprint) {
+    return;
+  }
+
+  const existing = await db
+    .select({
+      id: adminUsers.id,
+      passwordHash: adminUsers.passwordHash,
+      role: adminUsers.role,
+    })
+    .from(adminUsers)
+    .where(eq(adminUsers.email, email))
+    .limit(1);
+
+  if (existing[0]) {
+    const alreadyMatches = await verifyPasswordPbkdf2(password, existing[0].passwordHash);
+    if (!alreadyMatches) {
+      const nextHash = await hashPasswordPbkdf2(password);
+      await db
+        .update(adminUsers)
+        .set({ passwordHash: nextHash })
+        .where(eq(adminUsers.id, existing[0].id));
+    }
+    syncedEnvOwnersByDb.set(db, fingerprint);
+    return;
+  }
+
+  const counts = await countAdminUsersByRole(db);
+  if (counts.owners === 0) {
+    const displayName =
+      (config.seedAdminName ?? '').trim() || deriveDisplayNameFromEmail(email, 'Dealership Owner');
+    const created = await createAdminAccount(db, {
+      name: displayName,
+      email,
+      password,
+      role: 'owner',
+    });
+    if (created.ok) {
+      syncedEnvOwnersByDb.set(db, fingerprint);
+    }
+  }
 }
 
 export interface ResolvedAdminAuth {
@@ -182,6 +256,7 @@ export async function buildAdminAuthStatusResponse(input: {
   now?: Date;
   fetchImpl?: typeof fetch;
 }) {
+  await syncSeededOwnerFromEnv(input.db, input.config);
   const [resolved, counts] = await Promise.all([
     resolveAuthenticatedAdminForRequest(input),
     countAdminUsersByRole(input.db),

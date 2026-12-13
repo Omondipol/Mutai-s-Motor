@@ -36,6 +36,7 @@ import {
   handleAdminOtpRequest,
   handleAdminOtpVerify,
   resolveAuthenticatedAdminForRequest,
+  syncSeededOwnerFromEnv,
   type AdminAuthConfigInput,
 } from './server/admin-auth-flow';
 import {
@@ -86,6 +87,9 @@ export interface WorkerEnv {
   CF_ACCESS_TEAM_DOMAIN?: string;
   CF_ACCESS_AUD?: string;
   ADMIN_OWNER_EMAIL?: string;
+  SEED_ADMIN_EMAIL?: string;
+  SEED_ADMIN_PASSWORD?: string;
+  SEED_ADMIN_NAME?: string;
 }
 
 const formRateLimiter = new SlidingWindowRateLimiter({
@@ -220,6 +224,9 @@ async function handleAdminApi(
     cfAccessTeamDomain: env.CF_ACCESS_TEAM_DOMAIN,
     cfAccessAud: env.CF_ACCESS_AUD,
     adminOwnerEmail: env.ADMIN_OWNER_EMAIL,
+    seedAdminEmail: env.SEED_ADMIN_EMAIL,
+    seedAdminPassword: env.SEED_ADMIN_PASSWORD,
+    seedAdminName: env.SEED_ADMIN_NAME,
     resendApiKey: env.RESEND_API_KEY,
     resendFromEmail: env.RESEND_FROM_EMAIL,
   };
@@ -349,6 +356,8 @@ async function handleAdminApi(
         429,
       );
     }
+
+    await syncSeededOwnerFromEnv(db, authConfig);
 
     const rows = await db
       .select()

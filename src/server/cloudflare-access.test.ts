@@ -12,14 +12,17 @@ import {
   issueAdminEmailOtp,
   OTP_MAX_ATTEMPTS,
 } from './admin-otp.ts';
+import { eq } from 'drizzle-orm';
+import { adminUsers } from '../db/index.ts';
 import {
   buildAdminAuthStatusResponse,
   createOtpRequestRateLimiter,
   handleAdminOtpRequest,
   handleAdminOtpVerify,
   resolveAuthenticatedAdminForRequest,
+  syncSeededOwnerFromEnv,
 } from './admin-auth-flow.ts';
-import { createAdminAccount, LoginLockoutTracker } from './admin-auth.ts';
+import { createAdminAccount, LoginLockoutTracker, verifyPasswordPbkdf2 } from './admin-auth.ts';
 import { createLocalD1Handle } from './local-d1.ts';
 
 function toBase64Url(input: Uint8Array | string): string {
@@ -512,6 +515,58 @@ test('Cloudflare Access JWT resolves authorised admin or auto-claims initial own
     assert.equal(staffAuth.user?.email, 'grace@mutaimotors.co.ke');
     assert.equal(staffAuth.user?.role, 'staff');
     assert.equal(staffAuth.authMethod, 'cloudflare_access');
+  } finally {
+    sqlite.close();
+  }
+});
+
+test('syncSeededOwnerFromEnv bootstraps owner and updates password hash when env password changes', async () => {
+  const { db, sqlite } = await createLocalD1Handle(':memory:');
+  try {
+    // Ignores short or missing passwords
+    await syncSeededOwnerFromEnv(db, {
+      seedAdminEmail: 'owner@example.com',
+      seedAdminPassword: 'short',
+    });
+    const before = await buildAdminAuthStatusResponse({
+      db,
+      sessionCookieValue: undefined,
+      cfAccessJwtAssertion: undefined,
+      config: {},
+    });
+    assert.equal(before.needsInitialOwnerSetup, true);
+
+    // Bootstraps owner when >= 8 chars
+    const status = await buildAdminAuthStatusResponse({
+      db,
+      sessionCookieValue: undefined,
+      cfAccessJwtAssertion: undefined,
+      config: {
+        seedAdminEmail: 'owner@example.com',
+        seedAdminPassword: 'initialpass',
+        seedAdminName: 'Owner Test',
+      },
+    });
+    assert.equal(status.needsInitialOwnerSetup, false);
+
+    const rows1 = await db
+      .select()
+      .from(adminUsers)
+      .where(eq(adminUsers.email, 'owner@example.com'));
+    assert.equal(rows1.length, 1);
+    assert.equal(await verifyPasswordPbkdf2('initialpass', rows1[0].passwordHash), true);
+
+    // Updating env password rotates stored PBKDF2 hash cleanly
+    await syncSeededOwnerFromEnv(db, {
+      seedAdminEmail: 'owner@example.com',
+      seedAdminPassword: 'rotatedpass',
+    });
+    const rows2 = await db
+      .select()
+      .from(adminUsers)
+      .where(eq(adminUsers.email, 'owner@example.com'));
+    assert.equal(await verifyPasswordPbkdf2('initialpass', rows2[0].passwordHash), false);
+    assert.equal(await verifyPasswordPbkdf2('rotatedpass', rows2[0].passwordHash), true);
   } finally {
     sqlite.close();
   }

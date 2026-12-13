@@ -31,6 +31,7 @@ import {
   handleAdminOtpRequest,
   handleAdminOtpVerify,
   resolveAuthenticatedAdminForRequest,
+  syncSeededOwnerFromEnv,
   type AdminAuthConfigInput,
 } from './admin-auth-flow.ts';
 import {
@@ -69,6 +70,9 @@ export interface CreateAdminRouterDeps {
   cfAccessTeamDomain?: string;
   cfAccessAud?: string;
   adminOwnerEmail?: string;
+  seedAdminEmail?: string;
+  seedAdminPassword?: string;
+  seedAdminName?: string;
   resendApiKey?: string;
   resendFromEmail?: string;
 }
@@ -100,6 +104,9 @@ export function createAdminRouter({
   cfAccessTeamDomain,
   cfAccessAud,
   adminOwnerEmail,
+  seedAdminEmail,
+  seedAdminPassword,
+  seedAdminName,
   resendApiKey,
   resendFromEmail,
 }: CreateAdminRouterDeps): express.Router {
@@ -112,6 +119,9 @@ export function createAdminRouter({
     cfAccessTeamDomain,
     cfAccessAud,
     adminOwnerEmail,
+    seedAdminEmail,
+    seedAdminPassword,
+    seedAdminName,
     resendApiKey,
     resendFromEmail,
   };
@@ -256,6 +266,8 @@ export function createAdminRouter({
       });
       return;
     }
+
+    await syncSeededOwnerFromEnv(db, authConfig);
 
     const rows = await db
       .select()
