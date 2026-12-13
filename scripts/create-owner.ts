@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline/promises';
@@ -21,12 +22,13 @@ function parseSqlOutArg(argv: string[]): string | null {
 }
 
 /**
- * CLI script to create the first Owner account for Mutai Motors Admin.
+ * CLI script to pre-register the first Owner account for Mutai Motors Admin.
+ * Sign-in uses one-time passcodes only (Cloudflare Zero Trust or 6-digit email OTP).
  *
  * Local dev database:
  *   npm run admin:create-owner
  *
- * Production Cloudflare D1 (generates a one-time SQL file with a PBKDF2 password hash):
+ * Production Cloudflare D1:
  *   npx tsx scripts/create-owner.ts --sql ./create-owner.sql
  *   npx wrangler d1 execute mutai-motors-db --remote --file=./create-owner.sql
  *   rm ./create-owner.sql
@@ -34,11 +36,10 @@ function parseSqlOutArg(argv: string[]): string | null {
 async function main() {
   const sqlOutPath = parseSqlOutArg(process.argv.slice(2));
 
-  let name = (process.env.SEED_ADMIN_NAME ?? '').trim();
-  let email = (process.env.SEED_ADMIN_EMAIL ?? '').trim();
-  let password = process.env.SEED_ADMIN_PASSWORD ?? '';
+  let name = (process.env.ADMIN_OWNER_NAME ?? '').trim();
+  let email = (process.env.ADMIN_OWNER_EMAIL ?? '').trim();
 
-  if (!name || !email || !password) {
+  if (!name || !email) {
     const rl = readline.createInterface({ input, output });
     try {
       if (!name) {
@@ -46,9 +47,6 @@ async function main() {
       }
       if (!email) {
         email = (await rl.question('Owner email address: ')).trim();
-      }
-      if (!password) {
-        password = (await rl.question('Password (minimum 8 characters): ')).trim();
       }
     } finally {
       rl.close();
@@ -64,16 +62,14 @@ async function main() {
     console.error('Please enter a valid email address.');
     process.exit(1);
   }
-  if (password.length < 8) {
-    console.error('Password must be at least 8 characters long.');
-    process.exit(1);
-  }
+
+  const internalCredential = randomBytes(24).toString('hex');
 
   // Production D1 SQL output mode
   if (sqlOutPath) {
-    const passwordHash = await hashPasswordPbkdf2(password);
+    const passwordHash = await hashPasswordPbkdf2(internalCredential);
     const sql = [
-      '-- One-time SQL to create the first Mutai Motors owner account in Cloudflare D1.',
+      '-- One-time SQL to pre-register the first Mutai Motors owner account in Cloudflare D1.',
       '-- Delete this file immediately after running `wrangler d1 execute`.',
       `INSERT INTO admin_users (email, password_hash, name, role)`,
       `SELECT ${sqlQuote(cleanEmail)}, ${sqlQuote(passwordHash)}, ${sqlQuote(name)}, 'owner'`,
@@ -103,7 +99,7 @@ async function main() {
   const result = await createAdminAccount(db, {
     name,
     email: cleanEmail,
-    password,
+    password: internalCredential,
     role: 'owner',
   });
 

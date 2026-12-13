@@ -12,21 +12,17 @@ import {
   issueAdminEmailOtp,
   OTP_MAX_ATTEMPTS,
 } from './admin-otp.ts';
-import { eq } from 'drizzle-orm';
-import { adminUsers } from '../db/index.ts';
 import {
   buildAdminAuthStatusResponse,
   createOtpRequestRateLimiter,
   handleAdminOtpRequest,
   handleAdminOtpVerify,
   resolveAuthenticatedAdminForRequest,
-  syncSeededOwnerFromEnv,
 } from './admin-auth-flow.ts';
 import {
   createAdminAccount,
   extractBearerToken,
   LoginLockoutTracker,
-  verifyPasswordPbkdf2,
 } from './admin-auth.ts';
 import { createLocalD1Handle } from './local-d1.ts';
 
@@ -525,53 +521,68 @@ test('Cloudflare Access JWT resolves authorised admin or auto-claims initial own
   }
 });
 
-test('syncSeededOwnerFromEnv bootstraps owner and updates password hash when env password changes', async () => {
+test('Cloudflare Access JWT auto-provisions first owner when ADMIN_OWNER_EMAIL is unset and blocks unlinked strangers afterwards', async () => {
+  clearCloudflareJwksCache();
   const { db, sqlite } = await createLocalD1Handle(':memory:');
   try {
-    // Ignores short or missing passwords
-    await syncSeededOwnerFromEnv(db, {
-      seedAdminEmail: 'owner@example.com',
-      seedAdminPassword: 'short',
-    });
-    const before = await buildAdminAuthStatusResponse({
-      db,
-      sessionCookieValue: undefined,
-      cfAccessJwtAssertion: undefined,
-      config: {},
-    });
-    assert.equal(before.needsInitialOwnerSetup, true);
+    const { privateKey, jwk } = await generateRsaTestKeyPair('cf-auto-1');
+    const nowSec = Math.floor(Date.now() / 1000);
+    const teamDomain = 'mutaimotors';
+    const aud = 'aud-mutai-auto';
 
-    // Bootstraps owner when >= 8 chars
-    const status = await buildAdminAuthStatusResponse({
-      db,
-      sessionCookieValue: undefined,
-      cfAccessJwtAssertion: undefined,
-      config: {
-        seedAdminEmail: 'owner@example.com',
-        seedAdminPassword: 'initialpass',
-        seedAdminName: 'Owner Test',
+    const mockFetch = (async () =>
+      new Response(JSON.stringify({ keys: [jwk] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })) as unknown as typeof fetch;
+
+    const ownerJwt = await signJwtRs256(
+      { alg: 'RS256', kid: 'cf-auto-1' },
+      {
+        iss: 'https://mutaimotors.cloudflareaccess.com',
+        aud: [aud],
+        exp: nowSec + 3600,
+        email: 'paulpoly07@gmail.com',
       },
+      privateKey,
+    );
+    const ownerAuth = await resolveAuthenticatedAdminForRequest({
+      db,
+      sessionCookieValue: undefined,
+      cfAccessJwtAssertion: ownerJwt,
+      config: {
+        cfAccessTeamDomain: teamDomain,
+        cfAccessAud: aud,
+      },
+      fetchImpl: mockFetch,
     });
-    assert.equal(status.needsInitialOwnerSetup, false);
+    assert.equal(ownerAuth.user?.email, 'paulpoly07@gmail.com');
+    assert.equal(ownerAuth.user?.role, 'owner');
+    assert.equal(ownerAuth.authMethod, 'cloudflare_access');
 
-    const rows1 = await db
-      .select()
-      .from(adminUsers)
-      .where(eq(adminUsers.email, 'owner@example.com'));
-    assert.equal(rows1.length, 1);
-    assert.equal(await verifyPasswordPbkdf2('initialpass', rows1[0].passwordHash), true);
-
-    // Updating env password rotates stored PBKDF2 hash cleanly
-    await syncSeededOwnerFromEnv(db, {
-      seedAdminEmail: 'owner@example.com',
-      seedAdminPassword: 'rotatedpass',
+    // Once an owner exists, an unlinked email is rejected with cloudflareUnauthorizedEmail
+    const otherJwt = await signJwtRs256(
+      { alg: 'RS256', kid: 'cf-auto-1' },
+      {
+        iss: 'https://mutaimotors.cloudflareaccess.com',
+        aud: [aud],
+        exp: nowSec + 3600,
+        email: 'stranger@example.com',
+      },
+      privateKey,
+    );
+    const otherAuth = await resolveAuthenticatedAdminForRequest({
+      db,
+      sessionCookieValue: undefined,
+      cfAccessJwtAssertion: otherJwt,
+      config: {
+        cfAccessTeamDomain: teamDomain,
+        cfAccessAud: aud,
+      },
+      fetchImpl: mockFetch,
     });
-    const rows2 = await db
-      .select()
-      .from(adminUsers)
-      .where(eq(adminUsers.email, 'owner@example.com'));
-    assert.equal(await verifyPasswordPbkdf2('initialpass', rows2[0].passwordHash), false);
-    assert.equal(await verifyPasswordPbkdf2('rotatedpass', rows2[0].passwordHash), true);
+    assert.equal(otherAuth.user, null);
+    assert.equal(otherAuth.cloudflareUnauthorizedEmail, 'stranger@example.com');
   } finally {
     sqlite.close();
   }

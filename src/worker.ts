@@ -4,11 +4,10 @@ import type {
   R2Bucket,
   ScheduledController,
 } from '@cloudflare/workers-types';
-import { eq } from 'drizzle-orm';
-import { adminUsers, createDb, type MutaiDb } from './db';
+import { createDb, type MutaiDb } from './db';
 import { incrementCarViews } from './db/queries';
 import { SEED_CARS } from './db/seed-data';
-import { adminAccountCreateSchema, adminLoginSchema } from './lib/admin-schemas';
+import { adminStaffCreateSchema } from './lib/admin-schemas';
 import { extractFriendlyZodErrors, MAX_TRADE_IN_PHOTOS } from './lib/form-schemas';
 import {
   createWorkerPassthroughResizer,
@@ -19,17 +18,11 @@ import { buildSitemapXml } from './lib/site-seo';
 import {
   ADMIN_SESSION_COOKIE,
   buildClearSessionCookieHeader,
-  buildSessionSetCookieHeader,
-  countAdminUsersByRole,
   createAdminAccount,
-  createAdminSession,
   deleteAdminSession,
   extractBearerToken,
   LoginLockoutTracker,
   parseCookieHeader,
-  SESSION_DURATION_MS,
-  signSessionCookieValue,
-  verifyPasswordPbkdf2,
 } from './server/admin-auth';
 import {
   buildAdminAuthStatusResponse,
@@ -37,7 +30,6 @@ import {
   handleAdminOtpRequest,
   handleAdminOtpVerify,
   resolveAuthenticatedAdminForRequest,
-  syncSeededOwnerFromEnv,
   type AdminAuthConfigInput,
 } from './server/admin-auth-flow';
 import {
@@ -88,9 +80,12 @@ export interface WorkerEnv {
   CF_ACCESS_TEAM_DOMAIN?: string;
   CF_ACCESS_AUD?: string;
   ADMIN_OWNER_EMAIL?: string;
-  SEED_ADMIN_EMAIL?: string;
-  SEED_ADMIN_PASSWORD?: string;
-  SEED_ADMIN_NAME?: string;
+}
+
+function generateInternalStaffCredential(): string {
+  const bytes = new Uint8Array(32);
+  globalThis.crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 const formRateLimiter = new SlidingWindowRateLimiter({
@@ -227,9 +222,6 @@ async function handleAdminApi(
     cfAccessTeamDomain: env.CF_ACCESS_TEAM_DOMAIN,
     cfAccessAud: env.CF_ACCESS_AUD,
     adminOwnerEmail: env.ADMIN_OWNER_EMAIL,
-    seedAdminEmail: env.SEED_ADMIN_EMAIL,
-    seedAdminPassword: env.SEED_ADMIN_PASSWORD,
-    seedAdminName: env.SEED_ADMIN_NAME,
     resendApiKey: env.RESEND_API_KEY,
     resendFromEmail: env.RESEND_FROM_EMAIL,
   };
@@ -285,122 +277,6 @@ async function handleAdminApi(
       result.body,
       result.status,
       result.setCookieHeader ? { 'Set-Cookie': result.setCookieHeader } : undefined,
-    );
-  }
-
-  // First-time owner setup (locks permanently once 1 owner exists)
-  if (method === 'POST' && subpath === '/auth/setup') {
-    const counts = await countAdminUsersByRole(db);
-    if (counts.owners > 0) {
-      return adminJsonResponse(
-        { ok: false, error: 'An owner account already exists. Please sign in instead.' },
-        403,
-      );
-    }
-
-    const body = await readJsonBody(request);
-    if (!body.ok) {
-      return adminJsonResponse({ ok: false, error: 'Invalid request body.' }, 400);
-    }
-
-    const parsed = adminAccountCreateSchema.safeParse(body.data);
-    if (!parsed.success) {
-      const friendly = extractFriendlyZodErrors(parsed.error);
-      return adminJsonResponse(
-        { ok: false, error: friendly.summary || 'Please check the details.', fieldErrors: friendly.fieldErrors },
-        400,
-      );
-    }
-
-    const created = await createAdminAccount(db, { ...parsed.data, role: 'owner' });
-    if (!created.ok) {
-      return adminJsonResponse({ ok: false, error: created.error }, 400);
-    }
-
-    const session = await createAdminSession(db, created.user.id);
-    const signedCookie = await signSessionCookieValue(session.sessionId, env.SESSION_SECRET);
-    return adminJsonResponse(
-      { ok: true, user: created.user, sessionToken: signedCookie },
-      201,
-      {
-        'Set-Cookie': buildSessionSetCookieHeader(
-          signedCookie,
-          Math.floor(SESSION_DURATION_MS / 1000),
-        ),
-      },
-    );
-  }
-
-  // Login
-  if (method === 'POST' && subpath === '/auth/login') {
-    const body = await readJsonBody(request);
-    if (!body.ok) {
-      return adminJsonResponse({ ok: false, error: 'Invalid request body.' }, 400);
-    }
-
-    const parsed = adminLoginSchema.safeParse(body.data);
-    if (!parsed.success) {
-      const friendly = extractFriendlyZodErrors(parsed.error);
-      return adminJsonResponse(
-        { ok: false, error: friendly.summary || 'Enter your email and password.', fieldErrors: friendly.fieldErrors },
-        400,
-      );
-    }
-
-    const email = parsed.data.email.toLowerCase();
-    const lockKey = `${getClientIp(request)}:${email}`;
-    const lockCheck = loginLockout.isLocked(lockKey);
-    if (lockCheck.locked) {
-      return adminJsonResponse(
-        {
-          ok: false,
-          error: `Too many wrong passwords. Sign-in is paused for about ${lockCheck.retryAfterMinutes} minute${lockCheck.retryAfterMinutes === 1 ? '' : 's'}.`,
-        },
-        429,
-      );
-    }
-
-    await syncSeededOwnerFromEnv(db, authConfig);
-
-    const rows = await db
-      .select()
-      .from(adminUsers)
-      .where(eq(adminUsers.email, email))
-      .limit(1);
-    const account = rows[0];
-    const valid = account
-      ? await verifyPasswordPbkdf2(parsed.data.password, account.passwordHash)
-      : false;
-
-    if (!account || !valid) {
-      const fail = loginLockout.recordFailure(lockKey);
-      const message = fail.locked
-        ? `Too many wrong passwords. Please wait about ${fail.retryAfterMinutes} minutes before trying again.`
-        : `Wrong email or password. ${fail.attemptsRemaining} ${fail.attemptsRemaining === 1 ? 'try' : 'tries'} left before a short pause.`;
-      return adminJsonResponse({ ok: false, error: message }, fail.locked ? 429 : 401);
-    }
-
-    loginLockout.clear(lockKey);
-    const session = await createAdminSession(db, account.id);
-    const signedCookie = await signSessionCookieValue(session.sessionId, env.SESSION_SECRET);
-    return adminJsonResponse(
-      {
-        ok: true,
-        user: {
-          id: account.id,
-          name: account.name,
-          email: account.email,
-          role: account.role,
-        },
-        sessionToken: signedCookie,
-      },
-      200,
-      {
-        'Set-Cookie': buildSessionSetCookieHeader(
-          signedCookie,
-          Math.floor(SESSION_DURATION_MS / 1000),
-        ),
-      },
     );
   }
 
@@ -542,7 +418,7 @@ async function handleAdminApi(
     if (method === 'POST' && subpath === '/staff') {
       const body = await readJsonBody(request);
       if (!body.ok) return adminJsonResponse({ ok: false, error: 'Invalid request body.' }, 400);
-      const parsed = adminAccountCreateSchema.safeParse(body.data);
+      const parsed = adminStaffCreateSchema.safeParse(body.data);
       if (!parsed.success) {
         const friendly = extractFriendlyZodErrors(parsed.error);
         return adminJsonResponse(
@@ -550,7 +426,11 @@ async function handleAdminApi(
           400,
         );
       }
-      const created = await createAdminAccount(db, { ...parsed.data, role: 'staff' });
+      const created = await createAdminAccount(db, {
+        ...parsed.data,
+        password: generateInternalStaffCredential(),
+        role: 'staff',
+      });
       if (!created.ok) return adminJsonResponse({ ok: false, error: created.error }, 400);
       return adminJsonResponse({ ok: true, account: created.user }, 201);
     }

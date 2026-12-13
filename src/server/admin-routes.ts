@@ -1,29 +1,17 @@
 import express, { type NextFunction, type Request, type Response } from 'express';
-import { eq } from 'drizzle-orm';
 import multer from 'multer';
-import { adminUsers, type MutaiDb } from '../db/index.ts';
-import {
-  adminAccountCreateSchema,
-  adminLoginSchema,
-  type InboxKind,
-} from '../lib/admin-schemas.ts';
+import { type MutaiDb } from '../db/index.ts';
+import { adminStaffCreateSchema, type InboxKind } from '../lib/admin-schemas.ts';
 import { extractFriendlyZodErrors } from '../lib/form-schemas.ts';
 import { MAX_IMAGE_UPLOAD_BYTES, type R2StorageBucket } from '../lib/r2-upload.ts';
 import {
   ADMIN_SESSION_COOKIE,
   LoginLockoutTracker,
-  SESSION_DURATION_MS,
   buildClearSessionCookieHeader,
-  buildSessionSetCookieHeader,
-  countAdminUsersByRole,
   createAdminAccount,
-  createAdminSession,
-  createLoginRateLimiter,
   deleteAdminSession,
   extractBearerToken,
   parseCookieHeader,
-  signSessionCookieValue,
-  verifyPasswordPbkdf2,
   type AuthenticatedAdminUser,
 } from './admin-auth.ts';
 import {
@@ -32,7 +20,6 @@ import {
   handleAdminOtpRequest,
   handleAdminOtpVerify,
   resolveAuthenticatedAdminForRequest,
-  syncSeededOwnerFromEnv,
   type AdminAuthConfigInput,
 } from './admin-auth-flow.ts';
 import {
@@ -71,11 +58,14 @@ export interface CreateAdminRouterDeps {
   cfAccessTeamDomain?: string;
   cfAccessAud?: string;
   adminOwnerEmail?: string;
-  seedAdminEmail?: string;
-  seedAdminPassword?: string;
-  seedAdminName?: string;
   resendApiKey?: string;
   resendFromEmail?: string;
+}
+
+function generateInternalStaffCredential(): string {
+  const bytes = new Uint8Array(32);
+  globalThis.crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 function isTrustedMutationRequest(req: Request): boolean {
@@ -105,24 +95,17 @@ export function createAdminRouter({
   cfAccessTeamDomain,
   cfAccessAud,
   adminOwnerEmail,
-  seedAdminEmail,
-  seedAdminPassword,
-  seedAdminName,
   resendApiKey,
   resendFromEmail,
 }: CreateAdminRouterDeps): express.Router {
   const router = express.Router();
   const lockoutTracker = new LoginLockoutTracker();
-  const loginRateLimiter = createLoginRateLimiter();
   const otpRateLimiter = createOtpRequestRateLimiter();
   const authConfig: AdminAuthConfigInput = {
     sessionSecret,
     cfAccessTeamDomain,
     cfAccessAud,
     adminOwnerEmail,
-    seedAdminEmail,
-    seedAdminPassword,
-    seedAdminName,
     resendApiKey,
     resendFromEmail,
   };
@@ -203,125 +186,6 @@ export function createAdminRouter({
       res.setHeader('Set-Cookie', result.setCookieHeader);
     }
     res.status(result.status).json(result.body);
-  });
-
-  // One-time owner account creation — locks permanently once an owner exists
-  router.post('/auth/setup', async (req: Request, res: Response) => {
-    const counts = await countAdminUsersByRole(db);
-    if (counts.owners > 0) {
-      res.status(403).json({
-        ok: false,
-        error: 'An owner account is already set up. Please sign in with your email and password.',
-      });
-      return;
-    }
-
-    const parsed = adminAccountCreateSchema.safeParse(req.body);
-    if (!parsed.success) {
-      const friendly = extractFriendlyZodErrors(parsed.error);
-      res.status(400).json({ ok: false, error: friendly.summary, fieldErrors: friendly.fieldErrors });
-      return;
-    }
-
-    const created = await createAdminAccount(db, {
-      name: parsed.data.name,
-      email: parsed.data.email,
-      password: parsed.data.password,
-      role: 'owner',
-    });
-
-    if (!created.ok) {
-      res.status(400).json({ ok: false, error: created.error });
-      return;
-    }
-
-    const session = await createAdminSession(db, created.user.id);
-    const cookieVal = await signSessionCookieValue(session.sessionId, sessionSecret);
-    res.setHeader(
-      'Set-Cookie',
-      buildSessionSetCookieHeader(cookieVal, Math.floor(SESSION_DURATION_MS / 1000)),
-    );
-    res.status(201).json({ ok: true, user: created.user, sessionToken: cookieVal });
-  });
-
-  // Email + password login with PBKDF2 verification and repeated-failure lockout
-  router.post('/auth/login', async (req: Request, res: Response) => {
-    const ip = getIp(req);
-    const ipLimit = loginRateLimiter.check(`admin-login:${ip}`);
-    if (!ipLimit.allowed) {
-      res.status(429).json({
-        ok: false,
-        error: 'Too many sign-in attempts from this connection. Please wait 15 minutes and try again.',
-      });
-      return;
-    }
-
-    const parsed = adminLoginSchema.safeParse(req.body);
-    if (!parsed.success) {
-      const friendly = extractFriendlyZodErrors(parsed.error);
-      res.status(400).json({ ok: false, error: friendly.summary, fieldErrors: friendly.fieldErrors });
-      return;
-    }
-
-    const email = parsed.data.email.toLowerCase();
-    const lockKey = `${ip}:${email}`;
-    const lockStatus = lockoutTracker.isLocked(lockKey);
-    if (lockStatus.locked) {
-      res.status(429).json({
-        ok: false,
-        error: `Too many wrong passwords. Please wait ${lockStatus.retryAfterMinutes} minute(s) before trying again.`,
-      });
-      return;
-    }
-
-    await syncSeededOwnerFromEnv(db, authConfig);
-
-    const rows = await db
-      .select()
-      .from(adminUsers)
-      .where(eq(adminUsers.email, email))
-      .limit(1);
-
-    const account = rows[0];
-    const valid = account
-      ? await verifyPasswordPbkdf2(parsed.data.password, account.passwordHash)
-      : false;
-
-    if (!account || !valid) {
-      const failure = lockoutTracker.recordFailure(lockKey);
-      if (failure.locked) {
-        res.status(429).json({
-          ok: false,
-          error: `Too many wrong passwords. Sign-in is locked for ${failure.retryAfterMinutes} minutes for safety.`,
-        });
-        return;
-      }
-
-      res.status(401).json({
-        ok: false,
-        error: `Wrong email or password. You have ${failure.attemptsRemaining} attempt(s) left before a short lockout.`,
-      });
-      return;
-    }
-
-    lockoutTracker.clear(lockKey);
-    const session = await createAdminSession(db, account.id);
-    const cookieVal = await signSessionCookieValue(session.sessionId, sessionSecret);
-    res.setHeader(
-      'Set-Cookie',
-      buildSessionSetCookieHeader(cookieVal, Math.floor(SESSION_DURATION_MS / 1000)),
-    );
-
-    res.json({
-      ok: true,
-      user: {
-        id: account.id,
-        name: account.name,
-        email: account.email,
-        role: account.role,
-      },
-      sessionToken: cookieVal,
-    });
   });
 
   // Logout
@@ -497,7 +361,7 @@ export function createAdminRouter({
   });
 
   router.post('/staff', requireOwner, async (req: AdminRequest, res: Response) => {
-    const parsed = adminAccountCreateSchema.safeParse(req.body);
+    const parsed = adminStaffCreateSchema.safeParse(req.body);
     if (!parsed.success) {
       const friendly = extractFriendlyZodErrors(parsed.error);
       res.status(400).json({ ok: false, error: friendly.summary, fieldErrors: friendly.fieldErrors });
@@ -507,7 +371,7 @@ export function createAdminRouter({
     const created = await createAdminAccount(db, {
       name: parsed.data.name,
       email: parsed.data.email,
-      password: parsed.data.password,
+      password: generateInternalStaffCredential(),
       role: 'staff',
     });
 

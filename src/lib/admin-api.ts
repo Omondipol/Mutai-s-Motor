@@ -95,41 +95,6 @@ export async function fetchAdminAuthStatus(): Promise<ApiResult<AdminAuthStatus>
   return adminRequest<AdminAuthStatus>('/api/admin/auth/status');
 }
 
-export async function setupInitialOwner(payload: {
-  name: string;
-  email: string;
-  password: string;
-}): Promise<ApiResult<{ user: AdminUserInfo; sessionToken?: string }>> {
-  const res = await adminRequest<{ user: AdminUserInfo; sessionToken?: string }>(
-    '/api/admin/auth/setup',
-    {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    },
-  );
-  if (res.ok && res.data?.sessionToken) {
-    inMemorySessionToken = res.data.sessionToken;
-  }
-  return res;
-}
-
-export async function loginAdmin(payload: {
-  email: string;
-  password: string;
-}): Promise<ApiResult<{ user: AdminUserInfo; sessionToken?: string }>> {
-  const res = await adminRequest<{ user: AdminUserInfo; sessionToken?: string }>(
-    '/api/admin/auth/login',
-    {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    },
-  );
-  if (res.ok && res.data?.sessionToken) {
-    inMemorySessionToken = res.data.sessionToken;
-  }
-  return res;
-}
-
 export async function requestAdminEmailOtp(payload: {
   email: string;
 }): Promise<ApiResult<{ message: string }>> {
@@ -267,7 +232,6 @@ export async function fetchAdminStaff(): Promise<ApiResult<{ accounts: AdminAcco
 export async function createAdminStaffApi(payload: {
   name: string;
   email: string;
-  password: string;
 }): Promise<ApiResult<{ account: AdminUserInfo }>> {
   return adminRequest<{ account: AdminUserInfo }>('/api/admin/staff', {
     method: 'POST',

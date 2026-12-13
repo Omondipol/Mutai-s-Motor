@@ -21,7 +21,6 @@ export function AdminStaffView({ currentUser }: AdminStaffViewProps) {
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [formSuccess, setFormSuccess] = useState<string | null>(null);
@@ -70,7 +69,6 @@ export function AdminStaffView({ currentUser }: AdminStaffViewProps) {
     const res = await createAdminStaffApi({
       name: name.trim(),
       email: email.trim(),
-      password,
     });
     setSaving(false);
 
@@ -82,8 +80,7 @@ export function AdminStaffView({ currentUser }: AdminStaffViewProps) {
 
     setName('');
     setEmail('');
-    setPassword('');
-    setFormSuccess('Staff login created. They can sign in straight away.');
+    setFormSuccess('Staff access added. They can sign in using their email one-time passcode.');
     await loadAccounts();
   };
 
@@ -226,17 +223,9 @@ export function AdminStaffView({ currentUser }: AdminStaffViewProps) {
               />
             </div>
 
-            <Input
-              id="staff-password"
-              label="Temporary password (at least 8 characters)"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              error={fieldErrors.password}
-              placeholder="Choose a strong password"
-              className="min-h-[48px] text-base"
-              required
-            />
+            <p className="text-xs text-ink-secondary">
+              Staff sign in using a one-time passcode sent to this email address.
+            </p>
 
             <Button
               type="submit"

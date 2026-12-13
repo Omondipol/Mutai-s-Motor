@@ -125,11 +125,6 @@ export function fromUnifiedInboxStatus(kind: InboxKind, status: UnifiedInboxStat
   return 'new';
 }
 
-export const adminLoginSchema = z.object({
-  email: z.string().trim().email('Please enter your email address.'),
-  password: z.string().min(1, 'Please enter your password.'),
-});
-
 export const adminOtpRequestSchema = z.object({
   email: z.string().trim().email('Please enter a valid email address.').max(160),
 });
@@ -144,10 +139,9 @@ export const adminOtpVerifySchema = z.object({
   name: z.string().trim().max(100).optional(),
 });
 
-export const adminAccountCreateSchema = z.object({
+export const adminStaffCreateSchema = z.object({
   name: z.string().trim().min(2, 'Please enter a full name (at least 2 letters).').max(100),
   email: z.string().trim().email('Please enter a valid email address.').max(160),
-  password: z.string().min(8, 'Password must be at least 8 characters long.').max(128),
 });
 
 const adminCarImageSchema = z.object({

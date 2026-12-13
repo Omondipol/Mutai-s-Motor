@@ -9,7 +9,6 @@ import { MAX_TRADE_IN_PHOTOS } from './src/lib/form-schemas.ts';
 import { MAX_IMAGE_UPLOAD_BYTES } from './src/lib/r2-upload.ts';
 import { buildSitemapXml, SITE_DEFAULT_ORIGIN } from './src/lib/site-seo.ts';
 import { getPublicCarBySlugFromDb, getPublicCatalogCars } from './src/server/admin-handlers.ts';
-import { syncSeededOwnerFromEnv } from './src/server/admin-auth-flow.ts';
 import { createAdminRouter } from './src/server/admin-routes.ts';
 import {
   handleEnquirySubmission,
@@ -50,12 +49,6 @@ async function startServer() {
   const r2Dir = path.join(dataDir, 'r2');
 
   const { db } = await createLocalD1Handle(dbPath);
-  await syncSeededOwnerFromEnv(db, {
-    adminOwnerEmail: process.env.ADMIN_OWNER_EMAIL,
-    seedAdminEmail: process.env.SEED_ADMIN_EMAIL,
-    seedAdminPassword: process.env.SEED_ADMIN_PASSWORD,
-    seedAdminName: process.env.SEED_ADMIN_NAME,
-  });
   const bucket = createLocalR2Bucket(r2Dir);
   const backupStorage = createLocalBackupStorage(r2Dir);
 
@@ -166,9 +159,6 @@ async function startServer() {
       cfAccessTeamDomain: process.env.CF_ACCESS_TEAM_DOMAIN,
       cfAccessAud: process.env.CF_ACCESS_AUD,
       adminOwnerEmail: process.env.ADMIN_OWNER_EMAIL,
-      seedAdminEmail: process.env.SEED_ADMIN_EMAIL,
-      seedAdminPassword: process.env.SEED_ADMIN_PASSWORD,
-      seedAdminName: process.env.SEED_ADMIN_NAME,
       resendApiKey: process.env.RESEND_API_KEY,
       resendFromEmail: process.env.RESEND_FROM_EMAIL,
     }),
