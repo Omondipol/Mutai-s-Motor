@@ -24,6 +24,7 @@ import {
   createAdminAccount,
   createAdminSession,
   deleteAdminSession,
+  extractBearerToken,
   LoginLockoutTracker,
   parseCookieHeader,
   SESSION_DURATION_MS,
@@ -216,7 +217,9 @@ async function handleAdminApi(
   const subpath = url.pathname.replace(/^\/api\/admin/, '') || '/';
   const method = request.method.toUpperCase();
   const cookies = parseCookieHeader(request.headers.get('cookie') ?? undefined);
-  const sessionToken = cookies[ADMIN_SESSION_COOKIE];
+  const sessionToken =
+    extractBearerToken(request.headers.get('authorization') ?? undefined) ??
+    cookies[ADMIN_SESSION_COOKIE];
   const cfAccessJwt = request.headers.get('cf-access-jwt-assertion') ?? undefined;
   const bucket = adaptR2Bucket(env.MEDIA);
   const authConfig: AdminAuthConfigInput = {
@@ -317,7 +320,7 @@ async function handleAdminApi(
     const session = await createAdminSession(db, created.user.id);
     const signedCookie = await signSessionCookieValue(session.sessionId, env.SESSION_SECRET);
     return adminJsonResponse(
-      { ok: true, user: created.user },
+      { ok: true, user: created.user, sessionToken: signedCookie },
       201,
       {
         'Set-Cookie': buildSessionSetCookieHeader(
@@ -389,6 +392,7 @@ async function handleAdminApi(
           email: account.email,
           role: account.role,
         },
+        sessionToken: signedCookie,
       },
       200,
       {

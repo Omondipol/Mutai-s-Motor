@@ -497,6 +497,7 @@ export async function handleAdminOtpVerify(input: {
     body: {
       ok: true,
       user,
+      sessionToken: signedCookie,
     },
   };
 }

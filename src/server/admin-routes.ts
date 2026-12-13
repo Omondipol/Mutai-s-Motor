@@ -20,6 +20,7 @@ import {
   createAdminSession,
   createLoginRateLimiter,
   deleteAdminSession,
+  extractBearerToken,
   parseCookieHeader,
   signSessionCookieValue,
   verifyPasswordPbkdf2,
@@ -159,12 +160,18 @@ export function createAdminRouter({
   const getIp = (req: Request): string =>
     extractClientIpFromHeaders(req.headers, req.ip ?? req.socket.remoteAddress ?? undefined);
 
+  const getSessionToken = (req: Request): string | undefined => {
+    const bearer = extractBearerToken(req.headers.authorization);
+    if (bearer) return bearer;
+    const cookies = parseCookieHeader(req.headers.cookie);
+    return cookies[ADMIN_SESSION_COOKIE];
+  };
+
   // Check current session, Cloudflare Access assertion & whether initial owner setup is needed
   router.get('/auth/status', async (req: Request, res: Response) => {
-    const cookies = parseCookieHeader(req.headers.cookie);
     const statusPayload = await buildAdminAuthStatusResponse({
       db,
-      sessionCookieValue: cookies[ADMIN_SESSION_COOKIE],
+      sessionCookieValue: getSessionToken(req),
       cfAccessJwtAssertion: req.header('cf-access-jwt-assertion') ?? undefined,
       config: authConfig,
     });
@@ -234,7 +241,7 @@ export function createAdminRouter({
       'Set-Cookie',
       buildSessionSetCookieHeader(cookieVal, Math.floor(SESSION_DURATION_MS / 1000)),
     );
-    res.status(201).json({ ok: true, user: created.user });
+    res.status(201).json({ ok: true, user: created.user, sessionToken: cookieVal });
   });
 
   // Email + password login with PBKDF2 verification and repeated-failure lockout
@@ -313,13 +320,13 @@ export function createAdminRouter({
         email: account.email,
         role: account.role,
       },
+      sessionToken: cookieVal,
     });
   });
 
   // Logout
   router.post('/auth/logout', async (req: Request, res: Response) => {
-    const cookies = parseCookieHeader(req.headers.cookie);
-    await deleteAdminSession(db, cookies[ADMIN_SESSION_COOKIE], sessionSecret);
+    await deleteAdminSession(db, getSessionToken(req), sessionSecret);
     res.setHeader('Set-Cookie', buildClearSessionCookieHeader());
     res.json({ ok: true });
   });
@@ -328,8 +335,7 @@ export function createAdminRouter({
   // STRICT SESSION / CLOUDFLARE ACCESS GATE — No route below works without auth
   // =========================================================================
   router.use(async (req: AdminRequest, res: Response, next: NextFunction) => {
-    const cookies = parseCookieHeader(req.headers.cookie);
-    const sessionId = cookies[ADMIN_SESSION_COOKIE];
+    const sessionId = getSessionToken(req);
     const resolved = await resolveAuthenticatedAdminForRequest({
       db,
       sessionCookieValue: sessionId,

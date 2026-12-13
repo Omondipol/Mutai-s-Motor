@@ -217,6 +217,12 @@ export function parseCookieHeader(cookieHeader: string | undefined): Record<stri
   return map;
 }
 
+export function extractBearerToken(authorizationHeader: string | undefined): string | null {
+  if (!authorizationHeader) return null;
+  const match = /^Bearer\s+([^\s]+)$/i.exec(authorizationHeader.trim());
+  return match?.[1]?.trim() || null;
+}
+
 export function buildSessionSetCookieHeader(sessionValue: string, maxAgeSeconds: number): string {
   const encoded = encodeURIComponent(sessionValue);
   return `${ADMIN_SESSION_COOKIE}=${encoded}; Path=/; HttpOnly; Secure; SameSite=None; Partitioned; Max-Age=${maxAgeSeconds}`;

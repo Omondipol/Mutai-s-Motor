@@ -22,7 +22,12 @@ import {
   resolveAuthenticatedAdminForRequest,
   syncSeededOwnerFromEnv,
 } from './admin-auth-flow.ts';
-import { createAdminAccount, LoginLockoutTracker, verifyPasswordPbkdf2 } from './admin-auth.ts';
+import {
+  createAdminAccount,
+  extractBearerToken,
+  LoginLockoutTracker,
+  verifyPasswordPbkdf2,
+} from './admin-auth.ts';
 import { createLocalD1Handle } from './local-d1.ts';
 
 function toBase64Url(input: Uint8Array | string): string {
@@ -570,4 +575,11 @@ test('syncSeededOwnerFromEnv bootstraps owner and updates password hash when env
   } finally {
     sqlite.close();
   }
+});
+
+test('extractBearerToken extracts Bearer token cleanly for cookie-blocked iframe sessions', () => {
+  assert.equal(extractBearerToken('Bearer abc123.sig456'), 'abc123.sig456');
+  assert.equal(extractBearerToken('bearer   token-xyz  '), 'token-xyz');
+  assert.equal(extractBearerToken('Basic dXNlcjpwYXNz'), null);
+  assert.equal(extractBearerToken(undefined), null);
 });
