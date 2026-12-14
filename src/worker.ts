@@ -7,8 +7,7 @@ import type {
 import { createDb, type MutaiDb } from './db';
 import { incrementCarViews } from './db/queries';
 import { SEED_CARS } from './db/seed-data';
-import { adminStaffCreateSchema } from './lib/admin-schemas';
-import { extractFriendlyZodErrors, MAX_TRADE_IN_PHOTOS } from './lib/form-schemas';
+import { MAX_TRADE_IN_PHOTOS } from './lib/form-schemas';
 import {
   createWorkerPassthroughResizer,
   MAX_IMAGE_UPLOAD_BYTES,
@@ -16,19 +15,16 @@ import {
 } from './lib/r2-upload';
 import { buildSitemapXml } from './lib/site-seo';
 import {
-  ADMIN_SESSION_COOKIE,
-  buildClearSessionCookieHeader,
-  createAdminAccount,
-  deleteAdminSession,
-  extractBearerToken,
-  parseCookieHeader,
-} from './server/admin-auth';
-import {
-  buildAdminAuthStatusResponse,
-  resolveAuthenticatedAdminForRequest,
-  type AdminAuthConfigInput,
-} from './server/admin-auth-flow';
-import { extractCloudflareAccessAssertion } from './server/cloudflare-access';
+  applyAdminSecurityHeaders,
+  buildAdminClearCookieHeader,
+  extractAdminClientIp,
+  handleAdminLoginGet,
+  handleAdminLoginPost,
+  handleAdminLogoutPost,
+  requireAdminAuth,
+  withAdminSecurityHeaders,
+  type AdminPasswordAuthConfig,
+} from './server/admin-password-auth';
 import {
   adaptCloudflareR2BackupStorage,
   getBackupStatusSummary,
@@ -39,13 +35,11 @@ import {
   applyAdminCarQuickAction,
   createAdminCar,
   deleteAdminCar,
-  deleteAdminStaffAccount,
   getAdminCarById,
   getAdminDashboardStats,
   getAdminInbox,
   getPublicCarBySlugFromDb,
   getPublicCatalogCars,
-  listAdminAccounts,
   updateAdminCar,
   updateAdminInboxStatus,
   uploadAdminCarPhotos,
@@ -73,16 +67,10 @@ export interface WorkerEnv {
   RESEND_API_KEY?: string;
   DEALER_EMAIL?: string;
   RESEND_FROM_EMAIL?: string;
+  // Self-contained admin authentication secrets (configured via `wrangler secret put`)
+  ADMIN_USERNAME?: string;
+  ADMIN_PASSWORD_HASH?: string;
   SESSION_SECRET?: string;
-  CF_ACCESS_TEAM_DOMAIN?: string;
-  CF_ACCESS_AUD?: string;
-  ADMIN_OWNER_EMAIL?: string;
-}
-
-function generateInternalStaffCredential(): string {
-  const bytes = new Uint8Array(32);
-  globalThis.crypto.getRandomValues(bytes);
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 const formRateLimiter = new SlidingWindowRateLimiter({
@@ -109,19 +97,12 @@ function adminJsonResponse(
   status = 200,
   extraHeaders?: Record<string, string>,
 ): Response {
-  return jsonResponse(body, status, {
-    'X-Robots-Tag': 'noindex, nofollow, noarchive',
-    'Cache-Control': 'no-store',
+  const headers = new Headers({
+    'Content-Type': 'application/json; charset=utf-8',
     ...extraHeaders,
   });
-}
-
-function getClientIp(request: Request): string {
-  return (
-    request.headers.get('cf-connecting-ip') ??
-    request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ??
-    '127.0.0.1'
-  );
+  applyAdminSecurityHeaders(headers);
+  return new Response(JSON.stringify(body), { status, headers });
 }
 
 function adaptR2Bucket(r2: R2Bucket | undefined): R2StorageBucket | undefined {
@@ -137,17 +118,6 @@ function adaptR2Bucket(r2: R2Bucket | undefined): R2StorageBucket | undefined {
       await r2.delete(keys);
     },
   };
-}
-
-function passesAdminCsrfCheck(request: Request, url: URL): boolean {
-  if (request.headers.get('x-requested-with') === 'MutaiAdmin') {
-    return true;
-  }
-  const origin = request.headers.get('origin');
-  if (origin && origin === url.origin) {
-    return true;
-  }
-  return false;
 }
 
 async function readJsonBody(request: Request): Promise<{ ok: true; data: unknown } | { ok: false }> {
@@ -193,70 +163,62 @@ async function extractUploadedPhotos(
   return { ok: true, photos };
 }
 
+/**
+ * Handles every /api/admin/* route behind ONE shared auth + CSRF check (`requireAdminAuth`).
+ * Any unauthenticated request receives 401 JSON; any cross-origin mutation receives 403 JSON.
+ */
 async function handleAdminApi(
   request: Request,
   url: URL,
-  db: MutaiDb,
+  db: MutaiDb | null,
   env: WorkerEnv,
 ): Promise<Response> {
+  // 1. Shared authentication & CSRF gate BEFORE any route or database logic
+  const auth = await requireAdminAuth({
+    request,
+    url,
+    sessionSecret: env.SESSION_SECRET,
+    kind: 'api',
+  });
+  if (!auth.ok) {
+    return auth.response;
+  }
+
   const subpath = url.pathname.replace(/^\/api\/admin/, '') || '/';
   const method = request.method.toUpperCase();
-  const cookies = parseCookieHeader(request.headers.get('cookie') ?? undefined);
-  const sessionToken =
-    extractBearerToken(request.headers.get('authorization') ?? undefined) ??
-    cookies[ADMIN_SESSION_COOKIE];
-  const cfAccessJwt = extractCloudflareAccessAssertion(
-    request.headers.get('cf-access-jwt-assertion'),
-    cookies,
-  );
   const bucket = adaptR2Bucket(env.MEDIA);
-  const authConfig: AdminAuthConfigInput = {
-    sessionSecret: env.SESSION_SECRET,
-    cfAccessTeamDomain: env.CF_ACCESS_TEAM_DOMAIN,
-    cfAccessAud: env.CF_ACCESS_AUD,
-    adminOwnerEmail: env.ADMIN_OWNER_EMAIL,
-  };
 
-  if (!['GET', 'HEAD', 'OPTIONS'].includes(method) && !passesAdminCsrfCheck(request, url)) {
-    return adminJsonResponse(
-      { ok: false, error: 'Security check failed. Please refresh the page and try again.' },
-      403,
-    );
-  }
-
-  // Auth status (checks Mutai session cookie or Cloudflare Access signed JWT)
+  // Authenticated session info for the React admin shell
   if (method === 'GET' && subpath === '/auth/status') {
-    const statusPayload = await buildAdminAuthStatusResponse({
-      db,
-      sessionCookieValue: sessionToken,
-      cfAccessJwtAssertion: cfAccessJwt,
-      config: authConfig,
+    return adminJsonResponse({
+      ok: true,
+      authenticated: true,
+      user: {
+        id: 1,
+        name: auth.session.user,
+        email: auth.session.user,
+        role: 'owner',
+      },
     });
-    return adminJsonResponse(statusPayload);
   }
 
-  // Logout
+  // API logout fallback (primary browser logout is POST /admin/logout)
   if (method === 'POST' && subpath === '/auth/logout') {
-    await deleteAdminSession(db, sessionToken, env.SESSION_SECRET);
     return adminJsonResponse(
       { ok: true },
       200,
-      { 'Set-Cookie': buildClearSessionCookieHeader() },
+      { 'Set-Cookie': buildAdminClearCookieHeader() },
     );
   }
 
-  // Strict session / Cloudflare Access gate for every remaining admin route
-  const resolvedAuth = await resolveAuthenticatedAdminForRequest({
-    db,
-    sessionCookieValue: sessionToken,
-    cfAccessJwtAssertion: cfAccessJwt,
-    config: authConfig,
-  });
-  const currentUser = resolvedAuth.user;
-  if (!currentUser) {
+  if (!db) {
     return adminJsonResponse(
-      { ok: false, error: 'Please sign in to open Mutai Motors admin.' },
-      401,
+      {
+        ok: false,
+        error:
+          'Database not connected yet. Bind your Cloudflare D1 database as "DB" in Worker settings or wrangler.jsonc.',
+      },
+      503,
     );
   }
 
@@ -358,44 +320,6 @@ async function handleAdminApi(
     return adminJsonResponse(res.body, res.status);
   }
 
-  // Owner-only team management
-  if (subpath === '/staff' || /^\/staff\/\d+$/.test(subpath)) {
-    if (currentUser.role !== 'owner') {
-      return adminJsonResponse(
-        { ok: false, error: 'Only the dealership owner can manage staff accounts.' },
-        403,
-      );
-    }
-    if (method === 'GET' && subpath === '/staff') {
-      const accounts = await listAdminAccounts(db);
-      return adminJsonResponse({ ok: true, accounts });
-    }
-    if (method === 'POST' && subpath === '/staff') {
-      const body = await readJsonBody(request);
-      if (!body.ok) return adminJsonResponse({ ok: false, error: 'Invalid request body.' }, 400);
-      const parsed = adminStaffCreateSchema.safeParse(body.data);
-      if (!parsed.success) {
-        const friendly = extractFriendlyZodErrors(parsed.error);
-        return adminJsonResponse(
-          { ok: false, error: friendly.summary || 'Check the staff details.', fieldErrors: friendly.fieldErrors },
-          400,
-        );
-      }
-      const created = await createAdminAccount(db, {
-        ...parsed.data,
-        password: generateInternalStaffCredential(),
-        role: 'staff',
-      });
-      if (!created.ok) return adminJsonResponse({ ok: false, error: created.error }, 400);
-      return adminJsonResponse({ ok: true, account: created.user }, 201);
-    }
-    const staffDelMatch = /^\/staff\/(\d+)$/.exec(subpath);
-    if (method === 'DELETE' && staffDelMatch) {
-      const res = await deleteAdminStaffAccount(db, currentUser.id, Number(staffDelMatch[1]));
-      return adminJsonResponse(res, res.ok ? 200 : 400);
-    }
-  }
-
   // Weekly backup status, manual snapshot trigger, and protected latest backup download
   if (subpath === '/backups' && method === 'GET') {
     if (!env.MEDIA) {
@@ -438,16 +362,13 @@ async function handleAdminApi(
         db,
         adaptCloudflareR2BackupStorage(env.MEDIA),
       );
-      return new Response(file.body as unknown as BodyInit, {
-        status: 200,
-        headers: {
-          'Content-Type': 'application/json; charset=utf-8',
-          'Content-Disposition': `attachment; filename="${file.filename}"`,
-          'X-Backup-Filename': file.filename,
-          'X-Robots-Tag': 'noindex, nofollow, noarchive',
-          'Cache-Control': 'no-store',
-        },
+      const headers = new Headers({
+        'Content-Type': 'application/json; charset=utf-8',
+        'Content-Disposition': `attachment; filename="${file.filename}"`,
+        'X-Backup-Filename': file.filename,
       });
+      applyAdminSecurityHeaders(headers);
+      return new Response(file.body as unknown as BodyInit, { status: 200, headers });
     } catch {
       return adminJsonResponse(
         { ok: false, error: 'Could not download the latest backup right now.' },
@@ -464,8 +385,56 @@ export default {
     const url = new URL(request.url);
     const pathname = url.pathname;
     const method = request.method.toUpperCase();
+    const authConfig: AdminPasswordAuthConfig = {
+      adminUsername: env.ADMIN_USERNAME,
+      adminPasswordHash: env.ADMIN_PASSWORD_HASH,
+      sessionSecret: env.SESSION_SECRET,
+    };
 
-    // Dynamic XML sitemap for search engines (always includes live available cars)
+    // 1. Self-contained admin login page (GET shows dark form; POST verifies secrets + D1 rate limit)
+    if (pathname === '/admin/login') {
+      if (method === 'GET' || method === 'HEAD') {
+        const res = await handleAdminLoginGet({ request, config: authConfig });
+        return method === 'HEAD'
+          ? new Response(null, { status: res.status, headers: res.headers })
+          : res;
+      }
+      if (method === 'POST') {
+        return handleAdminLoginPost({
+          request,
+          url,
+          d1: env.DB,
+          config: authConfig,
+        });
+      }
+      return withAdminSecurityHeaders(new Response('Method Not Allowed', { status: 405 }));
+    }
+
+    // 2. Admin logout (POST clears HttpOnly session cookie and redirects to /admin/login)
+    if (pathname === '/admin/logout') {
+      if (method === 'POST') {
+        return handleAdminLogoutPost({ request, url });
+      }
+      return withAdminSecurityHeaders(new Response('Method Not Allowed', { status: 405 }));
+    }
+
+    // 3. Protected admin pages (/admin and all /admin/* subpaths) — shared auth check redirects to /admin/login
+    if (pathname === '/admin' || pathname.startsWith('/admin/')) {
+      const auth = await requireAdminAuth({
+        request,
+        url,
+        sessionSecret: env.SESSION_SECRET,
+        kind: 'page',
+      });
+      if (!auth.ok) {
+        return auth.response;
+      }
+
+      const assetResponse = await env.ASSETS.fetch(request);
+      return withAdminSecurityHeaders(assetResponse);
+    }
+
+    // 4. Dynamic XML sitemap for search engines (always includes live available cars)
     if (method === 'GET' && pathname === '/sitemap.xml') {
       const db = env.DB ? createDb(env.DB) : null;
       let cars = SEED_CARS;
@@ -486,7 +455,7 @@ export default {
       });
     }
 
-    // Serve uploaded WebP media directly from Cloudflare R2 when bound
+    // 5. Serve uploaded WebP media directly from Cloudflare R2 when bound (never exposes backups/)
     if (method === 'GET' && pathname.startsWith('/media/')) {
       const rawKey = decodeURIComponent(pathname.replace(/^\/media\//, ''));
       if (
@@ -509,9 +478,14 @@ export default {
       return new Response(object.body as ReadableStream, { status: 200, headers });
     }
 
-    // API routes
+    // 6. API routes
     if (pathname.startsWith('/api/')) {
       const db = env.DB ? createDb(env.DB) : null;
+
+      // Protected Admin API routes MUST run shared auth BEFORE any DB availability check
+      if (pathname === '/api/admin' || pathname.startsWith('/api/admin/')) {
+        return handleAdminApi(request, url, db, env);
+      }
 
       // Public cars feed (uses D1 when bound, falls back cleanly to SEED_CARS before DB provisioning)
       if (method === 'GET' && pathname === '/api/cars') {
@@ -550,10 +524,9 @@ export default {
         return new Response(null, { status: 204 });
       }
 
-      // Routes below require Cloudflare D1 binding
+      // Public form routes below require Cloudflare D1 binding
       if (!db) {
-        const isAdmin = pathname.startsWith('/api/admin');
-        return (isAdmin ? adminJsonResponse : jsonResponse)(
+        return jsonResponse(
           {
             ok: false,
             error:
@@ -563,14 +536,10 @@ export default {
         );
       }
 
-      if (pathname === '/api/admin' || pathname.startsWith('/api/admin/')) {
-        return handleAdminApi(request, url, db, env);
-      }
-
       const sharedFormDeps = {
         db,
         rateLimiter: formRateLimiter,
-        clientIp: getClientIp(request),
+        clientIp: extractAdminClientIp(request),
         verifyTurnstile: (input: Parameters<typeof verifyTurnstileToken>[0]) =>
           verifyTurnstileToken({
             ...input,
@@ -625,19 +594,8 @@ export default {
       return jsonResponse({ ok: false, error: 'That service endpoint was not found.' }, 404);
     }
 
-    // Serve static assets & SPA routes via Workers Assets binding
-    const assetResponse = await env.ASSETS.fetch(request);
-    if (pathname === '/admin' || pathname.startsWith('/admin/')) {
-      const headers = new Headers(assetResponse.headers);
-      headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
-      return new Response(assetResponse.body, {
-        status: assetResponse.status,
-        statusText: assetResponse.statusText,
-        headers,
-      });
-    }
-
-    return assetResponse;
+    // 7. Serve static assets & public SPA routes via Workers Assets binding
+    return env.ASSETS.fetch(request);
   },
 
   /**

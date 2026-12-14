@@ -7,7 +7,6 @@ import {
   Inbox,
   LayoutDashboard,
   LogOut,
-  Users,
 } from 'lucide-react';
 import type { AdminUserInfo } from '../../lib/admin-api';
 import { cn } from '../../lib/format';
@@ -47,7 +46,6 @@ interface NavItem {
   label: string;
   shortLabel: string;
   icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
-  ownerOnly?: boolean;
   match: (pathname: string) => boolean;
 }
 
@@ -74,14 +72,6 @@ const ADMIN_NAV_ITEMS: NavItem[] = [
     match: (p) => p === '/admin/enquiries',
   },
   {
-    href: '/admin/staff',
-    label: 'Team',
-    shortLabel: 'Team',
-    icon: Users,
-    ownerOnly: true,
-    match: (p) => p === '/admin/staff',
-  },
-  {
     href: '/admin/help',
     label: 'Help',
     shortLabel: 'Help',
@@ -93,8 +83,6 @@ const ADMIN_NAV_ITEMS: NavItem[] = [
 interface AdminLayoutProps {
   user: AdminUserInfo;
   inboxBadgeCount?: number;
-  onLogout: () => Promise<void>;
-  loggingOut: boolean;
   pageTitle: string;
   children: React.ReactNode;
 }
@@ -102,8 +90,6 @@ interface AdminLayoutProps {
 export function AdminLayout({
   user,
   inboxBadgeCount = 0,
-  onLogout,
-  loggingOut,
   pageTitle,
   children,
 }: AdminLayoutProps) {
@@ -112,9 +98,7 @@ export function AdminLayout({
 
   useAdminNoIndexMeta(`${pageTitle} | Mutai Motors Admin`);
 
-  const visibleItems = ADMIN_NAV_ITEMS.filter(
-    (item) => !item.ownerOnly || user.role === 'owner',
-  );
+  const visibleItems = ADMIN_NAV_ITEMS;
 
   return (
     <div className="min-h-screen bg-bone text-midnight flex flex-col">
@@ -139,7 +123,7 @@ export function AdminLayout({
           <div className="flex items-center gap-2 sm:gap-3">
             <div className="hidden md:flex flex-col items-end leading-tight pr-1">
               <span className="text-sm font-medium text-white">{user.name}</span>
-              <span className="text-xs text-steel capitalize">{user.role}</span>
+              <span className="text-xs text-steel">Dealer Admin</span>
             </div>
 
             <AppLink
@@ -151,16 +135,16 @@ export function AdminLayout({
               <span className="hidden sm:inline">View site</span>
             </AppLink>
 
-            <button
-              type="button"
-              onClick={() => void onLogout()}
-              disabled={loggingOut}
-              data-testid="admin-logout-btn"
-              className="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-[8px] border border-line-dark bg-midnight text-xs sm:text-sm font-medium text-bone hover:bg-graphite active:scale-[0.98] disabled:opacity-60 transition-transform duration-150 cursor-pointer"
-            >
-              <LogOut className="w-4 h-4 text-steel shrink-0" aria-hidden="true" />
-              <span>{loggingOut ? 'Logging out...' : 'Log out'}</span>
-            </button>
+            <form method="POST" action="/admin/logout" className="inline-flex">
+              <button
+                type="submit"
+                data-testid="admin-logout-btn"
+                className="inline-flex items-center gap-1.5 min-h-[40px] px-3 rounded-[8px] border border-line-dark bg-midnight text-xs sm:text-sm font-medium text-bone hover:bg-graphite active:scale-[0.98] transition-transform duration-150 cursor-pointer"
+              >
+                <LogOut className="w-4 h-4 text-steel shrink-0" aria-hidden="true" />
+                <span>Log out</span>
+              </button>
+            </form>
           </div>
         </div>
       </header>

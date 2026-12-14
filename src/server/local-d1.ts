@@ -90,23 +90,30 @@ export async function createLocalD1Handle(dbFilePath: string): Promise<LocalData
   const sqlite = new DatabaseSync(dbFilePath);
   sqlite.exec('PRAGMA foreign_keys = ON;');
 
-  const cwdMigration = path.resolve(process.cwd(), 'drizzle/0000_init.sql');
-  const migrationPath = fs.existsSync(cwdMigration)
-    ? cwdMigration
-    : path.resolve(import.meta.dirname, '../../drizzle/0000_init.sql');
-  const migrationSql = fs.readFileSync(migrationPath, 'utf8');
-  const statements = migrationSql
-    .split('--> statement-breakpoint')
-    .map((chunk) => chunk.trim())
-    .filter(Boolean);
+  const cwdDrizzleDir = path.resolve(process.cwd(), 'drizzle');
+  const drizzleDir = fs.existsSync(cwdDrizzleDir)
+    ? cwdDrizzleDir
+    : path.resolve(import.meta.dirname, '../../drizzle');
+  const migrationFiles = fs
+    .readdirSync(drizzleDir)
+    .filter((name) => /^\d+_.*\.sql$/i.test(name))
+    .sort();
 
-  for (const statement of statements) {
-    // Make table/index creation idempotent for persistent local SQLite files
-    const idempotent = statement
-      .replace(/^CREATE TABLE\s+/i, 'CREATE TABLE IF NOT EXISTS ')
-      .replace(/^CREATE UNIQUE INDEX\s+/i, 'CREATE UNIQUE INDEX IF NOT EXISTS ')
-      .replace(/^CREATE INDEX\s+/i, 'CREATE INDEX IF NOT EXISTS ');
-    sqlite.exec(idempotent);
+  for (const fileName of migrationFiles) {
+    const migrationSql = fs.readFileSync(path.join(drizzleDir, fileName), 'utf8');
+    const statements = migrationSql
+      .split('--> statement-breakpoint')
+      .map((chunk) => chunk.trim())
+      .filter(Boolean);
+
+    for (const statement of statements) {
+      // Make table/index creation idempotent for persistent local SQLite files
+      const idempotent = statement
+        .replace(/^CREATE TABLE\s+/i, 'CREATE TABLE IF NOT EXISTS ')
+        .replace(/^CREATE UNIQUE INDEX\s+/i, 'CREATE UNIQUE INDEX IF NOT EXISTS ')
+        .replace(/^CREATE INDEX\s+/i, 'CREATE INDEX IF NOT EXISTS ');
+      sqlite.exec(idempotent);
+    }
   }
 
   const d1 = wrapSqliteAsD1(sqlite);

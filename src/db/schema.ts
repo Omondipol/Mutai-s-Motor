@@ -226,6 +226,17 @@ export const adminLoginCodes = sqliteTable(
   ],
 );
 
+export const adminLoginAttempts = sqliteTable(
+  'admin_login_attempts',
+  {
+    ip: text('ip').primaryKey(),
+    failures: integer('failures').notNull().default(0),
+    windowStartedAt: integer('window_started_at').notNull(),
+    updatedAt: integer('updated_at').notNull(),
+  },
+  (table) => [index('idx_admin_login_attempts_updated_at').on(table.updatedAt)],
+);
+
 export type CarRow = typeof cars.$inferSelect;
 export type NewCarRow = typeof cars.$inferInsert;
 export type CarImageRow = typeof carImages.$inferSelect;
@@ -236,3 +247,4 @@ export type TradeInRow = typeof tradeIns.$inferSelect;
 export type AdminUserRow = typeof adminUsers.$inferSelect;
 export type SessionRow = typeof sessions.$inferSelect;
 export type AdminLoginCodeRow = typeof adminLoginCodes.$inferSelect;
+export type AdminLoginAttemptRow = typeof adminLoginAttempts.$inferSelect;

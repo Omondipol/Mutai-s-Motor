@@ -55,9 +55,9 @@ const HELP_GUIDES = [
     icon: ShieldCheck,
     title: 'Staying safe on your phone',
     steps: [
-      'Sign in using Cloudflare Zero Trust’s One-Time PIN popup window sent to your email.',
-      'Only add trusted Mutai Motors team members under "Team" and allow their email in your Cloudflare Access policy.',
-      'Tap "Log out" in the top right if you ever sign in on a shared phone or computer.',
+      'Sign in at /admin/login with your Mutai Motors admin username and password. Five failed attempts in a row trigger a 15-minute lock.',
+      'Your session signs out automatically after 4 hours for security.',
+      'Tap "Log out" in the top right whenever you finish working on a shared phone or computer.',
     ],
   },
 ];

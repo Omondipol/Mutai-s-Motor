@@ -1,24 +1,14 @@
 import express, { type NextFunction, type Request, type Response } from 'express';
 import multer from 'multer';
 import { type MutaiDb } from '../db/index.ts';
-import { adminStaffCreateSchema, type InboxKind } from '../lib/admin-schemas.ts';
-import { extractFriendlyZodErrors } from '../lib/form-schemas.ts';
+import type { InboxKind } from '../lib/admin-schemas.ts';
 import { MAX_IMAGE_UPLOAD_BYTES, type R2StorageBucket } from '../lib/r2-upload.ts';
 import {
-  ADMIN_SESSION_COOKIE,
-  buildClearSessionCookieHeader,
-  createAdminAccount,
-  deleteAdminSession,
-  extractBearerToken,
-  parseCookieHeader,
-  type AuthenticatedAdminUser,
-} from './admin-auth.ts';
-import {
-  buildAdminAuthStatusResponse,
-  resolveAuthenticatedAdminForRequest,
-  type AdminAuthConfigInput,
-} from './admin-auth-flow.ts';
-import { extractCloudflareAccessAssertion } from './cloudflare-access.ts';
+  applyAdminSecurityHeaders,
+  buildAdminClearCookieHeader,
+  requireAdminAuth,
+  type AdminSessionPayload,
+} from './admin-password-auth.ts';
 import {
   getBackupStatusSummary,
   getOrCreateLatestBackupDownload,
@@ -29,12 +19,10 @@ import {
   applyAdminCarQuickAction,
   createAdminCar,
   deleteAdminCar,
-  deleteAdminStaffAccount,
   getAdminCarById,
   getAdminDashboardStats,
   getAdminInbox,
   getPublicCatalogCars,
-  listAdminAccounts,
   updateAdminCar,
   updateAdminInboxStatus,
   uploadAdminCarPhotos,
@@ -42,8 +30,7 @@ import {
 import type { UploadedPhotoFile } from './form-handlers.ts';
 
 interface AdminRequest extends Request {
-  adminUser?: AuthenticatedAdminUser;
-  adminSessionId?: string;
+  adminSession?: AdminSessionPayload;
 }
 
 export interface CreateAdminRouterDeps {
@@ -51,34 +38,60 @@ export interface CreateAdminRouterDeps {
   bucket: R2StorageBucket;
   backupStorage?: BackupStorageAdapter;
   sessionSecret?: string;
-  cfAccessTeamDomain?: string;
-  cfAccessAud?: string;
-  adminOwnerEmail?: string;
 }
 
-function generateInternalStaffCredential(): string {
-  const bytes = new Uint8Array(32);
-  globalThis.crypto.getRandomValues(bytes);
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
-}
+export function buildWebRequestFromExpress(req: Request): { request: globalThis.Request; url: URL } {
+  const host =
+    (req.headers['x-forwarded-host'] as string | undefined)?.split(',')[0]?.trim() ||
+    req.headers.host ||
+    'localhost:3000';
+  const proto =
+    (req.headers['x-forwarded-proto'] as string | undefined)?.split(',')[0]?.trim() ||
+    req.protocol ||
+    'http';
+  const url = new URL(req.originalUrl || req.url, `${proto}://${host}`);
 
-function isTrustedMutationRequest(req: Request): boolean {
-  // Custom header check (blocks simple cross-site form POSTs)
-  if (req.headers['x-requested-with'] === 'MutaiAdmin') {
-    return true;
-  }
-
-  const origin = req.headers.origin;
-  const host = (req.headers['x-forwarded-host'] as string | undefined) ?? req.headers.host;
-  if (origin && host) {
-    try {
-      const originHost = new URL(origin).host;
-      if (originHost === host) return true;
-    } catch {
-      return false;
+  const headers = new Headers();
+  for (const [key, val] of Object.entries(req.headers)) {
+    if (typeof val === 'string') {
+      headers.set(key, val);
+    } else if (Array.isArray(val)) {
+      headers.set(key, val.join(', '));
     }
   }
-  return false;
+
+  const request = new globalThis.Request(url.toString(), {
+    method: req.method,
+    headers,
+  });
+  return { request, url };
+}
+
+export async function sendWebResponseToExpress(
+  webRes: globalThis.Response,
+  res: Response,
+): Promise<void> {
+  res.status(webRes.status);
+  webRes.headers.forEach((value, key) => {
+    res.setHeader(key, value);
+  });
+  const buf = Buffer.from(await webRes.arrayBuffer());
+  if (buf.length === 0) {
+    res.end();
+  } else {
+    res.send(buf);
+  }
+}
+
+export function applyExpressAdminSecurityHeaders(
+  res: Response,
+  options?: { allowDevInlineScripts?: boolean },
+): void {
+  const headers = new Headers();
+  applyAdminSecurityHeaders(headers, options);
+  headers.forEach((value, key) => {
+    res.setHeader(key, value);
+  });
 }
 
 export function createAdminRouter({
@@ -86,17 +99,8 @@ export function createAdminRouter({
   bucket,
   backupStorage,
   sessionSecret,
-  cfAccessTeamDomain,
-  cfAccessAud,
-  adminOwnerEmail,
 }: CreateAdminRouterDeps): express.Router {
   const router = express.Router();
-  const authConfig: AdminAuthConfigInput = {
-    sessionSecret,
-    cfAccessTeamDomain,
-    cfAccessAud,
-    adminOwnerEmail,
-  };
 
   const photoUpload = multer({
     storage: multer.memoryStorage(),
@@ -107,89 +111,57 @@ export function createAdminRouter({
     },
   });
 
-  // Never index or cache any admin API response
-  router.use((_req: Request, res: Response, next: NextFunction) => {
-    res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
-    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
-    next();
-  });
-
-  // CSRF check for every state-changing admin request
-  router.use((req: Request, res: Response, next: NextFunction) => {
-    if (req.method !== 'GET' && req.method !== 'HEAD' && req.method !== 'OPTIONS') {
-      if (!isTrustedMutationRequest(req)) {
-        res.status(403).json({
-          ok: false,
-          error: 'Request was blocked for security. Please refresh the page and try again.',
-        });
-        return;
-      }
-    }
-    next();
-  });
-
-  const getSessionToken = (req: Request): string | undefined => {
-    const bearer = extractBearerToken(req.headers.authorization);
-    if (bearer) return bearer;
-    const cookies = parseCookieHeader(req.headers.cookie);
-    return cookies[ADMIN_SESSION_COOKIE];
-  };
-
-  const getCfAccessToken = (req: Request): string | undefined => {
-    const cookies = parseCookieHeader(req.headers.cookie);
-    return extractCloudflareAccessAssertion(req.header('cf-access-jwt-assertion'), cookies);
-  };
-
-  // Check current session & Cloudflare Zero Trust Access assertion
-  router.get('/auth/status', async (req: Request, res: Response) => {
-    const statusPayload = await buildAdminAuthStatusResponse({
-      db,
-      sessionCookieValue: getSessionToken(req),
-      cfAccessJwtAssertion: getCfAccessToken(req),
-      config: authConfig,
-    });
-    res.json(statusPayload);
-  });
-
-  // Logout
-  router.post('/auth/logout', async (req: Request, res: Response) => {
-    await deleteAdminSession(db, getSessionToken(req), sessionSecret);
-    res.setHeader('Set-Cookie', buildClearSessionCookieHeader());
-    res.json({ ok: true });
-  });
-
   // =========================================================================
-  // STRICT SESSION / CLOUDFLARE ACCESS GATE — No route below works without auth
+  // ONE SHARED AUTH & CSRF GATE — Every /api/admin/* route requires valid session
   // =========================================================================
   router.use(async (req: AdminRequest, res: Response, next: NextFunction) => {
-    const sessionId = getSessionToken(req);
-    const resolved = await resolveAuthenticatedAdminForRequest({
-      db,
-      sessionCookieValue: sessionId,
-      cfAccessJwtAssertion: getCfAccessToken(req),
-      config: authConfig,
+    applyExpressAdminSecurityHeaders(res);
+
+    const { request, url } = buildWebRequestFromExpress(req);
+    const auth = await requireAdminAuth({
+      request,
+      url,
+      sessionSecret,
+      kind: 'api',
     });
 
-    if (!resolved.user) {
-      res.status(401).json({
-        ok: false,
-        error: 'Please sign in with Cloudflare One-Time PIN to access the Mutai Motors admin area.',
-      });
+    if (!auth.ok) {
+      await sendWebResponseToExpress(auth.response, res);
       return;
     }
 
-    req.adminUser = resolved.user;
-    req.adminSessionId = sessionId;
+    req.adminSession = auth.session;
     next();
   });
 
-  // 2. Dashboard summary
+  // Authenticated session info
+  router.get('/auth/status', (req: AdminRequest, res: Response) => {
+    const username = req.adminSession?.user ?? 'Admin';
+    res.json({
+      ok: true,
+      authenticated: true,
+      user: {
+        id: 1,
+        name: username,
+        email: username,
+        role: 'owner',
+      },
+    });
+  });
+
+  // API logout fallback
+  router.post('/auth/logout', (_req: AdminRequest, res: Response) => {
+    res.setHeader('Set-Cookie', buildAdminClearCookieHeader());
+    res.json({ ok: true });
+  });
+
+  // Dashboard summary
   router.get('/dashboard', async (_req: AdminRequest, res: Response) => {
     const data = await getAdminDashboardStats(db);
     res.json({ ok: true, data });
   });
 
-  // 3. Cars list
+  // Cars list
   router.get('/cars', async (req: AdminRequest, res: Response) => {
     const all = await getPublicCatalogCars(db);
     const q = typeof req.query.q === 'string' ? req.query.q.trim().toLowerCase() : '';
@@ -224,13 +196,13 @@ export function createAdminRouter({
     res.json({ ok: true, car });
   });
 
-  // 4. Add car
+  // Add car
   router.post('/cars', async (req: AdminRequest, res: Response) => {
     const result = await createAdminCar(db, req.body);
     res.status(result.status).json(result.body);
   });
 
-  // 4 & 5. Edit car (with automatic Price drop saving & badge removal)
+  // Edit car (with automatic Price drop saving & badge removal)
   router.put('/cars/:id', async (req: AdminRequest, res: Response) => {
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) {
@@ -241,7 +213,7 @@ export function createAdminRouter({
     res.status(result.status).json(result.body);
   });
 
-  // 3, 5, 6. Quick actions (Mark sold, Mark reserved, Mark available, Feature toggle, Clear price drop)
+  // Quick actions
   router.patch('/cars/:id/quick-action', async (req: AdminRequest, res: Response) => {
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) {
@@ -252,7 +224,7 @@ export function createAdminRouter({
     res.status(result.status).json(result.body);
   });
 
-  // 6. Delete car
+  // Delete car
   router.delete('/cars/:id', async (req: AdminRequest, res: Response) => {
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) {
@@ -263,7 +235,7 @@ export function createAdminRouter({
     res.status(result.status).json(result.body);
   });
 
-  // 4. Multi-photo upload -> sharp resize (400/900/1600 WebP) -> R2
+  // Multi-photo upload -> sharp resize (400/900/1600 WebP) -> R2
   router.post('/photos/upload', (req: AdminRequest, res: Response) => {
     photoUpload.array('photos', 12)(req, res, async (err) => {
       if (err) {
@@ -287,7 +259,7 @@ export function createAdminRouter({
     });
   });
 
-  // 7. Enquiries inbox (Enquiries + Test drives + Trade-ins)
+  // Enquiries inbox (Enquiries + Test drives + Trade-ins)
   router.get('/inbox', async (_req: AdminRequest, res: Response) => {
     const data = await getAdminInbox(db);
     res.json({ ok: true, data });
@@ -307,59 +279,6 @@ export function createAdminRouter({
 
     const result = await updateAdminInboxStatus(db, rawKind as InboxKind, id, req.body);
     res.status(result.status).json(result.body);
-  });
-
-  // 1. Staff accounts (Owner only: 1 owner + up to 2 staff)
-  const requireOwner = (req: AdminRequest, res: Response, next: NextFunction) => {
-    if (req.adminUser?.role !== 'owner') {
-      res.status(403).json({ ok: false, error: 'Only the owner account can manage staff.' });
-      return;
-    }
-    next();
-  };
-
-  router.get('/staff', requireOwner, async (_req: AdminRequest, res: Response) => {
-    const accounts = await listAdminAccounts(db);
-    res.json({ ok: true, accounts });
-  });
-
-  router.post('/staff', requireOwner, async (req: AdminRequest, res: Response) => {
-    const parsed = adminStaffCreateSchema.safeParse(req.body);
-    if (!parsed.success) {
-      const friendly = extractFriendlyZodErrors(parsed.error);
-      res.status(400).json({ ok: false, error: friendly.summary, fieldErrors: friendly.fieldErrors });
-      return;
-    }
-
-    const created = await createAdminAccount(db, {
-      name: parsed.data.name,
-      email: parsed.data.email,
-      password: generateInternalStaffCredential(),
-      role: 'staff',
-    });
-
-    if (!created.ok) {
-      res.status(400).json({ ok: false, error: created.error });
-      return;
-    }
-
-    res.status(201).json({ ok: true, account: created.user });
-  });
-
-  router.delete('/staff/:id', requireOwner, async (req: AdminRequest, res: Response) => {
-    const id = Number(req.params.id);
-    if (!Number.isInteger(id) || id <= 0 || !req.adminUser) {
-      res.status(400).json({ ok: false, error: 'Invalid staff account ID.' });
-      return;
-    }
-
-    const result = await deleteAdminStaffAccount(db, req.adminUser.id, id);
-    if (!result.ok) {
-      res.status(400).json({ ok: false, error: result.error });
-      return;
-    }
-
-    res.json({ ok: true });
   });
 
   // Weekly backups status, manual snapshot trigger, and protected latest backup download

@@ -9,7 +9,20 @@ import { MAX_TRADE_IN_PHOTOS } from './src/lib/form-schemas.ts';
 import { MAX_IMAGE_UPLOAD_BYTES } from './src/lib/r2-upload.ts';
 import { buildSitemapXml, SITE_DEFAULT_ORIGIN } from './src/lib/site-seo.ts';
 import { getPublicCarBySlugFromDb, getPublicCatalogCars } from './src/server/admin-handlers.ts';
-import { createAdminRouter } from './src/server/admin-routes.ts';
+import {
+  handleAdminLoginGet,
+  handleAdminLoginPost,
+  handleAdminLogoutPost,
+  requireAdminAuth,
+  withAdminSecurityHeaders,
+  type AdminPasswordAuthConfig,
+} from './src/server/admin-password-auth.ts';
+import {
+  applyExpressAdminSecurityHeaders,
+  buildWebRequestFromExpress,
+  createAdminRouter,
+  sendWebResponseToExpress,
+} from './src/server/admin-routes.ts';
 import {
   handleEnquirySubmission,
   handleTestDriveSubmission,
@@ -48,9 +61,15 @@ async function startServer() {
   const dbPath = path.join(dataDir, 'mutai-motors.sqlite');
   const r2Dir = path.join(dataDir, 'r2');
 
-  const { db } = await createLocalD1Handle(dbPath);
+  const { db, d1 } = await createLocalD1Handle(dbPath);
   const bucket = createLocalR2Bucket(r2Dir);
   const backupStorage = createLocalBackupStorage(r2Dir);
+
+  const authConfig: AdminPasswordAuthConfig = {
+    adminUsername: process.env.ADMIN_USERNAME,
+    adminPasswordHash: process.env.ADMIN_PASSWORD_HASH,
+    sessionSecret: process.env.SESSION_SECRET,
+  };
 
   // Limit repeat submissions per IP (8 per 10 minutes per form bucket)
   const rateLimiter = new SlidingWindowRateLimiter({
@@ -68,11 +87,86 @@ async function startServer() {
   });
 
   app.use(express.json({ limit: '512kb' }));
+  app.use(express.urlencoded({ extended: false, limit: '64kb' }));
 
-  // Keep /admin pages out of search engine results at the HTTP header level too
-  app.use((req: Request, res: Response, next: NextFunction) => {
+  // Admin login & logout routes (self-contained HTML form + D1 IP brute-force protection)
+  app.all('/admin/login', async (req: Request, res: Response) => {
+    const method = req.method.toUpperCase();
+    const { request: headerReq, url } = buildWebRequestFromExpress(req);
+
+    if (method === 'GET' || method === 'HEAD') {
+      const webRes = await handleAdminLoginGet({ request: headerReq, config: authConfig });
+      if (method === 'HEAD') {
+        await sendWebResponseToExpress(
+          new globalThis.Response(null, { status: webRes.status, headers: webRes.headers }),
+          res,
+        );
+      } else {
+        await sendWebResponseToExpress(webRes, res);
+      }
+      return;
+    }
+
+    if (method === 'POST') {
+      const contentType = (req.headers['content-type'] ?? '').toLowerCase();
+      const bodyStr = contentType.includes('application/json')
+        ? JSON.stringify(req.body ?? {})
+        : new URLSearchParams(
+            Object.entries((req.body ?? {}) as Record<string, string>).map(([k, v]) => [k, String(v ?? '')]),
+          ).toString();
+
+      const postReq = new globalThis.Request(url.toString(), {
+        method: 'POST',
+        headers: headerReq.headers,
+        body: bodyStr,
+      });
+      const webRes = await handleAdminLoginPost({
+        request: postReq,
+        url,
+        d1,
+        config: authConfig,
+      });
+      await sendWebResponseToExpress(webRes, res);
+      return;
+    }
+
+    const notAllowed = withAdminSecurityHeaders(
+      new globalThis.Response('Method Not Allowed', { status: 405 }),
+    );
+    await sendWebResponseToExpress(notAllowed, res);
+  });
+
+  app.all('/admin/logout', async (req: Request, res: Response) => {
+    const method = req.method.toUpperCase();
+    if (method !== 'POST') {
+      const notAllowed = withAdminSecurityHeaders(
+        new globalThis.Response('Method Not Allowed', { status: 405 }),
+      );
+      await sendWebResponseToExpress(notAllowed, res);
+      return;
+    }
+
+    const { request, url } = buildWebRequestFromExpress(req);
+    const webRes = handleAdminLogoutPost({ request, url });
+    await sendWebResponseToExpress(webRes, res);
+  });
+
+  // Shared auth gate for ALL /admin page routes — unauthenticated requests redirect to /admin/login
+  app.use(async (req: Request, res: Response, next: NextFunction) => {
     if (req.path === '/admin' || req.path.startsWith('/admin/')) {
-      res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+      const { request, url } = buildWebRequestFromExpress(req);
+      const auth = await requireAdminAuth({
+        request,
+        url,
+        sessionSecret: authConfig.sessionSecret,
+        kind: 'page',
+        securityHeaderOptions: { allowDevInlineScripts: !IS_PROD },
+      });
+      if (!auth.ok) {
+        await sendWebResponseToExpress(auth.response, res);
+        return;
+      }
+      applyExpressAdminSecurityHeaders(res, { allowDevInlineScripts: !IS_PROD });
     }
     next();
   });
@@ -155,10 +249,7 @@ async function startServer() {
       db,
       bucket,
       backupStorage,
-      sessionSecret: process.env.SESSION_SECRET,
-      cfAccessTeamDomain: process.env.CF_ACCESS_TEAM_DOMAIN,
-      cfAccessAud: process.env.CF_ACCESS_AUD,
-      adminOwnerEmail: process.env.ADMIN_OWNER_EMAIL,
+      sessionSecret: authConfig.sessionSecret,
     }),
   );
 

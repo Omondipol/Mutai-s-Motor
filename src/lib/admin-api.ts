@@ -14,22 +14,9 @@ export interface AdminUserInfo {
   role: AdminRole;
 }
 
-export interface AdminAccountRow extends AdminUserInfo {
-  createdAt: string;
-}
-
 export interface AdminAuthStatus {
   authenticated: boolean;
   user: AdminUserInfo | null;
-  authMethod?: 'session' | 'cloudflare_access' | null;
-  needsInitialOwnerSetup: boolean;
-  cloudflareAccess?: {
-    configured: boolean;
-    teamDomain: string | null;
-    active: boolean;
-    logoutUrl: string | null;
-    unauthorizedEmail: string | null;
-  };
 }
 
 export interface ApiResult<T> {
@@ -38,7 +25,6 @@ export interface ApiResult<T> {
   data?: T;
   error?: string;
   fieldErrors?: Record<string, string>;
-  cloudflareRedirectRequired?: boolean;
 }
 
 async function adminRequest<T>(
@@ -46,7 +32,6 @@ async function adminRequest<T>(
   options: RequestInit = {},
 ): Promise<ApiResult<T>> {
   const headers = new Headers(options.headers);
-  headers.set('X-Requested-With', 'MutaiAdmin');
   if (!(options.body instanceof FormData) && options.body && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
@@ -57,15 +42,16 @@ async function adminRequest<T>(
       credentials: 'include',
       headers,
       cache: 'no-store',
-      redirect: 'manual',
     });
 
-    if (response.type === 'opaqueredirect') {
+    if (response.status === 401 && typeof window !== 'undefined') {
+      if (window.location.pathname !== '/admin/login') {
+        window.location.replace('/admin/login');
+      }
       return {
         ok: false,
         status: 401,
-        cloudflareRedirectRequired: true,
-        error: 'Cloudflare Zero Trust sign-in is required.',
+        error: 'Authentication required.',
       };
     }
 
@@ -94,12 +80,6 @@ async function adminRequest<T>(
 
 export async function fetchAdminAuthStatus(): Promise<ApiResult<AdminAuthStatus>> {
   return adminRequest<AdminAuthStatus>('/api/admin/auth/status');
-}
-
-export async function logoutAdmin(): Promise<ApiResult<{ ok: true }>> {
-  return adminRequest<{ ok: true }>('/api/admin/auth/logout', {
-    method: 'POST',
-  });
 }
 
 export async function fetchAdminDashboard(): Promise<ApiResult<{ data: AdminDashboardData }>> {
@@ -197,26 +177,6 @@ export async function updateAdminInboxStatusApi(
   });
 }
 
-export async function fetchAdminStaff(): Promise<ApiResult<{ accounts: AdminAccountRow[] }>> {
-  return adminRequest<{ accounts: AdminAccountRow[] }>('/api/admin/staff');
-}
-
-export async function createAdminStaffApi(payload: {
-  name: string;
-  email: string;
-}): Promise<ApiResult<{ account: AdminUserInfo }>> {
-  return adminRequest<{ account: AdminUserInfo }>('/api/admin/staff', {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  });
-}
-
-export async function deleteAdminStaffApi(id: number): Promise<ApiResult<{ ok: true }>> {
-  return adminRequest<{ ok: true }>(`/api/admin/staff/${id}`, {
-    method: 'DELETE',
-  });
-}
-
 export interface AdminBackupInfo {
   key: string;
   filename: string;
@@ -261,13 +221,16 @@ export async function downloadLatestAdminBackup(): Promise<
   { ok: true; filename: string } | { ok: false; error: string }
 > {
   try {
-    const downloadHeaders: Record<string, string> = { 'X-Requested-With': 'MutaiAdmin' };
     const response = await fetch('/api/admin/backups/latest', {
       method: 'GET',
       credentials: 'include',
-      headers: downloadHeaders,
       cache: 'no-store',
     });
+
+    if (response.status === 401 && typeof window !== 'undefined') {
+      window.location.replace('/admin/login');
+      return { ok: false, error: 'Authentication required.' };
+    }
 
     if (!response.ok) {
       const errJson = (await response.json().catch(() => null)) as { error?: string } | null;
@@ -300,4 +263,3 @@ export async function downloadLatestAdminBackup(): Promise<
     };
   }
 }
-
