@@ -60,10 +60,14 @@ async function adminRequest<T>(
       | null;
 
     if (!response.ok || !json || json.ok === false) {
+      const fallbackMessage =
+        response.status >= 500
+          ? `Server error (${response.status}) while loading admin data. Please try again.`
+          : 'Something went wrong. Please try again.';
       return {
         ok: false,
         status: response.status,
-        error: json?.error ?? 'Something went wrong. Please try again.',
+        error: json?.error ?? fallbackMessage,
         fieldErrors: json?.fieldErrors,
       };
     }

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
 import worker, { type WorkerEnv } from '../worker.ts';
 import {
   ADMIN_SESSION_COOKIE,
@@ -12,7 +13,7 @@ import {
   verifyAdminPassword,
   verifySignedSessionToken,
 } from './admin-password-auth.ts';
-import { createLocalD1Handle } from './local-d1.ts';
+import { createLocalD1Handle, wrapSqliteAsD1 } from './local-d1.ts';
 
 const TEST_SESSION_SECRET = '0123456789abcdef0123456789abcdef0123456789abcdef';
 const TEST_USERNAME = 'joseph.mutai';
@@ -365,4 +366,93 @@ test('Worker end-to-end: /admin redirect, vague login error, 6th attempt 429 + R
   } finally {
     sqlite.close();
   }
+});
+
+test('Worker admin APIs auto-initialize missing tables on a brand-new empty D1 database instead of crashing', async () => {
+  const emptySqlite = new DatabaseSync(':memory:');
+  try {
+    const emptyD1 = wrapSqliteAsD1(emptySqlite);
+    const passwordHash = await hashAdminPassword(TEST_PASSWORD);
+    const env = createWorkerEnv(emptyD1, passwordHash);
+
+    const token = await createSignedSessionToken(TEST_USERNAME, TEST_SESSION_SECRET);
+    const cookieHeader = `${ADMIN_SESSION_COOKIE}=${token}`;
+
+    const dashboardRes = await worker.fetch(
+      new Request('https://mutai-s-motor.example/api/admin/dashboard', {
+        headers: { Cookie: cookieHeader },
+      }),
+      env,
+    );
+    assert.equal(dashboardRes.status, 200);
+    assertAdminSecurityHeaders(dashboardRes.headers);
+    const dashboardJson = (await dashboardRes.json()) as {
+      ok: boolean;
+      data: { counts: { available: number }; topViewedCars: unknown[] };
+    };
+    assert.equal(dashboardJson.ok, true);
+    assert.equal(dashboardJson.data.counts.available, 0);
+    assert.deepEqual(dashboardJson.data.topViewedCars, []);
+
+    const carsRes = await worker.fetch(
+      new Request('https://mutai-s-motor.example/api/admin/cars', {
+        headers: { Cookie: cookieHeader },
+      }),
+      env,
+    );
+    assert.equal(carsRes.status, 200);
+    const carsJson = (await carsRes.json()) as { ok: boolean; cars: unknown[] };
+    assert.equal(carsJson.ok, true);
+    assert.deepEqual(carsJson.cars, []);
+
+    const inboxRes = await worker.fetch(
+      new Request('https://mutai-s-motor.example/api/admin/inbox', {
+        headers: { Cookie: cookieHeader },
+      }),
+      env,
+    );
+    assert.equal(inboxRes.status, 200);
+  } finally {
+    emptySqlite.close();
+  }
+});
+
+test('Worker admin APIs return structured 500 JSON with security headers when D1 throws an unexpected error', async () => {
+  const brokenD1 = {
+    prepare() {
+      return {
+        bind() {
+          return this;
+        },
+        async all() {
+          throw new Error('Simulated D1 outage');
+        },
+        async raw() {
+          throw new Error('Simulated D1 outage');
+        },
+        async first() {
+          throw new Error('Simulated D1 outage');
+        },
+        async run() {
+          throw new Error('Simulated D1 outage');
+        },
+      };
+    },
+  } as unknown as WorkerEnv['DB'];
+
+  const passwordHash = await hashAdminPassword(TEST_PASSWORD);
+  const env = createWorkerEnv(brokenD1, passwordHash);
+  const token = await createSignedSessionToken(TEST_USERNAME, TEST_SESSION_SECRET);
+
+  const dashboardRes = await worker.fetch(
+    new Request('https://mutai-s-motor.example/api/admin/dashboard', {
+      headers: { Cookie: `${ADMIN_SESSION_COOKIE}=${token}` },
+    }),
+    env,
+  );
+  assert.equal(dashboardRes.status, 500);
+  assertAdminSecurityHeaders(dashboardRes.headers);
+  const body = (await dashboardRes.json()) as { ok: boolean; error: string };
+  assert.equal(body.ok, false);
+  assert.match(body.error, /database/i);
 });

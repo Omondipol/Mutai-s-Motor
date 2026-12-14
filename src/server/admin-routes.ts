@@ -1,5 +1,7 @@
 import express, { type NextFunction, type Request, type Response } from 'express';
+import type { D1Database } from '@cloudflare/workers-types';
 import multer from 'multer';
+import { ensureD1CoreSchema, isMissingTableError } from '../db/ensure-schema.ts';
 import { type MutaiDb } from '../db/index.ts';
 import type { InboxKind } from '../lib/admin-schemas.ts';
 import { MAX_IMAGE_UPLOAD_BYTES, type R2StorageBucket } from '../lib/r2-upload.ts';
@@ -35,6 +37,7 @@ interface AdminRequest extends Request {
 
 export interface CreateAdminRouterDeps {
   db: MutaiDb;
+  d1?: D1Database;
   bucket: R2StorageBucket;
   backupStorage?: BackupStorageAdapter;
   sessionSecret?: string;
@@ -96,11 +99,38 @@ export function applyExpressAdminSecurityHeaders(
 
 export function createAdminRouter({
   db,
+  d1,
   bucket,
   backupStorage,
   sessionSecret,
 }: CreateAdminRouterDeps): express.Router {
   const router = express.Router();
+
+  const runAsync =
+    (handler: (req: AdminRequest, res: Response) => Promise<void>) =>
+    async (req: AdminRequest, res: Response) => {
+      try {
+        await handler(req, res);
+      } catch (err) {
+        if (isMissingTableError(err) && d1 && !res.headersSent) {
+          try {
+            await ensureD1CoreSchema(d1);
+            await handler(req, res);
+            return;
+          } catch (retryErr) {
+            console.error('[admin-routes] DB retry failed after schema init:', retryErr);
+          }
+        } else {
+          console.error('[admin-routes] Unexpected error:', err);
+        }
+        if (!res.headersSent) {
+          res.status(500).json({
+            ok: false,
+            error: 'Could not load showroom data right now. Please try again.',
+          });
+        }
+      }
+    };
 
   const photoUpload = multer({
     storage: multer.memoryStorage(),
@@ -156,84 +186,105 @@ export function createAdminRouter({
   });
 
   // Dashboard summary
-  router.get('/dashboard', async (_req: AdminRequest, res: Response) => {
-    const data = await getAdminDashboardStats(db);
-    res.json({ ok: true, data });
-  });
+  router.get(
+    '/dashboard',
+    runAsync(async (_req: AdminRequest, res: Response) => {
+      const data = await getAdminDashboardStats(db);
+      res.json({ ok: true, data });
+    }),
+  );
 
   // Cars list
-  router.get('/cars', async (req: AdminRequest, res: Response) => {
-    const all = await getPublicCatalogCars(db);
-    const q = typeof req.query.q === 'string' ? req.query.q.trim().toLowerCase() : '';
-    const status = typeof req.query.status === 'string' ? req.query.status.trim() : '';
+  router.get(
+    '/cars',
+    runAsync(async (req: AdminRequest, res: Response) => {
+      const all = await getPublicCatalogCars(db);
+      const q = typeof req.query.q === 'string' ? req.query.q.trim().toLowerCase() : '';
+      const status = typeof req.query.status === 'string' ? req.query.status.trim() : '';
 
-    const filtered = all.filter((car) => {
-      if (status && status !== 'all' && car.status !== status) {
-        return false;
-      }
-      if (q) {
-        const haystack = `${car.year} ${car.make} ${car.model} ${car.colour} ${car.slug}`.toLowerCase();
-        if (!haystack.includes(q)) return false;
-      }
-      return true;
-    });
+      const filtered = all.filter((car) => {
+        if (status && status !== 'all' && car.status !== status) {
+          return false;
+        }
+        if (q) {
+          const haystack = `${car.year} ${car.make} ${car.model} ${car.colour} ${car.slug}`.toLowerCase();
+          if (!haystack.includes(q)) return false;
+        }
+        return true;
+      });
 
-    res.json({ ok: true, cars: filtered });
-  });
+      res.json({ ok: true, cars: filtered });
+    }),
+  );
 
   // Single car for editing
-  router.get('/cars/:id', async (req: AdminRequest, res: Response) => {
-    const id = Number(req.params.id);
-    if (!Number.isInteger(id) || id <= 0) {
-      res.status(400).json({ ok: false, error: 'Invalid car ID.' });
-      return;
-    }
-    const car = await getAdminCarById(db, id);
-    if (!car) {
-      res.status(404).json({ ok: false, error: 'Car not found.' });
-      return;
-    }
-    res.json({ ok: true, car });
-  });
+  router.get(
+    '/cars/:id',
+    runAsync(async (req: AdminRequest, res: Response) => {
+      const id = Number(req.params.id);
+      if (!Number.isInteger(id) || id <= 0) {
+        res.status(400).json({ ok: false, error: 'Invalid car ID.' });
+        return;
+      }
+      const car = await getAdminCarById(db, id);
+      if (!car) {
+        res.status(404).json({ ok: false, error: 'Car not found.' });
+        return;
+      }
+      res.json({ ok: true, car });
+    }),
+  );
 
   // Add car
-  router.post('/cars', async (req: AdminRequest, res: Response) => {
-    const result = await createAdminCar(db, req.body);
-    res.status(result.status).json(result.body);
-  });
+  router.post(
+    '/cars',
+    runAsync(async (req: AdminRequest, res: Response) => {
+      const result = await createAdminCar(db, req.body);
+      res.status(result.status).json(result.body);
+    }),
+  );
 
   // Edit car (with automatic Price drop saving & badge removal)
-  router.put('/cars/:id', async (req: AdminRequest, res: Response) => {
-    const id = Number(req.params.id);
-    if (!Number.isInteger(id) || id <= 0) {
-      res.status(400).json({ ok: false, error: 'Invalid car ID.' });
-      return;
-    }
-    const result = await updateAdminCar(db, id, req.body);
-    res.status(result.status).json(result.body);
-  });
+  router.put(
+    '/cars/:id',
+    runAsync(async (req: AdminRequest, res: Response) => {
+      const id = Number(req.params.id);
+      if (!Number.isInteger(id) || id <= 0) {
+        res.status(400).json({ ok: false, error: 'Invalid car ID.' });
+        return;
+      }
+      const result = await updateAdminCar(db, id, req.body);
+      res.status(result.status).json(result.body);
+    }),
+  );
 
   // Quick actions
-  router.patch('/cars/:id/quick-action', async (req: AdminRequest, res: Response) => {
-    const id = Number(req.params.id);
-    if (!Number.isInteger(id) || id <= 0) {
-      res.status(400).json({ ok: false, error: 'Invalid car ID.' });
-      return;
-    }
-    const result = await applyAdminCarQuickAction(db, id, req.body);
-    res.status(result.status).json(result.body);
-  });
+  router.patch(
+    '/cars/:id/quick-action',
+    runAsync(async (req: AdminRequest, res: Response) => {
+      const id = Number(req.params.id);
+      if (!Number.isInteger(id) || id <= 0) {
+        res.status(400).json({ ok: false, error: 'Invalid car ID.' });
+        return;
+      }
+      const result = await applyAdminCarQuickAction(db, id, req.body);
+      res.status(result.status).json(result.body);
+    }),
+  );
 
   // Delete car
-  router.delete('/cars/:id', async (req: AdminRequest, res: Response) => {
-    const id = Number(req.params.id);
-    if (!Number.isInteger(id) || id <= 0) {
-      res.status(400).json({ ok: false, error: 'Invalid car ID.' });
-      return;
-    }
-    const result = await deleteAdminCar(db, bucket, id);
-    res.status(result.status).json(result.body);
-  });
+  router.delete(
+    '/cars/:id',
+    runAsync(async (req: AdminRequest, res: Response) => {
+      const id = Number(req.params.id);
+      if (!Number.isInteger(id) || id <= 0) {
+        res.status(400).json({ ok: false, error: 'Invalid car ID.' });
+        return;
+      }
+      const result = await deleteAdminCar(db, bucket, id);
+      res.status(result.status).json(result.body);
+    }),
+  );
 
   // Multi-photo upload -> sharp resize (400/900/1600 WebP) -> R2
   router.post('/photos/upload', (req: AdminRequest, res: Response) => {
@@ -246,79 +297,93 @@ export function createAdminRouter({
         return;
       }
 
-      const files = (req.files as Express.Multer.File[] | undefined) ?? [];
-      const photos: UploadedPhotoFile[] = files.map((file) => ({
-        buffer: new Uint8Array(file.buffer),
-        mimeType: file.mimetype,
-        originalName: file.originalname,
-      }));
-      const slug = typeof req.body?.carSlug === 'string' ? req.body.carSlug : 'vehicle';
+      try {
+        const files = (req.files as Express.Multer.File[] | undefined) ?? [];
+        const photos: UploadedPhotoFile[] = files.map((file) => ({
+          buffer: new Uint8Array(file.buffer),
+          mimeType: file.mimetype,
+          originalName: file.originalname,
+        }));
+        const slug = typeof req.body?.carSlug === 'string' ? req.body.carSlug : 'vehicle';
 
-      const result = await uploadAdminCarPhotos(bucket, slug, photos);
-      res.status(result.status).json(result.body);
+        const result = await uploadAdminCarPhotos(bucket, slug, photos);
+        res.status(result.status).json(result.body);
+      } catch (uploadErr) {
+        console.error('[admin-routes] Photo upload failed:', uploadErr);
+        if (!res.headersSent) {
+          res.status(500).json({ ok: false, error: 'Could not process those photos right now.' });
+        }
+      }
     });
   });
 
   // Enquiries inbox (Enquiries + Test drives + Trade-ins)
-  router.get('/inbox', async (_req: AdminRequest, res: Response) => {
-    const data = await getAdminInbox(db);
-    res.json({ ok: true, data });
-  });
+  router.get(
+    '/inbox',
+    runAsync(async (_req: AdminRequest, res: Response) => {
+      const data = await getAdminInbox(db);
+      res.json({ ok: true, data });
+    }),
+  );
 
-  router.patch('/inbox/:kind/:id', async (req: AdminRequest, res: Response) => {
-    const rawKind = Array.isArray(req.params.kind) ? req.params.kind[0] : req.params.kind;
-    const id = Number(req.params.id);
-    if (
-      (rawKind !== 'enquiries' && rawKind !== 'test-drives' && rawKind !== 'trade-ins') ||
-      !Number.isInteger(id) ||
-      id <= 0
-    ) {
-      res.status(400).json({ ok: false, error: 'Invalid inbox item.' });
-      return;
-    }
+  router.patch(
+    '/inbox/:kind/:id',
+    runAsync(async (req: AdminRequest, res: Response) => {
+      const rawKind = Array.isArray(req.params.kind) ? req.params.kind[0] : req.params.kind;
+      const id = Number(req.params.id);
+      if (
+        (rawKind !== 'enquiries' && rawKind !== 'test-drives' && rawKind !== 'trade-ins') ||
+        !Number.isInteger(id) ||
+        id <= 0
+      ) {
+        res.status(400).json({ ok: false, error: 'Invalid inbox item.' });
+        return;
+      }
 
-    const result = await updateAdminInboxStatus(db, rawKind as InboxKind, id, req.body);
-    res.status(result.status).json(result.body);
-  });
+      const result = await updateAdminInboxStatus(db, rawKind as InboxKind, id, req.body);
+      res.status(result.status).json(result.body);
+    }),
+  );
 
   // Weekly backups status, manual snapshot trigger, and protected latest backup download
-  router.get('/backups', async (_req: AdminRequest, res: Response) => {
-    if (!backupStorage) {
-      res.status(503).json({ ok: false, error: 'Backup storage is not configured.' });
-      return;
-    }
-    const summary = await getBackupStatusSummary(backupStorage);
-    res.json({ ok: true, ...summary });
-  });
+  router.get(
+    '/backups',
+    runAsync(async (_req: AdminRequest, res: Response) => {
+      if (!backupStorage) {
+        res.status(503).json({ ok: false, error: 'Backup storage is not configured.' });
+        return;
+      }
+      const summary = await getBackupStatusSummary(backupStorage);
+      res.json({ ok: true, ...summary });
+    }),
+  );
 
-  router.post('/backups/run', async (_req: AdminRequest, res: Response) => {
-    if (!backupStorage) {
-      res.status(503).json({ ok: false, error: 'Backup storage is not configured.' });
-      return;
-    }
-    try {
+  router.post(
+    '/backups/run',
+    runAsync(async (_req: AdminRequest, res: Response) => {
+      if (!backupStorage) {
+        res.status(503).json({ ok: false, error: 'Backup storage is not configured.' });
+        return;
+      }
       const result = await runWeeklyBackupToR2(db, backupStorage);
       res.status(201).json({ ok: true, backup: result });
-    } catch {
-      res.status(500).json({ ok: false, error: 'Could not create backup right now. Please try again.' });
-    }
-  });
+    }),
+  );
 
-  router.get('/backups/latest', async (_req: AdminRequest, res: Response) => {
-    if (!backupStorage) {
-      res.status(503).json({ ok: false, error: 'Backup storage is not configured.' });
-      return;
-    }
-    try {
+  router.get(
+    '/backups/latest',
+    runAsync(async (_req: AdminRequest, res: Response) => {
+      if (!backupStorage) {
+        res.status(503).json({ ok: false, error: 'Backup storage is not configured.' });
+        return;
+      }
       const file = await getOrCreateLatestBackupDownload(db, backupStorage);
       res.setHeader('Content-Type', 'application/json; charset=utf-8');
       res.setHeader('Content-Disposition', `attachment; filename="${file.filename}"`);
       res.setHeader('X-Backup-Filename', file.filename);
       res.status(200).send(Buffer.from(file.body));
-    } catch {
-      res.status(500).json({ ok: false, error: 'Could not download the latest backup right now.' });
-    }
-  });
+    }),
+  );
 
   return router;
 }

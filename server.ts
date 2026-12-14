@@ -247,6 +247,7 @@ async function startServer() {
     '/api/admin',
     createAdminRouter({
       db,
+      d1,
       bucket,
       backupStorage,
       sessionSecret: authConfig.sessionSecret,

@@ -23,7 +23,7 @@ import {
   type UnifiedInboxStatus,
 } from '../lib/admin-schemas.ts';
 import { extractFriendlyZodErrors, getNairobiTodayIso } from '../lib/form-schemas.ts';
-import { getCarImageUrl } from '../lib/images.ts';
+import { getCarImageUrl, type ImageSize } from '../lib/images.ts';
 import {
   ALLOWED_IMAGE_MIME_TYPES,
   MAX_IMAGE_UPLOAD_BYTES,
@@ -33,6 +33,14 @@ import {
   type R2StorageBucket,
 } from '../lib/r2-upload.ts';
 import type { UploadedPhotoFile } from './form-handlers.ts';
+
+function safeCarImageUrl(r2Key: string | null | undefined, size: ImageSize): string {
+  try {
+    return getCarImageUrl(r2Key || 'placeholders/car-front', size);
+  } catch {
+    return getCarImageUrl('placeholders/car-front', size);
+  }
+}
 
 export interface LiveCarRecord extends SeedCar {
   id: number;
@@ -315,7 +323,7 @@ export async function getAdminDashboardStats(
       price: car.price,
       status: car.status,
       views: car.views,
-      thumbnailUrl: getCarImageUrl(car.images[0]?.r2Key ?? 'placeholders/car-front', 400),
+      thumbnailUrl: safeCarImageUrl(car.images[0]?.r2Key, 400),
     }));
 
   return {
@@ -772,7 +780,7 @@ export async function getAdminInbox(db: MutaiDb): Promise<AdminInboxData> {
         mileageKm: row.mileageKm,
         askingPrice: row.askingPrice,
         notes: row.notes,
-        photoUrls: keys.map((key) => getCarImageUrl(key, 400)),
+        photoUrls: keys.map((key) => safeCarImageUrl(key, 400)),
         status: toUnifiedInboxStatus('trade-ins', row.status),
         createdAt: row.createdAt,
       };

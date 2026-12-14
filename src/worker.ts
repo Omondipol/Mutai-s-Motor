@@ -5,6 +5,7 @@ import type {
   ScheduledController,
 } from '@cloudflare/workers-types';
 import { createDb, type MutaiDb } from './db';
+import { ensureD1CoreSchema, isMissingTableError } from './db/ensure-schema';
 import { incrementCarViews } from './db/queries';
 import { SEED_CARS } from './db/seed-data';
 import { MAX_TRADE_IN_PHOTOS } from './lib/form-schemas';
@@ -222,33 +223,64 @@ async function handleAdminApi(
     );
   }
 
+  const runDbRoute = async (handler: () => Promise<Response>): Promise<Response> => {
+    try {
+      return await handler();
+    } catch (err) {
+      if (isMissingTableError(err) && env.DB) {
+        try {
+          await ensureD1CoreSchema(env.DB);
+          return await handler();
+        } catch (retryErr) {
+          console.error('[admin-api] D1 retry failed after schema init:', retryErr);
+        }
+      } else {
+        console.error('[admin-api] Unexpected error:', err);
+      }
+      return adminJsonResponse(
+        {
+          ok: false,
+          error:
+            'Could not load showroom data from the database right now. Please check your D1 database binding and try again.',
+        },
+        500,
+      );
+    }
+  };
+
   // Dashboard
   if (method === 'GET' && subpath === '/dashboard') {
-    const data = await getAdminDashboardStats(db);
-    return adminJsonResponse({ ok: true, data });
+    return runDbRoute(async () => {
+      const data = await getAdminDashboardStats(db);
+      return adminJsonResponse({ ok: true, data });
+    });
   }
 
   // Cars list & create
   if (subpath === '/cars') {
     if (method === 'GET') {
-      const all = await getPublicCatalogCars(db);
-      const q = (url.searchParams.get('q') ?? '').trim().toLowerCase();
-      const status = (url.searchParams.get('status') ?? '').trim();
-      const filtered = all.filter((car) => {
-        if (status && status !== 'all' && car.status !== status) return false;
-        if (q) {
-          const haystack = `${car.year} ${car.make} ${car.model} ${car.colour} ${car.slug}`.toLowerCase();
-          if (!haystack.includes(q)) return false;
-        }
-        return true;
+      return runDbRoute(async () => {
+        const all = await getPublicCatalogCars(db);
+        const q = (url.searchParams.get('q') ?? '').trim().toLowerCase();
+        const status = (url.searchParams.get('status') ?? '').trim();
+        const filtered = all.filter((car) => {
+          if (status && status !== 'all' && car.status !== status) return false;
+          if (q) {
+            const haystack = `${car.year} ${car.make} ${car.model} ${car.colour} ${car.slug}`.toLowerCase();
+            if (!haystack.includes(q)) return false;
+          }
+          return true;
+        });
+        return adminJsonResponse({ ok: true, cars: filtered });
       });
-      return adminJsonResponse({ ok: true, cars: filtered });
     }
     if (method === 'POST') {
       const body = await readJsonBody(request);
       if (!body.ok) return adminJsonResponse({ ok: false, error: 'Invalid request body.' }, 400);
-      const res = await createAdminCar(db, body.data);
-      return adminJsonResponse(res.body, res.status);
+      return runDbRoute(async () => {
+        const res = await createAdminCar(db, body.data);
+        return adminJsonResponse(res.body, res.status);
+      });
     }
   }
 
@@ -260,14 +292,16 @@ async function handleAdminApi(
         503,
       );
     }
-    const formData = await request.formData();
-    const carSlug = String(formData.get('carSlug') ?? 'vehicle');
-    const extracted = await extractUploadedPhotos(formData, 'photos', 12);
-    if (!extracted.ok) {
-      return adminJsonResponse({ ok: false, error: extracted.error }, 400);
-    }
-    const res = await uploadAdminCarPhotos(bucket, carSlug, extracted.photos, workerImageResizer);
-    return adminJsonResponse(res.body, res.status);
+    return runDbRoute(async () => {
+      const formData = await request.formData();
+      const carSlug = String(formData.get('carSlug') ?? 'vehicle');
+      const extracted = await extractUploadedPhotos(formData, 'photos', 12);
+      if (!extracted.ok) {
+        return adminJsonResponse({ ok: false, error: extracted.error }, 400);
+      }
+      const res = await uploadAdminCarPhotos(bucket, carSlug, extracted.photos, workerImageResizer);
+      return adminJsonResponse(res.body, res.status);
+    });
   }
 
   // Car quick-action
@@ -275,8 +309,10 @@ async function handleAdminApi(
   if (method === 'PATCH' && quickMatch) {
     const body = await readJsonBody(request);
     if (!body.ok) return adminJsonResponse({ ok: false, error: 'Invalid request body.' }, 400);
-    const res = await applyAdminCarQuickAction(db, Number(quickMatch[1]), body.data);
-    return adminJsonResponse(res.body, res.status);
+    return runDbRoute(async () => {
+      const res = await applyAdminCarQuickAction(db, Number(quickMatch[1]), body.data);
+      return adminJsonResponse(res.body, res.status);
+    });
   }
 
   // Single car get / update / delete
@@ -284,26 +320,34 @@ async function handleAdminApi(
   if (carIdMatch) {
     const carId = Number(carIdMatch[1]);
     if (method === 'GET') {
-      const car = await getAdminCarById(db, carId);
-      if (!car) return adminJsonResponse({ ok: false, error: 'Car not found.' }, 404);
-      return adminJsonResponse({ ok: true, car });
+      return runDbRoute(async () => {
+        const car = await getAdminCarById(db, carId);
+        if (!car) return adminJsonResponse({ ok: false, error: 'Car not found.' }, 404);
+        return adminJsonResponse({ ok: true, car });
+      });
     }
     if (method === 'PUT') {
       const body = await readJsonBody(request);
       if (!body.ok) return adminJsonResponse({ ok: false, error: 'Invalid request body.' }, 400);
-      const res = await updateAdminCar(db, carId, body.data);
-      return adminJsonResponse(res.body, res.status);
+      return runDbRoute(async () => {
+        const res = await updateAdminCar(db, carId, body.data);
+        return adminJsonResponse(res.body, res.status);
+      });
     }
     if (method === 'DELETE') {
-      const res = await deleteAdminCar(db, bucket, carId);
-      return adminJsonResponse(res.body, res.status);
+      return runDbRoute(async () => {
+        const res = await deleteAdminCar(db, bucket, carId);
+        return adminJsonResponse(res.body, res.status);
+      });
     }
   }
 
   // Inbox list
   if (method === 'GET' && subpath === '/inbox') {
-    const data = await getAdminInbox(db);
-    return adminJsonResponse({ ok: true, data });
+    return runDbRoute(async () => {
+      const data = await getAdminInbox(db);
+      return adminJsonResponse({ ok: true, data });
+    });
   }
 
   // Inbox status update
@@ -311,13 +355,15 @@ async function handleAdminApi(
   if (method === 'PATCH' && inboxMatch) {
     const body = await readJsonBody(request);
     if (!body.ok) return adminJsonResponse({ ok: false, error: 'Invalid request body.' }, 400);
-    const res = await updateAdminInboxStatus(
-      db,
-      inboxMatch[1] as 'enquiries' | 'test-drives' | 'trade-ins',
-      Number(inboxMatch[2]),
-      body.data,
-    );
-    return adminJsonResponse(res.body, res.status);
+    return runDbRoute(async () => {
+      const res = await updateAdminInboxStatus(
+        db,
+        inboxMatch[1] as 'enquiries' | 'test-drives' | 'trade-ins',
+        Number(inboxMatch[2]),
+        body.data,
+      );
+      return adminJsonResponse(res.body, res.status);
+    });
   }
 
   // Weekly backup status, manual snapshot trigger, and protected latest backup download
@@ -328,8 +374,10 @@ async function handleAdminApi(
         503,
       );
     }
-    const summary = await getBackupStatusSummary(adaptCloudflareR2BackupStorage(env.MEDIA));
-    return adminJsonResponse({ ok: true, ...summary });
+    return runDbRoute(async () => {
+      const summary = await getBackupStatusSummary(adaptCloudflareR2BackupStorage(env.MEDIA!));
+      return adminJsonResponse({ ok: true, ...summary });
+    });
   }
 
   if (subpath === '/backups/run' && method === 'POST') {
@@ -339,15 +387,10 @@ async function handleAdminApi(
         503,
       );
     }
-    try {
-      const backup = await runWeeklyBackupToR2(db, adaptCloudflareR2BackupStorage(env.MEDIA));
+    return runDbRoute(async () => {
+      const backup = await runWeeklyBackupToR2(db, adaptCloudflareR2BackupStorage(env.MEDIA!));
       return adminJsonResponse({ ok: true, backup }, 201);
-    } catch {
-      return adminJsonResponse(
-        { ok: false, error: 'Could not create backup right now. Please try again.' },
-        500,
-      );
-    }
+    });
   }
 
   if (subpath === '/backups/latest' && method === 'GET') {
@@ -357,10 +400,10 @@ async function handleAdminApi(
         503,
       );
     }
-    try {
+    return runDbRoute(async () => {
       const file = await getOrCreateLatestBackupDownload(
         db,
-        adaptCloudflareR2BackupStorage(env.MEDIA),
+        adaptCloudflareR2BackupStorage(env.MEDIA!),
       );
       const headers = new Headers({
         'Content-Type': 'application/json; charset=utf-8',
@@ -369,12 +412,7 @@ async function handleAdminApi(
       });
       applyAdminSecurityHeaders(headers);
       return new Response(file.body as unknown as BodyInit, { status: 200, headers });
-    } catch {
-      return adminJsonResponse(
-        { ok: false, error: 'Could not download the latest backup right now.' },
-        500,
-      );
-    }
+    });
   }
 
   return adminJsonResponse({ ok: false, error: 'Admin endpoint not found.' }, 404);
@@ -508,9 +546,15 @@ export default {
           if (!fallback) return jsonResponse({ ok: false, error: 'Vehicle not found.' }, 404);
           return jsonResponse({ ok: true, car: fallback }, 200, { 'Cache-Control': 'no-cache' });
         }
-        const car = await getPublicCarBySlugFromDb(db, slug);
-        if (!car) return jsonResponse({ ok: false, error: 'Vehicle not found.' }, 404);
-        return jsonResponse({ ok: true, car }, 200, { 'Cache-Control': 'no-cache' });
+        try {
+          const car = await getPublicCarBySlugFromDb(db, slug);
+          if (!car) return jsonResponse({ ok: false, error: 'Vehicle not found.' }, 404);
+          return jsonResponse({ ok: true, car }, 200, { 'Cache-Control': 'no-cache' });
+        } catch {
+          const fallback = SEED_CARS.find((c) => c.slug === slug);
+          if (!fallback) return jsonResponse({ ok: false, error: 'Vehicle not found.' }, 404);
+          return jsonResponse({ ok: true, car: fallback }, 200, { 'Cache-Control': 'no-cache' });
+        }
       }
 
       const carViewMatch = /^\/api\/cars\/([^/]+)\/view$/.exec(pathname);
