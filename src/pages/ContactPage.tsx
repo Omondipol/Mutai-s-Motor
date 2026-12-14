@@ -1,12 +1,15 @@
 import React from 'react';
 import { Clock, Mail, MapPin, Phone } from 'lucide-react';
-import { siteConfig } from '../config/site.config';
 import { buildWhatsAppUrl } from '../lib/format';
+import { useSiteSettings } from '../lib/live-site-settings';
 import { ButtonLink, Card, Container, SectionHeading, WhatsAppIcon } from '../components/ui';
 import { EnquiryForm } from '../components/forms/EnquiryForm';
 import { VisitUsSection } from '../components/home/VisitUsSection';
 
 export function ContactPage() {
+  const { settings } = useSiteSettings();
+  const ownerFirst = settings.owner.split(' ')[0] || settings.owner;
+
   return (
     <div className="surface-bone">
       {/* Dark intro band */}
@@ -15,10 +18,10 @@ export function ContactPage() {
           <div className="max-w-2xl space-y-4">
             <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.06em] uppercase text-brass">
               <span className="inline-block w-6 h-[2px] bg-brass" aria-hidden="true" />
-              <span>Contact Mutai Motors</span>
+              <span>Contact {settings.name}</span>
             </div>
             <h1 className="font-heading font-bold text-[32px] sm:text-[40px] leading-[1.12] tracking-[-0.025em] text-white">
-              Speak directly with Joseph in Nakuru
+              Speak directly with {ownerFirst} in {settings.city}
             </h1>
             <p className="text-base text-steel leading-relaxed">
               Whether you have a question about a car on our yard, need a pro-forma invoice for your
@@ -51,7 +54,7 @@ export function ContactPage() {
 
                 <div className="space-y-4">
                   <ButtonLink
-                    href={buildWhatsAppUrl()}
+                    href={buildWhatsAppUrl(settings.defaultWhatsAppMessage, settings.whatsapp)}
                     target="_blank"
                     rel="noopener noreferrer"
                     variant="primary"
@@ -63,13 +66,13 @@ export function ContactPage() {
                   </ButtonLink>
 
                   <ButtonLink
-                    href={`tel:${siteConfig.phone}`}
+                    href={`tel:${settings.phone}`}
                     variant="dark"
                     size="lg"
                     fullWidth
                     leftIcon={<Phone className="w-4 h-4" />}
                   >
-                    Call {siteConfig.phoneDisplay}
+                    Call {settings.phoneDisplay}
                   </ButtonLink>
                 </div>
 
@@ -78,8 +81,8 @@ export function ContactPage() {
                     <MapPin className="w-5 h-5 text-brass-dark shrink-0 mt-0.5" aria-hidden="true" />
                     <div>
                       <dt className="font-medium text-midnight">Showroom location</dt>
-                      <dd className="text-ink-secondary">
-                        {siteConfig.address}, {siteConfig.country}
+                      <dd className="text-ink-secondary" data-testid="contact-address">
+                        {settings.address}, {settings.country}
                       </dd>
                     </div>
                   </div>
@@ -88,8 +91,8 @@ export function ContactPage() {
                     <Clock className="w-5 h-5 text-brass-dark shrink-0 mt-0.5" aria-hidden="true" />
                     <div>
                       <dt className="font-medium text-midnight">Opening hours</dt>
-                      <dd className="text-ink-secondary">{siteConfig.hours.weekdays}</dd>
-                      <dd className="text-ink-secondary">{siteConfig.hours.sunday}</dd>
+                      <dd className="text-ink-secondary">{settings.hours.weekdays}</dd>
+                      <dd className="text-ink-secondary">{settings.hours.sunday}</dd>
                     </div>
                   </div>
 
@@ -99,10 +102,11 @@ export function ContactPage() {
                       <dt className="font-medium text-midnight">Email</dt>
                       <dd>
                         <a
-                          href={`mailto:${siteConfig.email}`}
+                          href={`mailto:${settings.email}`}
+                          data-testid="contact-email"
                           className="text-midnight underline decoration-line hover:decoration-signal"
                         >
-                          {siteConfig.email}
+                          {settings.email}
                         </a>
                       </dd>
                     </div>
@@ -116,7 +120,7 @@ export function ContactPage() {
                 </h3>
                 <p className="text-sm text-ink-secondary leading-relaxed">
                   Book a dedicated time slot so we have the vehicle parked out front and ready when
-                  you arrive in Nakuru.
+                  you arrive in {settings.city}.
                 </p>
                 <div>
                   <ButtonLink href="/test-drive" variant="secondary" size="sm">

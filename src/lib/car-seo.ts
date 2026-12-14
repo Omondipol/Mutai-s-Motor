@@ -1,7 +1,7 @@
-import { siteConfig } from '../config/site.config.ts';
 import type { SeedCar } from '../db/seed-data.ts';
 import { formatMileage, formatPrice } from './format.ts';
 import { getCarImageUrl } from './images.ts';
+import { DEFAULT_SITE_SETTINGS, type SiteSettings } from './site-settings-schema.ts';
 
 const JSON_LD_SCRIPT_ID = 'mutai-car-json-ld';
 
@@ -36,13 +36,17 @@ function resolveAbsoluteUrl(pathOrUrl: string, origin: string): string {
   return `${cleanOrigin}${cleanPath}`;
 }
 
-export function buildCarSeoMetadata(car: SeedCar, origin: string): CarSeoMetadata {
+export function buildCarSeoMetadata(
+  car: SeedCar,
+  origin: string,
+  settings: SiteSettings = DEFAULT_SITE_SETTINGS,
+): CarSeoMetadata {
   const vehicleName = `${car.year} ${car.make} ${car.model}`;
   const formattedPrice = formatPrice(car.price);
   const formattedMileage = formatMileage(car.mileageKm);
 
-  const title = `${vehicleName} — ${formattedPrice} | ${siteConfig.name}`;
-  const description = `${vehicleName} for sale in ${siteConfig.city}, ${siteConfig.country} at ${formattedPrice}. ${formattedMileage}, ${car.fuel}, ${car.transmission}, ${car.condition.toLowerCase()}. Inspected with verified logbook.`;
+  const title = `${vehicleName} — ${formattedPrice} | ${settings.name}`;
+  const description = `${vehicleName} for sale in ${settings.city}, ${settings.country} at ${formattedPrice}. ${formattedMileage}, ${car.fuel}, ${car.transmission}, ${car.condition.toLowerCase()}. Inspected with verified logbook.`;
 
   const canonicalUrl = resolveAbsoluteUrl(`/cars/${car.slug}`, origin);
   const primaryImage = car.images[0];
@@ -52,7 +56,7 @@ export function buildCarSeoMetadata(car: SeedCar, origin: string): CarSeoMetadat
   const ogImage = resolveAbsoluteUrl(rawImagePath, origin);
 
   const ogTitle = `${vehicleName} — ${formattedPrice}`;
-  const ogDescription = `${formattedMileage} · ${car.fuel} · ${car.transmission} · ${car.condition}. Inspect in ${siteConfig.city} with ${siteConfig.name}.`;
+  const ogDescription = `${formattedMileage} · ${car.fuel} · ${car.transmission} · ${car.condition}. Inspect in ${settings.city} with ${settings.name}.`;
 
   const jsonLd: Record<string, unknown> = {
     '@context': 'https://schema.org',
@@ -97,12 +101,12 @@ export function buildCarSeoMetadata(car: SeedCar, origin: string): CarSeoMetadat
       availability: mapSchemaAvailability(car.status),
       seller: {
         '@type': 'AutoDealer',
-        name: siteConfig.name,
-        telephone: siteConfig.phone,
+        name: settings.name,
+        telephone: settings.phone,
         address: {
           '@type': 'PostalAddress',
-          streetAddress: siteConfig.address,
-          addressLocality: siteConfig.city,
+          streetAddress: settings.address,
+          addressLocality: settings.city,
           addressCountry: 'KE',
         },
       },
@@ -144,14 +148,17 @@ function upsertCanonical(href: string): void {
   link.setAttribute('href', href);
 }
 
-export function applyCarDocumentSeo(seo: CarSeoMetadata): void {
+export function applyCarDocumentSeo(
+  seo: CarSeoMetadata,
+  settings: SiteSettings = DEFAULT_SITE_SETTINGS,
+): void {
   if (typeof document === 'undefined') return;
 
   document.title = seo.title;
   upsertMeta('name', 'description', seo.description);
   upsertMeta('name', 'robots', 'index, follow');
   upsertMeta('property', 'og:type', 'website');
-  upsertMeta('property', 'og:site_name', siteConfig.name);
+  upsertMeta('property', 'og:site_name', settings.name);
   upsertMeta('property', 'og:locale', 'en_KE');
   upsertMeta('property', 'og:title', seo.ogTitle);
   upsertMeta('property', 'og:description', seo.ogDescription);

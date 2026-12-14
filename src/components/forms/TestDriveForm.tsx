@@ -1,7 +1,7 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Calendar, Loader2 } from 'lucide-react';
-import { siteConfig } from '../../config/site.config';
 import { useLiveCars } from '../../lib/live-cars';
+import { useSiteSettings } from '../../lib/live-site-settings';
 import { submitTestDrive } from '../../lib/form-api';
 import {
   TEST_DRIVE_TIME_OPTIONS,
@@ -31,6 +31,8 @@ export function TestDriveForm({
   onSuccessClose,
 }: TestDriveFormProps) {
   const { cars } = useLiveCars();
+  const { settings } = useSiteSettings();
+  const ownerFirst = settings.owner.split(' ')[0] || settings.owner;
   const selectableCars = useMemo(
     () => cars.filter((c) => c.status !== 'sold'),
     [cars],
@@ -45,12 +47,32 @@ export function TestDriveForm({
     [selectableCars],
   );
 
+  const manualSelectionRef = useRef(false);
   const [carSlug, setCarSlug] = useState<string>(() => {
     if (initialCarSlug && selectableCars.some((c) => c.slug === initialCarSlug)) {
       return initialCarSlug;
     }
     return selectableCars[0]?.slug ?? '';
   });
+
+  useEffect(() => {
+    manualSelectionRef.current = false;
+  }, [initialCarSlug]);
+
+  useEffect(() => {
+    if (
+      initialCarSlug &&
+      !manualSelectionRef.current &&
+      selectableCars.some((c) => c.slug === initialCarSlug) &&
+      carSlug !== initialCarSlug
+    ) {
+      setCarSlug(initialCarSlug);
+      return;
+    }
+    if (!carSlug && selectableCars.length > 0) {
+      setCarSlug(selectableCars[0].slug);
+    }
+  }, [initialCarSlug, selectableCars, carSlug]);
   const [preferredDate, setPreferredDate] = useState<string>(() => getNextAvailableTestDriveDate());
   const [preferredTime, setPreferredTime] = useState<TestDriveTimeSlot>(
     TEST_DRIVE_TIME_OPTIONS[0].value as TestDriveTimeSlot,
@@ -134,7 +156,7 @@ export function TestDriveForm({
       setFieldErrors(result.fieldErrors ?? {});
       setFormError(
         result.error ??
-          'We could not submit your test drive booking right now. Please try again or call Joseph.',
+          `We could not submit your test drive booking right now. Please try again or call ${ownerFirst}.`,
       );
       setResetSignal((n) => n + 1);
       return;
@@ -162,13 +184,13 @@ export function TestDriveForm({
     const carName = selectedCar
       ? `${selectedCar.year} ${selectedCar.make} ${selectedCar.model}`
       : 'a car in stock';
-    const waText = `Hello Joseph, I just booked a test drive for the ${carName} on ${preferredDate} (${preferredTime}). My name is ${name.trim()}.`;
+    const waText = `Hello ${ownerFirst}, I just booked a test drive for the ${carName} on ${preferredDate} (${preferredTime}). My name is ${name.trim()}.`;
 
     return (
       <FormConfirmationCard
         title="Test drive slot noted"
         message={confirmationMessage}
-        whatsAppHref={buildWhatsAppUrl(waText)}
+        whatsAppHref={buildWhatsAppUrl(waText, settings.whatsapp)}
         whatsAppLabel="Confirm on WhatsApp"
         onClose={onSuccessClose}
         onReset={onSuccessClose ? undefined : handleReset}
@@ -208,6 +230,7 @@ export function TestDriveForm({
           name="carSlug"
           value={carSlug}
           onChange={(e) => {
+            manualSelectionRef.current = true;
             setCarSlug(e.target.value);
             clearFieldError('carSlug');
           }}
@@ -283,7 +306,7 @@ export function TestDriveForm({
       <div className="rounded-[8px] bg-bone border border-line px-3.5 py-3 flex items-start gap-2.5 text-[13px] text-ink-secondary">
         <Calendar className="w-4 h-4 text-brass-dark shrink-0 mt-0.5" aria-hidden="true" />
         <span>
-          Yard hours: {siteConfig.hours.summary} at {siteConfig.address}, {siteConfig.country}.
+          Yard hours: {settings.hours.summary} at {settings.address}, {settings.country}.
           Please bring a valid Kenyan driving licence for the road test.
         </span>
       </div>

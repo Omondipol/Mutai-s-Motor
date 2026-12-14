@@ -237,6 +237,14 @@ export const adminLoginAttempts = sqliteTable(
   (table) => [index('idx_admin_login_attempts_updated_at').on(table.updatedAt)],
 );
 
+export const siteSettings = sqliteTable('site_settings', {
+  key: text('key').primaryKey(),
+  value: text('value', { mode: 'json' }).$type<Record<string, unknown>>().notNull(),
+  updatedAt: text('updated_at')
+    .notNull()
+    .default(sql`(CURRENT_TIMESTAMP)`),
+});
+
 export type CarRow = typeof cars.$inferSelect;
 export type NewCarRow = typeof cars.$inferInsert;
 export type CarImageRow = typeof carImages.$inferSelect;
@@ -248,3 +256,5 @@ export type AdminUserRow = typeof adminUsers.$inferSelect;
 export type SessionRow = typeof sessions.$inferSelect;
 export type AdminLoginCodeRow = typeof adminLoginCodes.$inferSelect;
 export type AdminLoginAttemptRow = typeof adminLoginAttempts.$inferSelect;
+export type SiteSettingRow = typeof siteSettings.$inferSelect;
+

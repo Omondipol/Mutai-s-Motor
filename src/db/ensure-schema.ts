@@ -95,6 +95,11 @@ const CORE_SCHEMA_STATEMENTS: readonly string[] = [
     updated_at integer NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS idx_admin_login_attempts_updated_at ON admin_login_attempts (updated_at)`,
+  `CREATE TABLE IF NOT EXISTS site_settings (
+    key text PRIMARY KEY NOT NULL,
+    value text NOT NULL,
+    updated_at text DEFAULT (CURRENT_TIMESTAMP) NOT NULL
+  )`,
 ];
 
 function collectErrorMessages(error: unknown): string {

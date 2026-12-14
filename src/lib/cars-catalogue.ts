@@ -14,6 +14,7 @@ import type { CarFilterCounts, CarSortOption } from '../db/queries';
 import type { SeedCar } from '../db/seed-data';
 import type { BadgeVariant } from '../components/ui';
 import { formatMileage, formatPrice } from './format';
+import { DEFAULT_SITE_SETTINGS, type SiteSettings } from './site-settings-schema';
 
 export const CARS_PAGE_SIZE = 12;
 export const JUST_ARRIVED_WINDOW_DAYS = 14;
@@ -309,7 +310,11 @@ export function getCarPhotoBadges(
   return badges;
 }
 
-export function buildSourcingWhatsAppMessage(state: CarsFilterState): string {
+export function buildSourcingWhatsAppMessage(
+  state: CarsFilterState,
+  settings: Pick<SiteSettings, 'owner' | 'name' | 'city'> = DEFAULT_SITE_SETTINGS,
+): string {
+  const ownerFirst = settings.owner.split(' ')[0] || settings.owner;
   const parts: string[] = [];
   if (state.make) {
     parts.push(state.model ? `${state.make} ${state.model}` : state.make);
@@ -332,8 +337,8 @@ export function buildSourcingWhatsAppMessage(state: CarsFilterState): string {
   if (state.condition) parts.push(state.condition);
 
   if (parts.length === 0) {
-    return 'Hello Joseph, I did not see the exact car I need on the Mutai Motors website. Could you help me find one in Nakuru?';
+    return `Hello ${ownerFirst}, I did not see the exact car I need on the ${settings.name} website. Could you help me find one in ${settings.city}?`;
   }
 
-  return `Hello Joseph, I searched Mutai Motors for a car matching: ${parts.join(', ')}. Could you help me source one in Nakuru?`;
+  return `Hello ${ownerFirst}, I searched ${settings.name} for a car matching: ${parts.join(', ')}. Could you help me source one in ${settings.city}?`;
 }

@@ -7,6 +7,7 @@ import {
 } from '../../lib/admin-api';
 import type { InboxKind, UnifiedInboxStatus } from '../../lib/admin-schemas';
 import { cn, formatMileage, formatPrice } from '../../lib/format';
+import { useSiteSettings } from '../../lib/live-site-settings';
 import { AppLink, useRouter } from '../../lib/router';
 import { ButtonLink, Card, Skeleton, WhatsAppIcon } from '../ui';
 
@@ -46,6 +47,8 @@ interface AdminInboxViewProps {
 
 export function AdminInboxView({ onInboxChanged }: AdminInboxViewProps) {
   const { search } = useRouter();
+  const { settings } = useSiteSettings();
+  const ownerFirst = settings.owner.split(' ')[0] || settings.owner;
   const initialTab = new URLSearchParams(search).get('tab');
   const [activeTab, setActiveTab] = useState<InboxKind>(
     initialTab === 'test-drives' || initialTab === 'trade-ins' ? initialTab : 'enquiries',
@@ -237,8 +240,8 @@ export function AdminInboxView({ onInboxChanged }: AdminInboxViewProps) {
             ) : (
               data.enquiries.map((item) => {
                 const replyMsg = item.carTitle
-                  ? `Hello ${item.name}, this is Joseph from Mutai Motors Nakuru regarding your enquiry on the ${item.carTitle}. How can I help?`
-                  : `Hello ${item.name}, this is Joseph from Mutai Motors Nakuru replying to your message on our website.`;
+                  ? `Hello ${item.name}, this is ${ownerFirst} from ${settings.name} ${settings.city} regarding your enquiry on the ${item.carTitle}. How can I help?`
+                  : `Hello ${item.name}, this is ${ownerFirst} from ${settings.name} ${settings.city} replying to your message on our website.`;
                 const isUpdating = updatingKey === `enquiries-${item.id}`;
 
                 return (
@@ -368,7 +371,7 @@ export function AdminInboxView({ onInboxChanged }: AdminInboxViewProps) {
               </Card>
             ) : (
               data.testDrives.map((item) => {
-                const replyMsg = `Hello ${item.name}, this is Joseph from Mutai Motors Nakuru confirming your test drive for the ${item.carTitle} on ${item.preferredDate} (${item.preferredTime}).`;
+                const replyMsg = `Hello ${item.name}, this is ${ownerFirst} from ${settings.name} ${settings.city} confirming your test drive for the ${item.carTitle} on ${item.preferredDate} (${item.preferredTime}).`;
                 const isUpdating = updatingKey === `test-drives-${item.id}`;
 
                 return (
@@ -488,7 +491,7 @@ export function AdminInboxView({ onInboxChanged }: AdminInboxViewProps) {
               </Card>
             ) : (
               data.tradeIns.map((item) => {
-                const replyMsg = `Hello ${item.name}, this is Joseph from Mutai Motors Nakuru regarding the ${item.carSummary} you submitted on our website.`;
+                const replyMsg = `Hello ${item.name}, this is ${ownerFirst} from ${settings.name} ${settings.city} regarding the ${item.carSummary} you submitted on our website.`;
                 const isUpdating = updatingKey === `trade-ins-${item.id}`;
 
                 return (

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { ChevronRight, Menu, Phone, X } from 'lucide-react';
 import { siteConfig } from '../../config/site.config';
 import { buildWhatsAppUrl, cn } from '../../lib/format';
+import { useSiteSettings } from '../../lib/live-site-settings';
 import { AppLink, useRouter } from '../../lib/router';
 import { computeHeaderScrollState } from '../../lib/scroll-helpers';
 import { ButtonLink, Container, WhatsAppIcon } from '../ui';
@@ -15,6 +16,7 @@ interface ActiveIndicatorState {
 
 export function Header() {
   const { pathname } = useRouter();
+  const { settings } = useSiteSettings();
   const [condensed, setCondensed] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -151,7 +153,7 @@ export function Header() {
     };
   }, [mobileMenuOpen]);
 
-  const whatsAppHref = buildWhatsAppUrl();
+  const whatsAppHref = buildWhatsAppUrl(settings.defaultWhatsAppMessage, settings.whatsapp);
 
   return (
     <>
@@ -202,7 +204,7 @@ export function Header() {
             )}
           >
             <span className="font-heading font-semibold text-[18px] sm:text-[19px] leading-none tracking-[-0.02em] text-white">
-              {siteConfig.name}
+              {settings.name}
             </span>
             <span
               className={cn(
@@ -334,7 +336,7 @@ export function Header() {
               className="inline-flex flex-col items-start"
             >
               <span className="font-heading font-semibold text-lg leading-none tracking-[-0.02em] text-white">
-                {siteConfig.name}
+                {settings.name}
               </span>
               <span className="mt-1.5 block w-7 h-[2px] bg-brass" aria-hidden="true" />
             </AppLink>
@@ -418,14 +420,14 @@ export function Header() {
             </ButtonLink>
 
             <ButtonLink
-              href={`tel:${siteConfig.phone}`}
+              href={`tel:${settings.phone}`}
               variant="secondary"
               tone="dark"
               size="lg"
               fullWidth
               leftIcon={<Phone className="w-4 h-4" />}
             >
-              Call {siteConfig.phoneDisplay}
+              Call {settings.phoneDisplay}
             </ButtonLink>
           </div>
         </div>

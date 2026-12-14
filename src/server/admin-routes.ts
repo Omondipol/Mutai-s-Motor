@@ -29,6 +29,7 @@ import {
   updateAdminInboxStatus,
   uploadAdminCarPhotos,
 } from './admin-handlers.ts';
+import { getSiteSettingsFromDb, updateSiteSettingsInDb } from './site-settings-handlers.ts';
 import type { UploadedPhotoFile } from './form-handlers.ts';
 
 interface AdminRequest extends Request {
@@ -382,6 +383,23 @@ export function createAdminRouter({
       res.setHeader('Content-Disposition', `attachment; filename="${file.filename}"`);
       res.setHeader('X-Backup-Filename', file.filename);
       res.status(200).send(Buffer.from(file.body));
+    }),
+  );
+
+  // Dealership & website settings (showroom details, hero, handovers, reviews, socials)
+  router.get(
+    '/settings',
+    runAsync(async (_req: AdminRequest, res: Response) => {
+      const settings = await getSiteSettingsFromDb(db);
+      res.json({ ok: true, settings });
+    }),
+  );
+
+  router.put(
+    '/settings',
+    runAsync(async (req: AdminRequest, res: Response) => {
+      const result = await updateSiteSettingsInDb(db, req.body);
+      res.status(result.status).json(result.body);
     }),
   );
 

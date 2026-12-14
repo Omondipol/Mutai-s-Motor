@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import {
   CarFront,
   ExternalLink,
+  Globe,
   HelpCircle,
   Inbox,
   LayoutDashboard,
@@ -10,6 +11,7 @@ import {
 } from 'lucide-react';
 import type { AdminUserInfo } from '../../lib/admin-api';
 import { cn } from '../../lib/format';
+import { useSiteSettings } from '../../lib/live-site-settings';
 import { AppLink, useRouter } from '../../lib/router';
 
 export function useAdminNoIndexMeta(title: string) {
@@ -72,6 +74,13 @@ const ADMIN_NAV_ITEMS: NavItem[] = [
     match: (p) => p === '/admin/enquiries',
   },
   {
+    href: '/admin/settings',
+    label: 'Website',
+    shortLabel: 'Site',
+    icon: Globe,
+    match: (p) => p === '/admin/settings',
+  },
+  {
     href: '/admin/help',
     label: 'Help',
     shortLabel: 'Help',
@@ -94,9 +103,10 @@ export function AdminLayout({
   children,
 }: AdminLayoutProps) {
   const { pathname } = useRouter();
+  const { settings } = useSiteSettings();
   const normalized = pathname.replace(/\/+$/, '') || '/admin';
 
-  useAdminNoIndexMeta(`${pageTitle} | Mutai Motors Admin`);
+  useAdminNoIndexMeta(`${pageTitle} | ${settings.name} Admin`);
 
   const visibleItems = ADMIN_NAV_ITEMS;
 
@@ -111,7 +121,7 @@ export function AdminLayout({
               className="inline-flex flex-col items-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass shrink-0"
             >
               <span className="font-heading font-semibold text-base sm:text-lg tracking-[-0.02em] text-white leading-none">
-                Mutai Motors
+                {settings.name}
               </span>
               <span className="mt-1 block h-[2px] w-10 bg-brass" aria-hidden="true" />
             </AppLink>
@@ -195,7 +205,7 @@ export function AdminLayout({
 
           <div className="mt-auto pt-6 border-t border-line">
             <p className="text-xs text-ink-secondary leading-relaxed">
-              Changes you save here update the public Mutai Motors website straight away.
+              Changes you save here update the public {settings.name} website straight away.
             </p>
           </div>
         </aside>

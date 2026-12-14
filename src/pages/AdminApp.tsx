@@ -6,6 +6,7 @@ import {
   type AdminAuthStatus,
 } from '../lib/admin-api';
 import { useLiveCars } from '../lib/live-cars';
+import { useSiteSettings } from '../lib/live-site-settings';
 import { useRouter } from '../lib/router';
 import { AdminCarEditorView } from '../components/admin/AdminCarEditorView';
 import { AdminCarsView } from '../components/admin/AdminCarsView';
@@ -13,6 +14,7 @@ import { AdminDashboardView } from '../components/admin/AdminDashboardView';
 import { AdminHelpView } from '../components/admin/AdminHelpView';
 import { AdminInboxView } from '../components/admin/AdminInboxView';
 import { AdminLayout, useAdminNoIndexMeta } from '../components/admin/AdminLayout';
+import { AdminSettingsView } from '../components/admin/AdminSettingsView';
 
 function AdminCheckingScreen() {
   useAdminNoIndexMeta('Mutai Motors Admin');
@@ -32,6 +34,7 @@ function AdminCheckingScreen() {
 export function AdminApp() {
   const { pathname } = useRouter();
   const { refreshCars: refreshPublicCars } = useLiveCars();
+  const { refreshSettings } = useSiteSettings();
   const normalized = pathname.replace(/\/+$/, '') || '/admin';
 
   const [authStatus, setAuthStatus] = useState<AdminAuthStatus | null>(null);
@@ -93,6 +96,10 @@ export function AdminApp() {
     void loadDashboard();
   };
 
+  const handleSettingsChanged = () => {
+    void refreshSettings();
+  };
+
   if (checkingAuth || !authStatus?.authenticated || !authStatus.user) {
     return <AdminCheckingScreen />;
   }
@@ -132,6 +139,9 @@ export function AdminApp() {
   } else if (normalized === '/admin/enquiries') {
     pageTitle = 'Enquiries inbox';
     content = <AdminInboxView onInboxChanged={() => void loadDashboard()} />;
+  } else if (normalized === '/admin/settings') {
+    pageTitle = 'Website & showroom settings';
+    content = <AdminSettingsView onSaved={handleSettingsChanged} />;
   } else if (normalized === '/admin/help') {
     pageTitle = 'Help';
     content = <AdminHelpView />;

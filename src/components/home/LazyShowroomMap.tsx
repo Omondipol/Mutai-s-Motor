@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { MapPin, Navigation } from 'lucide-react';
-import { siteConfig } from '../../config/site.config';
+import { useSiteSettings } from '../../lib/live-site-settings';
 import { Button, ButtonLink, Skeleton } from '../ui';
 
 const MAPS_API_KEY = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined) ?? '';
@@ -8,6 +8,7 @@ const MAPS_API_KEY = (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undef
 const GoogleShowroomMapCanvas = lazy(() => import('./GoogleShowroomMapCanvas'));
 
 export function LazyShowroomMap() {
+  const { settings } = useSiteSettings();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [shouldLoadMap, setShouldLoadMap] = useState(false);
 
@@ -45,14 +46,14 @@ export function LazyShowroomMap() {
           <MapPin className="w-7 h-7 text-signal" aria-hidden="true" />
           <div className="space-y-1 max-w-xs">
             <p className="font-heading font-semibold text-sm text-midnight">
-              {siteConfig.name} — {siteConfig.city}
+              {settings.name} — {settings.city}
             </p>
             <p className="text-xs text-ink-secondary">
-              {siteConfig.address}, {siteConfig.country}
+              {settings.address}, {settings.country}
             </p>
           </div>
           <ButtonLink
-            href={siteConfig.directionsUrl}
+            href={settings.directionsUrl}
             target="_blank"
             rel="noopener noreferrer"
             variant="secondary"

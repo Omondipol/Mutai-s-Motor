@@ -4,6 +4,7 @@ import { ArrowLeftRight, X } from 'lucide-react';
 import type { SeedCar } from '../../db/seed-data';
 import { useCarCollections } from '../../lib/car-collections';
 import { useLiveCars } from '../../lib/live-cars';
+import { useSiteSettings } from '../../lib/live-site-settings';
 import {
   buildWhatsAppUrl,
   formatMileage,
@@ -18,6 +19,7 @@ import { ProgressiveImage } from '../ui/ProgressiveImage';
 export function CompareFloatingBar() {
   const { pathname } = useRouter();
   const { cars } = useLiveCars();
+  const { settings } = useSiteSettings();
   const { compareSlugs, removeCompare, clearCompare } = useCarCollections();
   const [modalOpen, setModalOpen] = useState(false);
 
@@ -54,9 +56,10 @@ export function CompareFloatingBar() {
     return null;
   }
 
-  const compareWhatsAppMessage = `Hello Joseph, I am comparing ${selectedCars
+  const ownerFirst = settings.owner.split(' ')[0] || settings.owner;
+  const compareWhatsAppMessage = `Hello ${ownerFirst}, I am comparing ${selectedCars
     .map((car) => `${car.year} ${car.make} ${car.model} (${formatPrice(car.price)})`)
-    .join(' vs ')} on Mutai Motors. Could you advise which best suits my needs?`;
+    .join(' vs ')} on ${settings.name}. Could you advise which best suits my needs?`;
 
   const specRows: Array<{ label: string; render: (car: SeedCar) => string }> = [
     { label: 'Year', render: (car) => String(car.year) },
@@ -257,17 +260,17 @@ export function CompareFloatingBar() {
 
                 <div className="px-4 sm:px-6 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] border-t border-line bg-bone flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
                   <p className="text-xs text-ink-secondary">
-                    Unsure which fits Nakuru roads or your budget best? Ask Joseph directly.
+                    Unsure which fits {settings.city} roads or your budget best? Ask {ownerFirst} directly.
                   </p>
                   <ButtonLink
-                    href={buildWhatsAppUrl(compareWhatsAppMessage)}
+                    href={buildWhatsAppUrl(compareWhatsAppMessage, settings.whatsapp)}
                     target="_blank"
                     rel="noopener noreferrer"
                     variant="primary"
                     size="sm"
                     leftIcon={<WhatsAppIcon className="w-4 h-4" />}
                   >
-                    Ask Joseph about these cars
+                    Ask {ownerFirst} about these cars
                   </ButtonLink>
                 </div>
               </div>

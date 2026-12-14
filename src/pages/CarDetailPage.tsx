@@ -17,8 +17,9 @@ import {
   Settings2,
   Share2,
 } from 'lucide-react';
-import { siteConfig } from '../config/site.config';
+import type { SeedCar } from '../db/seed-data';
 import { useLiveCars } from '../lib/live-cars';
+import { useSiteSettings } from '../lib/live-site-settings';
 import { useCarCollections } from '../lib/car-collections';
 import {
   buildCarEnquiryWhatsAppMessage,
@@ -33,7 +34,7 @@ import { buildWhatsAppUrl, cn, formatMileage, formatPrice } from '../lib/format'
 import { AppLink } from '../lib/router';
 import { scheduleCarViewCount } from '../lib/view-counter';
 import { useInView } from '../lib/use-in-view';
-import { AccordionSection, Badge, Button, ButtonLink, Card, Container, Reveal, SectionHeading, WhatsAppIcon } from '../components/ui';
+import { AccordionSection, Badge, Button, ButtonLink, CarDetailSkeleton, Card, Container, Reveal, SectionHeading, WhatsAppIcon } from '../components/ui';
 import { CarActionModals, type CarActionModalMode } from '../components/cars/CarActionModals';
 import { CarPhotoGallery } from '../components/cars/CarPhotoGallery';
 import { InspectionSummarySection } from '../components/cars/InspectionSummarySection';
@@ -47,7 +48,49 @@ interface CarDetailPageProps {
 
 export function CarDetailPage({ slug }: CarDetailPageProps) {
   const { cars } = useLiveCars();
-  const car = useMemo(() => cars.find((item) => item.slug === slug), [cars, slug]);
+  const { settings } = useSiteSettings();
+  const ownerFirst = settings.owner.split(' ')[0] || settings.owner;
+  const listCar = useMemo(() => cars.find((item) => item.slug === slug), [cars, slug]);
+  const [directCar, setDirectCar] = useState<SeedCar | null>(null);
+  const [singleFetchSettled, setSingleFetchSettled] = useState<boolean>(false);
+
+  useEffect(() => {
+    setDirectCar(null);
+    if (listCar) {
+      setSingleFetchSettled(true);
+      return;
+    }
+
+    let active = true;
+    setSingleFetchSettled(false);
+    const controller = new AbortController();
+
+    fetch(`/api/cars/${encodeURIComponent(slug)}`, {
+      cache: 'no-store',
+      signal: controller.signal,
+    })
+      .then(async (res) => {
+        if (!res.ok) return null;
+        const data = (await res.json()) as { ok?: boolean; car?: SeedCar };
+        return data.car ?? null;
+      })
+      .then((found) => {
+        if (!active) return;
+        setDirectCar(found);
+        setSingleFetchSettled(true);
+      })
+      .catch(() => {
+        if (!active) return;
+        setSingleFetchSettled(true);
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [slug, listCar]);
+
+  const car = listCar ?? directCar;
   const { isFavourite, isComparing, toggleFavourite, toggleCompare } = useCarCollections();
 
   const [modalMode, setModalMode] = useState<CarActionModalMode>(null);
@@ -88,13 +131,13 @@ export function CarDetailPage({ slug }: CarDetailPageProps) {
     if (!car) return;
     const origin =
       typeof window !== 'undefined' ? window.location.origin : 'https://mutaimotors.co.ke';
-    const seo = buildCarSeoMetadata(car, origin);
-    applyCarDocumentSeo(seo);
+    const seo = buildCarSeoMetadata(car, origin, settings);
+    applyCarDocumentSeo(seo, settings);
 
     return () => {
       removeCarJsonLd();
     };
-  }, [car]);
+  }, [car, settings]);
 
   // Lightweight non-blocking view counter (idle-scheduled + session-deduplicated)
   useEffect(() => {
@@ -109,6 +152,9 @@ export function CarDetailPage({ slug }: CarDetailPageProps) {
   }, [shareFeedback]);
 
   if (!car) {
+    if (!singleFetchSettled) {
+      return <CarDetailSkeleton />;
+    }
     return <NotFoundPage />;
   }
 
@@ -127,8 +173,14 @@ export function CarDetailPage({ slug }: CarDetailPageProps) {
       ? `${window.location.origin}/cars/${car.slug}`
       : `https://mutaimotors.co.ke/cars/${car.slug}`;
 
-  const whatsAppEnquiryHref = buildWhatsAppUrl(buildCarEnquiryWhatsAppMessage(car, pageUrl));
-  const soldSourcingHref = buildWhatsAppUrl(buildCarSoldSourcingMessage(car));
+  const whatsAppEnquiryHref = buildWhatsAppUrl(
+    buildCarEnquiryWhatsAppMessage(car, pageUrl, settings),
+    settings.whatsapp,
+  );
+  const soldSourcingHref = buildWhatsAppUrl(
+    buildCarSoldSourcingMessage(car, settings),
+    settings.whatsapp,
+  );
 
   const keyFacts = [
     { label: 'Mileage', value: formatMileage(car.mileageKm), icon: Gauge },
@@ -155,7 +207,7 @@ export function CarDetailPage({ slug }: CarDetailPageProps) {
     [
       'Availability',
       car.status === 'available'
-        ? 'Available in Nakuru'
+        ? `Available in ${settings.city}`
         : car.status === 'reserved'
           ? 'Reserved'
           : car.status === 'arriving'
@@ -170,7 +222,7 @@ export function CarDetailPage({ slug }: CarDetailPageProps) {
   ];
 
   const handleShare = async () => {
-    const shareText = `${title} — ${formatPrice(car.price)} at ${siteConfig.name}, ${siteConfig.city}`;
+    const shareText = `${title} — ${formatPrice(car.price)} at ${settings.name}, ${settings.city}`;
     try {
       if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
         await navigator.share({ title, text: shareText, url: pageUrl });
@@ -189,12 +241,13 @@ export function CarDetailPage({ slug }: CarDetailPageProps) {
   };
 
   const handleDownloadSpecSheet = () => {
-    const html = generateCarSpecSheetHtml(car, pageUrl);
+    const html = generateCarSpecSheetHtml(car, pageUrl, settings);
     const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
     const blobUrl = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = blobUrl;
-    link.download = `Mutai-Motors-${car.slug}.html`;
+    const brandSlug = settings.name.trim().replace(/\s+/g, '-') || 'Showroom';
+    link.download = `${brandSlug}-${car.slug}.html`;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -249,7 +302,7 @@ export function CarDetailPage({ slug }: CarDetailPageProps) {
                   {soldDateFormatted ? ` (${soldDateFormatted})` : ''}.
                 </p>
                 <p className="text-sm text-steel leading-relaxed">
-                  Here are similar cars ready for viewing in Nakuru, or message Joseph on WhatsApp
+                  Here are similar cars ready for viewing in {settings.city}, or message {ownerFirst} on WhatsApp
                   and we will look out for another {car.make} {car.model}.
                 </p>
               </div>
@@ -493,14 +546,14 @@ export function CarDetailPage({ slug }: CarDetailPageProps) {
                     </ButtonLink>
 
                     <ButtonLink
-                      href={`tel:${siteConfig.phone}`}
+                      href={`tel:${settings.phone}`}
                       variant="dark"
                       size="lg"
                       fullWidth
                       leftIcon={<Phone className="w-4 h-4" />}
                       data-testid="action-call"
                     >
-                      Call now ({siteConfig.phoneDisplay})
+                      Call now ({settings.phoneDisplay})
                     </ButtonLink>
 
                     <div className="grid grid-cols-2 gap-2.5">
@@ -560,9 +613,9 @@ export function CarDetailPage({ slug }: CarDetailPageProps) {
               {/* Showroom note */}
               <div className="pt-3 border-t border-line text-xs text-ink-secondary space-y-1">
                 <p className="font-medium text-midnight">
-                  {siteConfig.name} — {siteConfig.city}
+                  {settings.name} — {settings.city}
                 </p>
-                <p>{siteConfig.hours.weekdays}</p>
+                <p>{settings.hours.weekdays}</p>
               </div>
             </Card>
             </div>
@@ -672,12 +725,12 @@ export function CarDetailPage({ slug }: CarDetailPageProps) {
             data-testid="similar-cars-section"
           >
             <SectionHeading
-              eyebrow={isSold ? 'Available right now in Nakuru' : 'More options on our yard'}
+              eyebrow={isSold ? `Available right now in ${settings.city}` : 'More options on our yard'}
               title={isSold ? 'Similar available cars' : 'Similar cars'}
               description={
                 isSold
-                  ? `This one has found a new owner. Here are similar cars currently standing on our Nakuru yard.`
-                  : 'Comparable inspected vehicles currently standing on our Nakuru yard.'
+                  ? `This one has found a new owner. Here are similar cars currently standing on our ${settings.city} yard.`
+                  : `Comparable inspected vehicles currently standing on our ${settings.city} yard.`
               }
               action={
                 <ButtonLink href="/cars" variant="secondary" size="sm">
@@ -743,7 +796,7 @@ export function CarDetailPage({ slug }: CarDetailPageProps) {
                 ) : (
                   <>
                     <ButtonLink
-                      href={`tel:${siteConfig.phone}`}
+                      href={`tel:${settings.phone}`}
                       variant="secondary"
                       tone="dark"
                       size="sm"

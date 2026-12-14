@@ -1,13 +1,16 @@
 import React from 'react';
 import { Camera, CheckCircle2, Phone } from 'lucide-react';
-import { siteConfig } from '../config/site.config';
 import { buildWhatsAppUrl } from '../lib/format';
+import { useSiteSettings } from '../lib/live-site-settings';
 import { ButtonLink, Card, Container, SectionHeading, WhatsAppIcon } from '../components/ui';
 import { SellTradeInForm } from '../components/forms/SellTradeInForm';
 
 export function SellTradeInPage() {
+  const { settings } = useSiteSettings();
+  const ownerFirst = settings.owner.split(' ')[0] || settings.owner;
   const whatsAppValuationHref = buildWhatsAppUrl(
-    'Hello Joseph, I would like to sell or trade in my car with Mutai Motors in Nakuru.',
+    `Hello ${ownerFirst}, I would like to sell or trade in my car with ${settings.name} in ${settings.city}.`,
+    settings.whatsapp,
   );
 
   return (
@@ -20,11 +23,11 @@ export function SellTradeInPage() {
               <span>Sell or Trade In</span>
             </div>
             <h1 className="font-heading font-bold text-[32px] sm:text-[40px] leading-[1.12] tracking-[-0.025em] text-white">
-              Get an honest Nakuru valuation for your car
+              Get an honest {settings.city} valuation for your car
             </h1>
             <p className="text-base text-steel leading-relaxed">
               Upgrading to another vehicle on our yard or selling outright? Share your car&apos;s
-              details and up to six photos below. Joseph reviews every submission personally.
+              details and up to six photos below. {ownerFirst} reviews every submission personally.
             </p>
           </div>
         </Container>
@@ -60,7 +63,7 @@ export function SellTradeInPage() {
                   <li className="flex items-start gap-2.5">
                     <CheckCircle2 className="w-4 h-4 text-[#1E7A4C] shrink-0 mt-0.5" aria-hidden="true" />
                     <span>
-                      <strong className="text-midnight">Physical check in Nakuru:</strong> Bring the
+                      <strong className="text-midnight">Physical check in {settings.city}:</strong> Bring the
                       car and original logbook to our yard for a straightforward 30-minute
                       inspection.
                     </span>
@@ -85,7 +88,7 @@ export function SellTradeInPage() {
                 </div>
                 <p className="text-sm text-ink-secondary leading-relaxed">
                   You can also send your registration plate, mileage, and a few walk-around photos
-                  directly to Joseph on WhatsApp.
+                  directly to {ownerFirst} on WhatsApp.
                 </p>
                 <div className="space-y-4">
                   <ButtonLink
@@ -100,13 +103,13 @@ export function SellTradeInPage() {
                     Send car details on WhatsApp
                   </ButtonLink>
                   <ButtonLink
-                    href={`tel:${siteConfig.phone}`}
+                    href={`tel:${settings.phone}`}
                     variant="secondary"
                     size="lg"
                     fullWidth
                     leftIcon={<Phone className="w-4 h-4" />}
                   >
-                    Call {siteConfig.phoneDisplay}
+                    Call {settings.phoneDisplay}
                   </ButtonLink>
                 </div>
               </Card>

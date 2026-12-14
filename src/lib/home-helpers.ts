@@ -2,6 +2,7 @@ import { BODY_TYPES, type BodyType } from './vehicle-constants';
 import type { SeedCar } from '../db/seed-data';
 import type { BadgeVariant } from '../components/ui';
 import { formatPrice } from './format';
+import { DEFAULT_SITE_SETTINGS, type SiteSettings } from './site-settings-schema';
 
 export interface BudgetRangeOption {
   value: string;
@@ -153,8 +154,10 @@ export function formatArrivalDate(isoDate: string | null): string {
 
 export function buildNotifyWhatsAppMessage(
   car: Pick<SeedCar, 'year' | 'make' | 'model' | 'price' | 'arrivalDate'>,
+  settings: Pick<SiteSettings, 'owner' | 'name' | 'city'> = DEFAULT_SITE_SETTINGS,
 ): string {
+  const ownerFirst = settings.owner.split(' ')[0] || settings.owner;
   const title = `${car.year} ${car.make} ${car.model}`;
   const arrivalNote = car.arrivalDate ? ` (expected ${formatArrivalDate(car.arrivalDate)})` : '';
-  return `Hello Joseph, please notify me when the ${title} listed at ${formatPrice(car.price)}${arrivalNote} arrives at Mutai Motors in Nakuru.`;
+  return `Hello ${ownerFirst}, please notify me when the ${title} listed at ${formatPrice(car.price)}${arrivalNote} arrives at ${settings.name} in ${settings.city}.`;
 }

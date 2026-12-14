@@ -7,6 +7,7 @@ import {
   tradeInFormSchema,
 } from '../../lib/form-schemas';
 import { buildWhatsAppUrl, formatMileage, formatPrice } from '../../lib/format';
+import { useSiteSettings } from '../../lib/live-site-settings';
 import { Button, Input, Textarea } from '../ui';
 import { FormConfirmationCard } from './FormConfirmationCard';
 import { HoneypotField, TurnstileField } from './TurnstileField';
@@ -21,6 +22,8 @@ interface PreviewPhoto {
 }
 
 export function SellTradeInForm() {
+  const { settings } = useSiteSettings();
+  const ownerFirst = settings.owner.split(' ')[0] || settings.owner;
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -171,7 +174,7 @@ export function SellTradeInForm() {
       setFieldErrors(result.fieldErrors ?? {});
       setFormError(
         result.error ??
-          'We could not submit your car details right now. Please try again or message Joseph on WhatsApp.',
+          `We could not submit your car details right now. Please try again or message ${ownerFirst} on WhatsApp.`,
       );
       setResetSignal((n) => n + 1);
       return;
@@ -208,7 +211,7 @@ export function SellTradeInForm() {
     const parsedPrice = Number(askingPrice);
     const parsedMileage = Number(mileageKm);
     const waText = [
-      `Hello Joseph, I just submitted my ${year} ${make} ${model} for valuation on Mutai Motors.`,
+      `Hello ${ownerFirst}, I just submitted my ${year} ${make} ${model} for valuation on ${settings.name}.`,
       Number.isFinite(parsedMileage) && parsedMileage > 0
         ? `Mileage: ${formatMileage(parsedMileage)}`
         : null,
@@ -224,7 +227,7 @@ export function SellTradeInForm() {
       <FormConfirmationCard
         title="Details received — asante"
         message={confirmationMessage}
-        whatsAppHref={buildWhatsAppUrl(waText)}
+        whatsAppHref={buildWhatsAppUrl(waText, settings.whatsapp)}
         whatsAppLabel="Share more on WhatsApp"
         onReset={handleReset}
         testId="trade-in-confirmation"

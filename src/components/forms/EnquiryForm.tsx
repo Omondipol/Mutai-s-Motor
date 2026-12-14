@@ -4,6 +4,7 @@ import type { EnquirySource } from '../../db/schema';
 import { submitEnquiry } from '../../lib/form-api';
 import { enquiryFormSchema, extractFriendlyZodErrors } from '../../lib/form-schemas';
 import { buildWhatsAppUrl, formatPrice } from '../../lib/format';
+import { useSiteSettings } from '../../lib/live-site-settings';
 import { Button, Input, Textarea } from '../ui';
 import { FormConfirmationCard } from './FormConfirmationCard';
 import { HoneypotField, TurnstileField } from './TurnstileField';
@@ -29,12 +30,15 @@ export function EnquiryForm({
   onSuccessClose,
   submitLabel = 'Send enquiry',
 }: EnquiryFormProps) {
+  const { settings } = useSiteSettings();
+  const ownerFirst = settings.owner.split(' ')[0] || settings.owner;
+
   const computedDefaultMessage =
     defaultMessage ??
     (carTitle
-      ? `Hello Joseph, I would like more details about the ${carTitle}${
+      ? `Hello ${ownerFirst}, I would like more details about the ${carTitle}${
           carPrice ? ` (${formatPrice(carPrice)})` : ''
-        }. Is it still available for viewing in Nakuru?`
+        }. Is it still available for viewing in ${settings.city}?`
       : '');
 
   const [name, setName] = useState('');
@@ -50,8 +54,16 @@ export function EnquiryForm({
   const [formError, setFormError] = useState<string | null>(null);
   const [confirmationMessage, setConfirmationMessage] = useState<string | null>(null);
 
+  const prevDefaultRef = React.useRef(computedDefaultMessage);
   useEffect(() => {
-    setMessage(computedDefaultMessage);
+    setMessage((current) => {
+      if (current === prevDefaultRef.current || current === '') {
+        prevDefaultRef.current = computedDefaultMessage;
+        return computedDefaultMessage;
+      }
+      prevDefaultRef.current = computedDefaultMessage;
+      return current;
+    });
   }, [computedDefaultMessage]);
 
   const handleTurnstileToken = useCallback((token: string) => {
@@ -102,7 +114,7 @@ export function EnquiryForm({
       setFieldErrors(result.fieldErrors ?? {});
       setFormError(
         result.error ??
-          'We could not send your message just now. Please try again or reach Joseph on WhatsApp.',
+          `We could not send your message just now. Please try again or reach ${ownerFirst} on WhatsApp.`,
       );
       setResetSignal((n) => n + 1);
       return;
@@ -128,14 +140,14 @@ export function EnquiryForm({
 
   if (confirmationMessage) {
     const waText = carTitle
-      ? `Hello Joseph, I just sent an enquiry on Mutai Motors about the ${carTitle}. My name is ${name.trim()}.`
-      : `Hello Joseph, I just sent a message on the Mutai Motors website. My name is ${name.trim()}.`;
+      ? `Hello ${ownerFirst}, I just sent an enquiry on ${settings.name} about the ${carTitle}. My name is ${name.trim()}.`
+      : `Hello ${ownerFirst}, I just sent a message on the ${settings.name} website. My name is ${name.trim()}.`;
 
     return (
       <FormConfirmationCard
         title="Message received — asante"
         message={confirmationMessage}
-        whatsAppHref={buildWhatsAppUrl(waText)}
+        whatsAppHref={buildWhatsAppUrl(waText, settings.whatsapp)}
         whatsAppLabel="Follow up on WhatsApp"
         onClose={onSuccessClose}
         onReset={onSuccessClose ? undefined : handleReset}

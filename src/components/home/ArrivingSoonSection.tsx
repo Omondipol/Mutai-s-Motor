@@ -4,6 +4,7 @@ import type { SeedCar } from '../../db/seed-data';
 import { buildWhatsAppUrl, formatMileage, formatPrice } from '../../lib/format';
 import { buildNotifyWhatsAppMessage, formatArrivalDate } from '../../lib/home-helpers';
 import { getCarImageSrcSet, getCarImageUrl } from '../../lib/images';
+import { useSiteSettings } from '../../lib/live-site-settings';
 import { AppLink } from '../../lib/router';
 import { Badge, ButtonLink, Card, Container, SectionHeading, StaggerGrid, WhatsAppIcon } from '../ui';
 import { ProgressiveImage } from '../ui/ProgressiveImage';
@@ -13,16 +14,18 @@ interface ArrivingSoonSectionProps {
 }
 
 export function ArrivingSoonSection({ cars }: ArrivingSoonSectionProps) {
+  const { settings } = useSiteSettings();
   if (cars.length === 0) return null;
+  const ownerFirst = settings.owner.split(' ')[0] || settings.owner;
 
   return (
     <section className="surface-bone py-12 sm:py-16">
       <Container className="space-y-6 sm:space-y-8">
         <SectionHeading
-          eyebrow="On the way to Nakuru"
+          eyebrow={`On the way to ${settings.city}`}
           title="Arriving soon"
           underline
-          description="Vehicles currently clearing through Mombasa or in transit. Reserve early or ask Joseph to message you once they land."
+          description={`Vehicles currently clearing through Mombasa or in transit. Reserve early or ask ${ownerFirst} to message you once they land.`}
         />
 
         <StaggerGrid className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -33,7 +36,10 @@ export function ArrivingSoonSection({ cars }: ArrivingSoonSectionProps) {
                 ? getCarImageUrl(primaryImage.r2Key, 900)
                 : '/placeholders/car-front-900.webp';
               const imageSrcSet = primaryImage ? getCarImageSrcSet(primaryImage.r2Key) : undefined;
-              const notifyUrl = buildWhatsAppUrl(buildNotifyWhatsAppMessage(car));
+              const notifyUrl = buildWhatsAppUrl(
+                buildNotifyWhatsAppMessage(car, settings),
+                settings.whatsapp,
+              );
 
               return (
                 <Card

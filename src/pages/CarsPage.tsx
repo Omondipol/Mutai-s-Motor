@@ -3,6 +3,7 @@ import { ChevronDown, Heart, SlidersHorizontal, X } from 'lucide-react';
 import type { CarSortOption } from '../db/queries';
 import { useCarCollections } from '../lib/car-collections';
 import { useLiveCars } from '../lib/live-cars';
+import { useSiteSettings } from '../lib/live-site-settings';
 import {
   buildSourcingWhatsAppMessage,
   CAR_SORT_OPTIONS,
@@ -25,6 +26,8 @@ import { VehicleCard } from '../components/cars/VehicleCard';
 export function CarsPage() {
   const { search, navigate } = useRouter();
   const { cars } = useLiveCars();
+  const { settings } = useSiteSettings();
+  const ownerFirst = settings.owner.split(' ')[0] || settings.owner;
   const { favourites, compareNotice } = useCarCollections();
 
   const filters = useMemo(() => parseCarsUrlFilters(search), [search]);
@@ -95,7 +98,10 @@ export function CarsPage() {
     navigate('/cars', { scroll: false });
   };
 
-  const sourcingWhatsAppHref = buildWhatsAppUrl(buildSourcingWhatsAppMessage(filters));
+  const sourcingWhatsAppHref = buildWhatsAppUrl(
+    buildSourcingWhatsAppMessage(filters, settings),
+    settings.whatsapp,
+  );
 
   return (
     <div className="surface-bone pb-24">
@@ -105,14 +111,14 @@ export function CarsPage() {
           <div className="space-y-2 max-w-2xl">
             <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.06em] uppercase text-brass-dark">
               <span className="inline-block w-5 h-[2px] bg-brass" aria-hidden="true" />
-              <span>Nakuru showroom stock</span>
+              <span>{settings.city} showroom stock</span>
             </div>
             <h1 className="font-heading font-bold text-[28px] sm:text-[36px] leading-[1.14] tracking-[-0.025em] text-midnight">
               Available cars
             </h1>
             <p className="text-[15px] text-ink-secondary leading-relaxed">
-              Every listed car is inspected before going onto our Nakuru yard. Whether you want to
-              buy a Toyota in Nakuru or compare other clean imports and locally used cars, filter by
+              Every listed car is inspected before going onto our {settings.city} yard. Whether you want to
+              buy a Toyota in {settings.city} or compare other clean imports and locally used cars, filter by
               make, budget, or mileage and share any search.
             </p>
           </div>
@@ -318,8 +324,8 @@ export function CarsPage() {
                       Nothing matches those filters today
                     </h2>
                     <p className="text-[15px] text-ink-secondary leading-relaxed">
-                      Cars on our Nakuru yard move fast, and we also source clean units to order.
-                      Tell Joseph your preferred model and budget on WhatsApp and he will help find
+                      Cars on our {settings.city} yard move fast, and we also source clean units to order.
+                      Tell {ownerFirst} your preferred model and budget on WhatsApp and he will help find
                       the right one for you.
                     </p>
                   </div>
@@ -334,7 +340,7 @@ export function CarsPage() {
                       leftIcon={<WhatsAppIcon className="w-4 h-4" />}
                       data-testid="empty-state-whatsapp"
                     >
-                      Ask Joseph to help find a car
+                      Ask {ownerFirst} to help find a car
                     </ButtonLink>
 
                     <Button

@@ -1,19 +1,20 @@
 import React from 'react';
 import { Clock, MapPin, Navigation, Phone } from 'lucide-react';
-import { siteConfig } from '../../config/site.config';
+import { useSiteSettings } from '../../lib/live-site-settings';
 import { ButtonLink, Card, Container, SectionHeading, StaggerGrid } from '../ui';
 import { LazyShowroomMap } from './LazyShowroomMap';
 
 export function VisitUsSection() {
+  const { settings } = useSiteSettings();
   return (
     <section className="surface-white">
       <div aria-hidden="true" className="hairline-brass" />
       <Container className="py-12 sm:py-16 space-y-8">
         <SectionHeading
-          eyebrow={`Find us in ${siteConfig.city}`}
+          eyebrow={`Find us in ${settings.city}`}
           title="Visit us"
           underline
-          description="Karibu to our yard in Nakuru. Look over any car in person, check the original logbook, and take it for a short drive."
+          description={`Karibu to our yard in ${settings.city}. Look over any car in person, check the original logbook, and take it for a short drive.`}
         />
 
         <StaggerGrid className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
@@ -25,7 +26,7 @@ export function VisitUsSection() {
                     <div>
                       <h3 className="font-heading font-semibold text-sm text-midnight">Address</h3>
                       <p className="mt-1 text-[15px] text-ink-secondary">
-                        {siteConfig.address}, {siteConfig.country}
+                        {settings.address}, {settings.country}
                       </p>
                     </div>
                   </div>
@@ -37,9 +38,9 @@ export function VisitUsSection() {
                         Opening hours
                       </h3>
                       <p className="mt-1 text-[15px] text-ink-secondary">
-                        {siteConfig.hours.weekdays}
+                        {settings.hours.weekdays}
                       </p>
-                      <p className="text-sm text-ink-secondary">{siteConfig.hours.sunday}</p>
+                      <p className="text-sm text-ink-secondary">{settings.hours.sunday}</p>
                     </div>
                   </div>
 
@@ -48,10 +49,10 @@ export function VisitUsSection() {
                     <div>
                       <h3 className="font-heading font-semibold text-sm text-midnight">Phone</h3>
                       <a
-                        href={`tel:${siteConfig.phone}`}
+                        href={`tel:${settings.phone}`}
                         className="mt-1 inline-block text-[15px] font-medium text-midnight hover:text-signal tabular-nums"
                       >
-                        {siteConfig.phoneDisplay}
+                        {settings.phoneDisplay}
                       </a>
                     </div>
                   </div>
@@ -59,7 +60,7 @@ export function VisitUsSection() {
 
                 <div className="pt-4 border-t border-line grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <ButtonLink
-                    href={`tel:${siteConfig.phone}`}
+                    href={`tel:${settings.phone}`}
                     variant="primary"
                     size="lg"
                     fullWidth
@@ -69,7 +70,7 @@ export function VisitUsSection() {
                   </ButtonLink>
 
                   <ButtonLink
-                    href={siteConfig.directionsUrl}
+                    href={settings.directionsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     variant="secondary"

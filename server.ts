@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import multer from 'multer';
+import { ensureD1CoreSchema, isMissingTableError } from './src/db/ensure-schema.ts';
 import { incrementCarViews } from './src/db/queries.ts';
 import { MAX_TRADE_IN_PHOTOS } from './src/lib/form-schemas.ts';
 import { MAX_IMAGE_UPLOAD_BYTES } from './src/lib/r2-upload.ts';
@@ -35,6 +36,11 @@ import {
   createLocalR2Bucket,
 } from './src/server/local-d1.ts';
 import { SlidingWindowRateLimiter, extractClientIpFromHeaders } from './src/server/rate-limit.ts';
+import { sendDealerNotificationEmail } from './src/server/resend.ts';
+import {
+  getSafeSiteSettings,
+  resolveDealerNotificationEmail,
+} from './src/server/site-settings-handlers.ts';
 
 const PORT = Number(process.env.PORT) || 3000;
 const IS_PROD = process.env.NODE_ENV === 'production';
@@ -91,84 +97,102 @@ async function startServer() {
 
   // Admin login & logout routes (self-contained HTML form + D1 IP brute-force protection)
   app.all('/admin/login', async (req: Request, res: Response) => {
-    const method = req.method.toUpperCase();
-    const { request: headerReq, url } = buildWebRequestFromExpress(req);
+    try {
+      const method = req.method.toUpperCase();
+      const { request: headerReq, url } = buildWebRequestFromExpress(req);
 
-    if (method === 'GET' || method === 'HEAD') {
-      const webRes = await handleAdminLoginGet({ request: headerReq, config: authConfig });
-      if (method === 'HEAD') {
-        await sendWebResponseToExpress(
-          new globalThis.Response(null, { status: webRes.status, headers: webRes.headers }),
-          res,
-        );
-      } else {
-        await sendWebResponseToExpress(webRes, res);
+      if (method === 'GET' || method === 'HEAD') {
+        const webRes = await handleAdminLoginGet({ request: headerReq, config: authConfig });
+        if (method === 'HEAD') {
+          await sendWebResponseToExpress(
+            new globalThis.Response(null, { status: webRes.status, headers: webRes.headers }),
+            res,
+          );
+        } else {
+          await sendWebResponseToExpress(webRes, res);
+        }
+        return;
       }
-      return;
-    }
 
-    if (method === 'POST') {
-      const contentType = (req.headers['content-type'] ?? '').toLowerCase();
-      const bodyStr = contentType.includes('application/json')
-        ? JSON.stringify(req.body ?? {})
-        : new URLSearchParams(
-            Object.entries((req.body ?? {}) as Record<string, string>).map(([k, v]) => [k, String(v ?? '')]),
-          ).toString();
+      if (method === 'POST') {
+        const contentType = (req.headers['content-type'] ?? '').toLowerCase();
+        const bodyStr = contentType.includes('application/json')
+          ? JSON.stringify(req.body ?? {})
+          : new URLSearchParams(
+              Object.entries((req.body ?? {}) as Record<string, string>).map(([k, v]) => [k, String(v ?? '')]),
+            ).toString();
 
-      const postReq = new globalThis.Request(url.toString(), {
-        method: 'POST',
-        headers: headerReq.headers,
-        body: bodyStr,
-      });
-      const webRes = await handleAdminLoginPost({
-        request: postReq,
-        url,
-        d1,
-        config: authConfig,
-      });
-      await sendWebResponseToExpress(webRes, res);
-      return;
-    }
+        const postReq = new globalThis.Request(url.toString(), {
+          method: 'POST',
+          headers: headerReq.headers,
+          body: bodyStr,
+        });
+        const webRes = await handleAdminLoginPost({
+          request: postReq,
+          url,
+          d1,
+          config: authConfig,
+        });
+        await sendWebResponseToExpress(webRes, res);
+        return;
+      }
 
-    const notAllowed = withAdminSecurityHeaders(
-      new globalThis.Response('Method Not Allowed', { status: 405 }),
-    );
-    await sendWebResponseToExpress(notAllowed, res);
-  });
-
-  app.all('/admin/logout', async (req: Request, res: Response) => {
-    const method = req.method.toUpperCase();
-    if (method !== 'POST') {
       const notAllowed = withAdminSecurityHeaders(
         new globalThis.Response('Method Not Allowed', { status: 405 }),
       );
       await sendWebResponseToExpress(notAllowed, res);
-      return;
+    } catch (err) {
+      console.error('[server] /admin/login error:', err);
+      if (!res.headersSent) {
+        res.status(500).send('Unable to load sign-in page.');
+      }
     }
+  });
 
-    const { request, url } = buildWebRequestFromExpress(req);
-    const webRes = handleAdminLogoutPost({ request, url });
-    await sendWebResponseToExpress(webRes, res);
+  app.all('/admin/logout', async (req: Request, res: Response) => {
+    try {
+      const method = req.method.toUpperCase();
+      if (method !== 'POST') {
+        const notAllowed = withAdminSecurityHeaders(
+          new globalThis.Response('Method Not Allowed', { status: 405 }),
+        );
+        await sendWebResponseToExpress(notAllowed, res);
+        return;
+      }
+
+      const { request, url } = buildWebRequestFromExpress(req);
+      const webRes = handleAdminLogoutPost({ request, url });
+      await sendWebResponseToExpress(webRes, res);
+    } catch (err) {
+      console.error('[server] /admin/logout error:', err);
+      if (!res.headersSent) {
+        res.redirect(303, '/admin/login');
+      }
+    }
   });
 
   // Shared auth gate for ALL /admin page routes — unauthenticated requests redirect to /admin/login
   app.use(async (req: Request, res: Response, next: NextFunction) => {
-    if (req.path === '/admin' || req.path.startsWith('/admin/')) {
-      const { request, url } = buildWebRequestFromExpress(req);
-      const auth = await requireAdminAuth({
-        request,
-        url,
-        sessionSecret: authConfig.sessionSecret,
-        kind: 'page',
-        securityHeaderOptions: { allowDevInlineScripts: !IS_PROD },
-      });
-      if (!auth.ok) {
-        await sendWebResponseToExpress(auth.response, res);
-        return;
+    try {
+      if (req.path === '/admin' || req.path.startsWith('/admin/')) {
+        const { request, url } = buildWebRequestFromExpress(req);
+        const auth = await requireAdminAuth({
+          request,
+          url,
+          sessionSecret: authConfig.sessionSecret,
+          kind: 'page',
+          securityHeaderOptions: { allowDevInlineScripts: !IS_PROD },
+        });
+        if (!auth.ok) {
+          await sendWebResponseToExpress(auth.response, res);
+          return;
+        }
+        applyExpressAdminSecurityHeaders(res, { allowDevInlineScripts: !IS_PROD });
       }
-      applyExpressAdminSecurityHeaders(res, { allowDevInlineScripts: !IS_PROD });
+      next();
+    } catch (err) {
+      next(err);
     }
-    next();
   });
 
   // Serve resized WebP photos uploaded to local R2 (strictly path-confined inside r2Dir)
@@ -215,10 +239,33 @@ async function startServer() {
     }
   });
 
+  const withLocalDbRetry = async <T,>(fn: () => Promise<T>): Promise<T> => {
+    try {
+      return await fn();
+    } catch (err) {
+      if (isMissingTableError(err)) {
+        await ensureD1CoreSchema(d1);
+        return await fn();
+      }
+      throw err;
+    }
+  };
+
+  // Live public dealership & website settings (refreshed immediately after admin edits)
+  app.get('/api/site-settings', async (_req: Request, res: Response) => {
+    try {
+      const settings = await getSafeSiteSettings(db, d1);
+      res.setHeader('Cache-Control', 'no-cache');
+      res.json({ ok: true, settings });
+    } catch {
+      res.status(500).json({ ok: false, error: 'Could not load website settings.' });
+    }
+  });
+
   // Live public cars feed (refreshed immediately after any admin change)
   app.get('/api/cars', async (_req: Request, res: Response) => {
     try {
-      const list = await getPublicCatalogCars(db);
+      const list = await withLocalDbRetry(() => getPublicCatalogCars(db));
       res.setHeader('Cache-Control', 'no-cache');
       res.json({ ok: true, cars: list });
     } catch {
@@ -227,19 +274,23 @@ async function startServer() {
   });
 
   app.get('/api/cars/:slug', async (req: Request, res: Response) => {
-    const rawSlug = Array.isArray(req.params.slug) ? req.params.slug[0] : req.params.slug;
-    const slug = (rawSlug ?? '').trim().slice(0, 120);
-    if (!slug) {
-      res.status(400).json({ ok: false, error: 'Missing car slug.' });
-      return;
+    try {
+      const rawSlug = Array.isArray(req.params.slug) ? req.params.slug[0] : req.params.slug;
+      const slug = (rawSlug ?? '').trim().slice(0, 120);
+      if (!slug) {
+        res.status(400).json({ ok: false, error: 'Missing car slug.' });
+        return;
+      }
+      const car = await withLocalDbRetry(() => getPublicCarBySlugFromDb(db, slug));
+      if (!car) {
+        res.status(404).json({ ok: false, error: 'Vehicle not found.' });
+        return;
+      }
+      res.setHeader('Cache-Control', 'no-cache');
+      res.json({ ok: true, car });
+    } catch {
+      res.status(500).json({ ok: false, error: 'Could not load that vehicle right now.' });
     }
-    const car = await getPublicCarBySlugFromDb(db, slug);
-    if (!car) {
-      res.status(404).json({ ok: false, error: 'Vehicle not found.' });
-      return;
-    }
-    res.setHeader('Cache-Control', 'no-cache');
-    res.json({ ok: true, car });
   });
 
   // Protected Admin API routes
@@ -257,24 +308,49 @@ async function startServer() {
   const getIp = (req: Request): string =>
     extractClientIpFromHeaders(req.headers, req.ip ?? req.socket.remoteAddress ?? undefined);
 
+  const sendEmail = (input: Parameters<typeof sendDealerNotificationEmail>[0]) =>
+    sendDealerNotificationEmail({
+      ...input,
+      apiKey: process.env.RESEND_API_KEY ?? input.apiKey,
+      toEmail: resolveDealerNotificationEmail(
+        input.toEmail,
+        process.env.DEALER_EMAIL ?? process.env.DEALER_NOTIFICATION_EMAIL,
+      ),
+      fromEmail: process.env.RESEND_FROM_EMAIL ?? input.fromEmail,
+    });
+
   // 1. Enquiry & contact form endpoint
   app.post('/api/enquiries', async (req: Request, res: Response) => {
-    const result = await handleEnquirySubmission(req.body, {
-      db,
-      rateLimiter,
-      clientIp: getIp(req),
-    });
-    res.status(result.status).json(result.body);
+    try {
+      const result = await withLocalDbRetry(() =>
+        handleEnquirySubmission(req.body, {
+          db,
+          rateLimiter,
+          clientIp: getIp(req),
+          sendEmail,
+        }),
+      );
+      res.status(result.status).json(result.body);
+    } catch {
+      res.status(500).json({ ok: false, error: 'Could not save your enquiry right now.' });
+    }
   });
 
   // 2. Test drive booking endpoint
   app.post('/api/test-drives', async (req: Request, res: Response) => {
-    const result = await handleTestDriveSubmission(req.body, {
-      db,
-      rateLimiter,
-      clientIp: getIp(req),
-    });
-    res.status(result.status).json(result.body);
+    try {
+      const result = await withLocalDbRetry(() =>
+        handleTestDriveSubmission(req.body, {
+          db,
+          rateLimiter,
+          clientIp: getIp(req),
+          sendEmail,
+        }),
+      );
+      res.status(result.status).json(result.body);
+    } catch {
+      res.status(500).json({ ok: false, error: 'Could not save your test drive request right now.' });
+    }
   });
 
   // 3. Sell or trade-in valuation endpoint (up to 6 resized WebP photos -> R2)
@@ -293,29 +369,42 @@ async function startServer() {
         return;
       }
 
-      const rawFiles = (req.files as Express.Multer.File[] | undefined) ?? [];
-      const photos: UploadedPhotoFile[] = rawFiles.map((file) => ({
-        buffer: new Uint8Array(file.buffer),
-        mimeType: file.mimetype,
-        originalName: file.originalname,
-      }));
+      try {
+        const rawFiles = (req.files as Express.Multer.File[] | undefined) ?? [];
+        const photos: UploadedPhotoFile[] = rawFiles.map((file) => ({
+          buffer: new Uint8Array(file.buffer),
+          mimeType: file.mimetype,
+          originalName: file.originalname,
+        }));
 
-      const result = await handleTradeInSubmission(req.body, photos, {
-        db,
-        bucket,
-        rateLimiter,
-        clientIp: getIp(req),
-      });
-      res.status(result.status).json(result.body);
+        const result = await withLocalDbRetry(() =>
+          handleTradeInSubmission(req.body, photos, {
+            db,
+            bucket,
+            rateLimiter,
+            clientIp: getIp(req),
+            sendEmail,
+          }),
+        );
+        res.status(result.status).json(result.body);
+      } catch {
+        if (!res.headersSent) {
+          res.status(500).json({ ok: false, error: 'Could not submit your car details right now.' });
+        }
+      }
     });
   });
 
   // Lightweight non-blocking car view counter endpoint
   app.post('/api/cars/:slug/view', async (req: Request, res: Response) => {
-    const rawSlug = Array.isArray(req.params.slug) ? req.params.slug[0] : req.params.slug;
-    const slug = (rawSlug ?? '').trim().slice(0, 120);
-    if (slug && /^[a-z0-9-]+$/i.test(slug)) {
-      await incrementCarViews(db, slug).catch(() => {});
+    try {
+      const rawSlug = Array.isArray(req.params.slug) ? req.params.slug[0] : req.params.slug;
+      const slug = (rawSlug ?? '').trim().slice(0, 120);
+      if (slug && /^[a-z0-9-]+$/i.test(slug)) {
+        await incrementCarViews(db, slug).catch(() => {});
+      }
+    } catch {
+      // Ignore view counter failures
     }
     res.status(204).end();
   });

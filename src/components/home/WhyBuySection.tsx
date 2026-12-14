@@ -1,6 +1,7 @@
 import React from 'react';
 import { FileCheck2, Landmark, ShieldCheck, Wrench } from 'lucide-react';
-import { siteConfig, type WhyBuyPoint } from '../../config/site.config';
+import type { WhyBuyPoint } from '../../config/site.config';
+import { useSiteSettings } from '../../lib/live-site-settings';
 import { Card, Container, SectionHeading, StaggerGrid } from '../ui';
 
 function PointIcon({ icon }: { icon: WhyBuyPoint['icon'] }) {
@@ -18,20 +19,21 @@ function PointIcon({ icon }: { icon: WhyBuyPoint['icon'] }) {
 }
 
 export function WhyBuySection() {
+  const { settings } = useSiteSettings();
   return (
     <section className="surface-midnight text-white">
       <div aria-hidden="true" className="hairline-brass" />
       <Container className="py-12 sm:py-20 space-y-8 sm:space-y-12">
         <SectionHeading
           tone="dark"
-          eyebrow={`Run by ${siteConfig.owner}`}
-          title="Why buy from Mutai Motors"
+          eyebrow={`Run by ${settings.owner}`}
+          title={`Why buy from ${settings.name}`}
           underline
           description="Plain dealing, honest inspection notes, and support that stays reachable after you collect your keys."
         />
 
         <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {siteConfig.home.whyBuyPoints.map((point) => (
+          {settings.home.whyBuyPoints.map((point) => (
             <Card
               key={point.title}
               tone="dark"

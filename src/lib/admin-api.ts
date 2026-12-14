@@ -6,6 +6,8 @@ import type {
 } from '../server/admin-handlers';
 import type { AdminCarSavePayload, InboxKind, UnifiedInboxStatus } from './admin-schemas';
 import { notifyPublicCarsChanged } from './live-cars';
+import { notifyPublicSettingsChanged } from './live-site-settings';
+import type { SiteSettings, SiteSettingsSavePayload } from './site-settings-schema';
 
 export interface AdminUserInfo {
   id: number;
@@ -206,9 +208,25 @@ export interface AdminRunBackupResponse {
       enquiries: number;
       testDrives: number;
       tradeIns: number;
+      siteSettings?: number;
     };
     retainedCount: number;
   };
+}
+
+export async function fetchAdminSettings(): Promise<ApiResult<{ settings: SiteSettings }>> {
+  return adminRequest<{ settings: SiteSettings }>('/api/admin/settings');
+}
+
+export async function updateAdminSettingsApi(
+  payload: SiteSettingsSavePayload,
+): Promise<ApiResult<{ settings: SiteSettings }>> {
+  const res = await adminRequest<{ settings: SiteSettings }>('/api/admin/settings', {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+  if (res.ok) notifyPublicSettingsChanged();
+  return res;
 }
 
 export async function fetchAdminBackupStatus(): Promise<ApiResult<AdminBackupStatusResponse>> {

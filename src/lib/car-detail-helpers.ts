@@ -1,7 +1,7 @@
-import { siteConfig } from '../config/site.config';
 import type { CarInspection } from '../db/schema';
 import type { SeedCar } from '../db/seed-data';
 import { formatMileage, formatPrice } from './format';
+import { DEFAULT_SITE_SETTINGS, type SiteSettings } from './site-settings-schema';
 
 export interface InspectionCheckItem {
   key: string;
@@ -110,15 +110,24 @@ export function getSimilarSeedCars(
     .slice(0, Math.max(0, limit));
 }
 
-export function buildCarEnquiryWhatsAppMessage(car: SeedCar, pageUrl?: string): string {
+export function buildCarEnquiryWhatsAppMessage(
+  car: SeedCar,
+  pageUrl?: string,
+  settings: SiteSettings = DEFAULT_SITE_SETTINGS,
+): string {
   const title = `${car.year} ${car.make} ${car.model}`;
   const linkSuffix = pageUrl ? ` (${pageUrl})` : '';
-  return `Hello Joseph, I am interested in the ${title} listed at ${formatPrice(car.price)} on ${siteConfig.name}${linkSuffix}. Is it available for viewing in ${siteConfig.city}?`;
+  const ownerFirst = settings.owner.split(' ')[0] || settings.owner;
+  return `Hello ${ownerFirst}, I am interested in the ${title} listed at ${formatPrice(car.price)} on ${settings.name}${linkSuffix}. Is it available for viewing in ${settings.city}?`;
 }
 
-export function buildCarSoldSourcingMessage(car: SeedCar): string {
+export function buildCarSoldSourcingMessage(
+  car: SeedCar,
+  settings: SiteSettings = DEFAULT_SITE_SETTINGS,
+): string {
   const title = `${car.year} ${car.make} ${car.model}`;
-  return `Hello Joseph, I saw that the ${title} on ${siteConfig.name} has been sold. Could you let me know if you have or can source a similar ${car.make} ${car.model} in ${siteConfig.city}?`;
+  const ownerFirst = settings.owner.split(' ')[0] || settings.owner;
+  return `Hello ${ownerFirst}, I saw that the ${title} on ${settings.name} has been sold. Could you let me know if you have or can source a similar ${car.make} ${car.model} in ${settings.city}?`;
 }
 
 function escapeHtml(value: string): string {
@@ -133,7 +142,11 @@ function escapeHtml(value: string): string {
 /**
  * Generates a clean, self-contained printable HTML specification sheet for offline download.
  */
-export function generateCarSpecSheetHtml(car: SeedCar, pageUrl: string): string {
+export function generateCarSpecSheetHtml(
+  car: SeedCar,
+  pageUrl: string,
+  settings: SiteSettings = DEFAULT_SITE_SETTINGS,
+): string {
   const title = `${car.year} ${car.make} ${car.model}`;
   const inspection = getInspectionChecklist(car.inspection);
 
@@ -175,7 +188,7 @@ export function generateCarSpecSheetHtml(car: SeedCar, pageUrl: string): string 
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>${escapeHtml(title)} — ${escapeHtml(siteConfig.name)} Spec Sheet</title>
+  <title>${escapeHtml(title)} — ${escapeHtml(settings.name)} Spec Sheet</title>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, "Inter", sans-serif; color: #0E1116; background: #FFFFFF; margin: 0; padding: 32px; line-height: 1.5; }
     .wrap { max-width: 760px; margin: 0 auto; }
@@ -192,8 +205,8 @@ export function generateCarSpecSheetHtml(car: SeedCar, pageUrl: string): string 
 <body>
   <div class="wrap">
     <div class="head">
-      <div class="brand">${escapeHtml(siteConfig.name)}</div>
-      <div style="font-size:13px;">${escapeHtml(siteConfig.address)}, ${escapeHtml(siteConfig.country)} · ${escapeHtml(siteConfig.phoneDisplay)}</div>
+      <div class="brand">${escapeHtml(settings.name)}</div>
+      <div style="font-size:13px;">${escapeHtml(settings.address)}, ${escapeHtml(settings.country)} · ${escapeHtml(settings.phoneDisplay)}</div>
     </div>
     <h1>${escapeHtml(title)}</h1>
     <p class="price">${escapeHtml(formatPrice(car.price))}</p>
@@ -210,7 +223,7 @@ export function generateCarSpecSheetHtml(car: SeedCar, pageUrl: string): string 
         : ''
     }
     <div class="footer">
-      <div><strong>${escapeHtml(siteConfig.name)}</strong> — ${escapeHtml(siteConfig.hours.summary)} · ${escapeHtml(siteConfig.email)}</div>
+      <div><strong>${escapeHtml(settings.name)}</strong> — ${escapeHtml(settings.hours.summary)} · ${escapeHtml(settings.email)}</div>
       <div>Listing URL: ${escapeHtml(pageUrl)}</div>
     </div>
   </div>

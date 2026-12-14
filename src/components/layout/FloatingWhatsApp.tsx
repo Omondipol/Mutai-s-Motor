@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
 import { useCarCollections } from '../../lib/car-collections';
 import { buildWhatsAppUrl, cn, shouldShowFloatingWhatsApp } from '../../lib/format';
+import { useSiteSettings } from '../../lib/live-site-settings';
 import { useRouter } from '../../lib/router';
 import { nextWhatsAppPulsePhase, type WhatsAppPulsePhase } from '../../lib/scroll-helpers';
 import { WhatsAppIcon } from '../ui';
 
 export function FloatingWhatsApp() {
   const { pathname } = useRouter();
+  const { settings } = useSiteSettings();
   const { compareSlugs } = useCarCollections();
   const [pulsePhase, setPulsePhase] = useState<WhatsAppPulsePhase>('intro');
 
@@ -18,12 +20,12 @@ export function FloatingWhatsApp() {
 
   return (
     <a
-      href={buildWhatsAppUrl()}
+      href={buildWhatsAppUrl(settings.defaultWhatsAppMessage, settings.whatsapp)}
       target="_blank"
       rel="noopener noreferrer"
       data-testid="floating-whatsapp"
       data-pulse-phase={pulsePhase}
-      aria-label="Chat with Mutai Motors on WhatsApp"
+      aria-label={`Chat with ${settings.name} on WhatsApp`}
       onMouseEnter={() => setPulsePhase((prev) => nextWhatsAppPulsePhase(prev, 'hover_enter'))}
       onMouseLeave={() => setPulsePhase((prev) => nextWhatsAppPulsePhase(prev, 'hover_leave'))}
       onFocus={() => setPulsePhase((prev) => nextWhatsAppPulsePhase(prev, 'hover_enter'))}

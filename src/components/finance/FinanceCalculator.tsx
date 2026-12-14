@@ -14,6 +14,7 @@ import {
   getDefaultDeposit,
 } from '../../lib/finance-calculator';
 import { buildWhatsAppUrl, cn, formatPrice } from '../../lib/format';
+import { useSiteSettings } from '../../lib/live-site-settings';
 import { computeSliderPercent } from '../../lib/scroll-helpers';
 import { ButtonLink, Card, WhatsAppIcon } from '../ui';
 
@@ -86,7 +87,11 @@ export function FinanceCalculator({
     setInterestRate(clampNumber(parsed, MIN_INTEREST_RATE, MAX_INTEREST_RATE));
   };
 
-  const whatsAppHref = buildWhatsAppUrl(buildFinanceWhatsAppMessage(estimate, carTitle));
+  const { settings } = useSiteSettings();
+  const whatsAppHref = buildWhatsAppUrl(
+    buildFinanceWhatsAppMessage(estimate, carTitle, settings),
+    settings.whatsapp,
+  );
   const isCompact = variant === 'compact';
 
   return (

@@ -2,11 +2,14 @@ import React, { useMemo } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { buildWhatsAppUrl } from '../lib/format';
 import { useLiveCars } from '../lib/live-cars';
+import { useSiteSettings } from '../lib/live-site-settings';
 import { VehicleCard } from '../components/cars/VehicleCard';
 import { ButtonLink, CarLineArtIllustration, Container, SectionHeading, WhatsAppIcon } from '../components/ui';
 
 export function NotFoundPage() {
   const { cars } = useLiveCars();
+  const { settings } = useSiteSettings();
+  const ownerFirst = settings.owner.split(' ')[0] || settings.owner;
 
   const availableHighlights = useMemo(() => {
     const active = cars.filter((car) => car.status === 'available');
@@ -30,8 +33,8 @@ export function NotFoundPage() {
               </h1>
 
               <p className="text-[15px] sm:text-base leading-relaxed text-steel">
-                The car or page you followed may have been sold or moved. Our Nakuru stock changes
-                every week, so take a look at what is standing on our yard today or send Joseph a
+                The car or page you followed may have been sold or moved. Our {settings.city} stock changes
+                every week, so take a look at what is standing on our yard today or send {ownerFirst} a
                 quick WhatsApp message.
               </p>
 
@@ -47,7 +50,8 @@ export function NotFoundPage() {
 
                 <ButtonLink
                   href={buildWhatsAppUrl(
-                    'Hello Joseph, I clicked a link on Mutai Motors that is no longer available. Could you share your current stock in Nakuru?',
+                    `Hello ${ownerFirst}, I clicked a link on ${settings.name} that is no longer available. Could you share your current stock in ${settings.city}?`,
+                    settings.whatsapp,
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -56,7 +60,7 @@ export function NotFoundPage() {
                   size="lg"
                   leftIcon={<WhatsAppIcon className="w-4 h-4" />}
                 >
-                  Ask Joseph on WhatsApp
+                  Ask {ownerFirst} on WhatsApp
                 </ButtonLink>
               </div>
             </div>
@@ -75,7 +79,7 @@ export function NotFoundPage() {
         <section className="py-12 sm:py-16">
           <Container className="space-y-8">
             <SectionHeading
-              eyebrow="Currently in Nakuru"
+              eyebrow={`Currently in ${settings.city}`}
               title="Similar cars ready for viewing"
               description="Every car on our yard is checked for clean mileage, solid tyres, and verified NTSA logbook details."
               action={

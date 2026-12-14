@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { CheckCircle2, FileText, Landmark, ShieldCheck } from 'lucide-react';
 import { useLiveCars } from '../lib/live-cars';
+import { useSiteSettings } from '../lib/live-site-settings';
 import { formatPrice } from '../lib/format';
 import { useRouter } from '../lib/router';
 import { Card, Container, Reveal, SectionHeading, Select } from '../components/ui';
@@ -32,6 +33,8 @@ export function FinancePage() {
   const queryCarTitle = params.get('car') ?? '';
 
   const { cars } = useLiveCars();
+  const { settings } = useSiteSettings();
+  const ownerFirst = settings.owner.split(' ')[0] || settings.owner;
   const availableCars = useMemo(() => cars.filter((c) => c.status !== 'sold'), [cars]);
   const [selectedSlug, setSelectedSlug] = useState<string>('');
 
@@ -74,7 +77,7 @@ export function FinancePage() {
             </h1>
             <p className="text-base text-steel leading-relaxed">
               Buying through a Kenyan bank or Sacco? Adjust the price, deposit, interest rate, and
-              repayment period below, then send your figures straight to Joseph on WhatsApp.
+              repayment period below, then send your figures straight to {ownerFirst} on WhatsApp.
             </p>
           </div>
         </Container>
@@ -83,12 +86,12 @@ export function FinancePage() {
 
       <section className="py-12 sm:py-16">
         <Container className="space-y-8">
-          {/* Optional quick pick from current Nakuru stock */}
+          {/* Optional quick pick from current stock */}
           <Card padding="md" className="bg-surface border-line">
             <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
               <div className="md:col-span-7">
                 <Select
-                  label="Load a price from our Nakuru stock (optional)"
+                  label={`Load a price from our ${settings.city} stock (optional)`}
                   placeholder="Enter any car price manually below, or pick a car in stock"
                   options={stockOptions}
                   value={selectedSlug}
@@ -153,8 +156,8 @@ export function FinancePage() {
                   source="finance"
                   defaultMessage={
                     activeCarTitle
-                      ? `Hello Joseph, I would like a pro-forma invoice for bank/Sacco finance on the ${activeCarTitle} (${formatPrice(initialPrice)}).`
-                      : 'Hello Joseph, I would like advice on financing a car from Mutai Motors through my bank or Sacco.'
+                      ? `Hello ${ownerFirst}, I would like a pro-forma invoice for bank/Sacco finance on the ${activeCarTitle} (${formatPrice(initialPrice)}).`
+                      : `Hello ${ownerFirst}, I would like advice on financing a car from ${settings.name} through my bank or Sacco.`
                   }
                   submitLabel="Request finance paperwork"
                 />
@@ -177,7 +180,7 @@ export function FinancePage() {
                   </li>
                   <li className="flex items-start gap-2.5">
                     <CheckCircle2 className="w-4 h-4 text-[#1E7A4C] shrink-0 mt-0.5" aria-hidden="true" />
-                    <span>Pro-forma invoice and logbook copy (supplied by Mutai Motors)</span>
+                    <span>Pro-forma invoice and logbook copy (supplied by {settings.name})</span>
                   </li>
                   <li className="flex items-start gap-2.5">
                     <CheckCircle2 className="w-4 h-4 text-[#1E7A4C] shrink-0 mt-0.5" aria-hidden="true" />

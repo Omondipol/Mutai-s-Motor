@@ -18,6 +18,7 @@ import {
 } from '../lib/r2-upload.ts';
 import { SlidingWindowRateLimiter } from './rate-limit.ts';
 import { sendDealerNotificationEmail, type SendDealerEmailInput, type SendDealerEmailResult } from './resend.ts';
+import { getSafeSiteSettings } from './site-settings-handlers.ts';
 import { verifyTurnstileToken, type VerifyTurnstileInput, type VerifyTurnstileResult } from './turnstile.ts';
 
 export interface FormHandlerDeps {
@@ -51,7 +52,7 @@ export interface FormHandlerResponse {
 }
 
 const RATE_LIMIT_FRIENDLY_MESSAGE =
-  'You have sent several requests in a short time. Please wait a few minutes or message Joseph directly on WhatsApp.';
+  'You have sent several requests in a short time. Please wait a few minutes or message us directly on WhatsApp.';
 
 const HONEYPOT_FRIENDLY_MESSAGE =
   'We could not process that submission. Please refresh the page and try again, or message us on WhatsApp.';
@@ -166,6 +167,8 @@ export async function handleEnquirySubmission(
       .returning({ id: enquiries.id });
 
     const recordId = inserted[0]?.id;
+    const settings = await getSafeSiteSettings(deps.db);
+    const ownerFirst = settings.owner.split(' ')[0] || settings.owner;
 
     const sendEmail = deps.sendEmail ?? sendDealerNotificationEmail;
     const emailResult = await sendEmail({
@@ -174,8 +177,11 @@ export async function handleEnquirySubmission(
           ? `New car enquiry: ${resolvedCarLabel} — ${data.name}`
           : `New website message from ${data.name} (${data.source})`,
       heading: resolvedCarId !== null ? 'New Car Enquiry' : 'New Website Enquiry',
-      intro: `A customer submitted an enquiry on the Mutai Motors website (${data.source}).`,
+      intro: `A customer submitted an enquiry on the ${settings.name} website (${data.source}).`,
       replyTo: data.email || undefined,
+      toEmail: settings.email,
+      brandName: settings.name,
+      dealerCity: settings.city,
       rows: [
         { label: 'Customer', value: data.name },
         { label: 'Phone', value: normalizedPhone },
@@ -192,8 +198,7 @@ export async function handleEnquirySubmission(
         ok: true,
         id: recordId,
         emailSent: emailResult.sent,
-        confirmationMessage:
-          'Asante — we have your message. Joseph or one of the team will call you within a few hours during opening times (Monday to Saturday, 8:00 to 18:00).',
+        confirmationMessage: `Asante — we have your message. ${ownerFirst} or one of the team will call you within a few hours during opening times (${settings.hours.summary}).`,
       },
     };
   } catch {
@@ -202,7 +207,7 @@ export async function handleEnquirySubmission(
       body: {
         ok: false,
         error:
-          'We could not save your enquiry right now. Please try again in a moment or chat with Joseph on WhatsApp.',
+          'We could not save your enquiry right now. Please try again in a moment or chat with us on WhatsApp.',
       },
     };
   }
@@ -289,11 +294,16 @@ export async function handleTestDriveSubmission(
       .returning({ id: testDrives.id });
 
     const carLabel = `${car.year} ${car.make} ${car.model} (${formatPrice(car.price)})`;
+    const settings = await getSafeSiteSettings(deps.db);
+    const ownerFirst = settings.owner.split(' ')[0] || settings.owner;
     const sendEmail = deps.sendEmail ?? sendDealerNotificationEmail;
     const emailResult = await sendEmail({
       subject: `Test drive request: ${car.year} ${car.make} ${car.model} — ${data.name}`,
       heading: 'New Test Drive Booking',
-      intro: 'A buyer has requested a Nakuru yard test drive via the Mutai Motors website.',
+      intro: `A buyer has requested a ${settings.city} yard test drive via the ${settings.name} website.`,
+      toEmail: settings.email,
+      brandName: settings.name,
+      dealerCity: settings.city,
       rows: [
         { label: 'Customer', value: data.name },
         { label: 'Phone', value: normalizedPhone },
@@ -310,7 +320,7 @@ export async function handleTestDriveSubmission(
         id: inserted[0]?.id,
         emailSent: emailResult.sent,
         confirmationMessage:
-          'Your test drive slot is noted. We will call you within a few hours during opening times to confirm and have the car parked out front — please carry your driving licence.',
+          `Your test drive slot is noted. ${ownerFirst} or the team will call you within a few hours during opening times (${settings.hours.summary}) to confirm and have the car parked out front — please carry your driving licence.`,
       },
     };
   } catch {
@@ -319,7 +329,7 @@ export async function handleTestDriveSubmission(
       body: {
         ok: false,
         error:
-          'We could not book your test drive right now. Please try again or call Joseph directly.',
+          'We could not book your test drive right now. Please try again or call our showroom directly.',
       },
     };
   }
@@ -439,12 +449,17 @@ export async function handleTradeInSubmission(
       })
       .returning({ id: tradeIns.id });
 
+    const settings = await getSafeSiteSettings(deps.db);
+    const ownerFirst = settings.owner.split(' ')[0] || settings.owner;
     const sendEmail = deps.sendEmail ?? sendDealerNotificationEmail;
     const emailResult = await sendEmail({
       subject: `Sell / trade-in offer: ${data.year} ${data.make} ${data.model} — ${data.name}`,
       heading: 'New Sell or Trade-In Valuation Request',
-      intro: 'A car owner submitted their vehicle details for valuation at Mutai Motors.',
+      intro: `A car owner submitted their vehicle details for valuation at ${settings.name}.`,
       replyTo: data.email || undefined,
+      toEmail: settings.email,
+      brandName: settings.name,
+      dealerCity: settings.city,
       rows: [
         { label: 'Owner', value: data.name },
         { label: 'Phone', value: normalizedPhone },
@@ -468,7 +483,7 @@ export async function handleTradeInSubmission(
         photoKeys: storedPhotoKeys,
         emailSent: emailResult.sent,
         confirmationMessage:
-          'Asante for sending your car details. Joseph will look over the notes and photos and call you within a few hours during opening times with a fair starting figure.',
+          `Asante for sending your car details. ${ownerFirst} will look over the notes and photos and call you within a few hours during opening times (${settings.hours.summary}) with a fair starting figure.`,
       },
     };
   } catch {
@@ -477,7 +492,7 @@ export async function handleTradeInSubmission(
       body: {
         ok: false,
         error:
-          'We could not submit your car details just now. Please try again in a moment or send the details to Joseph on WhatsApp.',
+          'We could not submit your car details just now. Please try again in a moment or send the details to us on WhatsApp.',
       },
     };
   }

@@ -1,17 +1,19 @@
 import React from 'react';
 import { APIProvider, AdvancedMarker, Map as GoogleMap, Pin } from '@vis.gl/react-google-maps';
-import { siteConfig } from '../../config/site.config';
+import { useSiteSettings } from '../../lib/live-site-settings';
 
 interface GoogleShowroomMapCanvasProps {
   apiKey: string;
 }
 
 export default function GoogleShowroomMapCanvas({ apiKey }: GoogleShowroomMapCanvasProps) {
+  const { settings } = useSiteSettings();
   return (
     <APIProvider apiKey={apiKey} language="en" region="KE" libraries={['marker']}>
       <GoogleMap
         mapId="DEMO_MAP_ID"
-        defaultCenter={siteConfig.coordinates}
+        defaultCenter={settings.coordinates}
+        center={settings.coordinates}
         defaultZoom={14}
         gestureHandling="cooperative"
         mapTypeControl={false}
@@ -20,8 +22,8 @@ export default function GoogleShowroomMapCanvas({ apiKey }: GoogleShowroomMapCan
         className="w-full h-full"
       >
         <AdvancedMarker
-          position={siteConfig.coordinates}
-          title={`${siteConfig.name} — ${siteConfig.address}`}
+          position={settings.coordinates}
+          title={`${settings.name} — ${settings.address}`}
         >
           <Pin background="#D62828" borderColor="#0E1116" glyphColor="#FFFFFF" />
         </AdvancedMarker>

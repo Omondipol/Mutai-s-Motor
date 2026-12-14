@@ -13,6 +13,8 @@ export interface SendDealerEmailInput {
   intro: string;
   rows: DealerEmailRow[];
   replyTo?: string | null;
+  brandName?: string;
+  dealerCity?: string;
   apiKey?: string;
   toEmail?: string;
   fromEmail?: string;
@@ -38,6 +40,8 @@ export function buildDealerEmailHtml(
   heading: string,
   intro: string,
   rows: DealerEmailRow[],
+  brandName: string = siteConfig.name,
+  dealerCity: string = siteConfig.city,
 ): string {
   const safeHeading = escapeEmailHtml(heading);
   const safeIntro = escapeEmailHtml(intro);
@@ -56,8 +60,8 @@ export function buildDealerEmailHtml(
   <body style="margin:0;padding:24px;background:#F5F3EE;font-family:Inter,Arial,sans-serif;color:#0E1116;">
     <div style="max-width:600px;margin:0 auto;background:#FFFFFF;border:1px solid #E2DDD3;border-radius:8px;overflow:hidden;">
       <div style="background:#0E1116;color:#F5F3EE;padding:20px 24px;border-bottom:3px solid #B8935A;">
-        <div style="font-size:18px;font-weight:700;letter-spacing:-0.01em;">${escapeEmailHtml(siteConfig.name)}</div>
-        <div style="font-size:13px;color:#8A94A3;margin-top:4px;">Nakuru Showroom Notification</div>
+        <div style="font-size:18px;font-weight:700;letter-spacing:-0.01em;">${escapeEmailHtml(brandName)}</div>
+        <div style="font-size:13px;color:#8A94A3;margin-top:4px;">${escapeEmailHtml(dealerCity)} Showroom Notification</div>
       </div>
       <div style="padding:24px;">
         <h1 style="margin:0 0 8px;font-size:20px;color:#0E1116;">${safeHeading}</h1>
@@ -84,7 +88,7 @@ export function buildDealerEmailText(
 }
 
 /**
- * Sends a notification email to Joseph Mutai via Resend.
+ * Sends a notification email to the showroom owner via Resend.
  * Reads RESEND_API_KEY strictly from server-side process.env.
  */
 export async function sendDealerNotificationEmail({
@@ -93,6 +97,8 @@ export async function sendDealerNotificationEmail({
   intro,
   rows,
   replyTo,
+  brandName = siteConfig.name,
+  dealerCity = siteConfig.city,
   apiKey = process.env.RESEND_API_KEY,
   toEmail = process.env.DEALER_NOTIFICATION_EMAIL ?? siteConfig.email,
   fromEmail = process.env.RESEND_FROM_EMAIL ?? 'Mutai Motors <notifications@mutaimotors.co.ke>',
@@ -118,7 +124,7 @@ export async function sendDealerNotificationEmail({
           from: fromEmail,
           to: [toEmail],
           subject,
-          html: buildDealerEmailHtml(heading, intro, rows),
+          html: buildDealerEmailHtml(heading, intro, rows, brandName, dealerCity),
           text: buildDealerEmailText(heading, intro, rows),
           ...(replyTo && replyTo.trim() ? { reply_to: replyTo.trim() } : {}),
         }),

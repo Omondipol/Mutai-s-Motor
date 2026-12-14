@@ -1,6 +1,6 @@
-import { siteConfig } from '../config/site.config.ts';
 import type { SeedCar } from '../db/seed-data.ts';
 import { serializeJsonLdSafe } from './car-seo.ts';
+import { DEFAULT_SITE_SETTINGS, isSafeHttpUrl, type SiteSettings } from './site-settings-schema.ts';
 
 export const SITE_DEFAULT_ORIGIN = 'https://mutaimotors.co.ke';
 export const AUTODEALER_JSON_LD_ID = 'mutai-autodealer-json-ld';
@@ -38,6 +38,7 @@ function normalizePathname(pathname: string): string {
 export function getPageSeoMetadata(
   pathname: string,
   origin: string = SITE_DEFAULT_ORIGIN,
+  settings: SiteSettings = DEFAULT_SITE_SETTINGS,
 ): PageSeoMetadata {
   const cleanOrigin = normalizeOrigin(origin);
   const path = normalizePathname(pathname);
@@ -46,14 +47,12 @@ export function getPageSeoMetadata(
   switch (path) {
     case '/':
       return {
-        title: `${siteConfig.name} — Used Cars in Nakuru, Kenya | Trusted Car Dealer`,
-        description:
-          'Looking for clean used cars in Nakuru? Mutai Motors is an independent car dealer in Nakuru offering inspected Toyota, Mazda, Subaru, and Honda vehicles with verified logbooks and clear KSh prices.',
+        title: `${settings.name} — Used Cars in ${settings.city}, ${settings.country} | Trusted Car Dealer`,
+        description: `Looking for clean used cars in ${settings.city}? ${settings.name} is an independent car dealer in ${settings.city} offering inspected Toyota, Mazda, Subaru, and Honda vehicles with verified logbooks and clear KSh prices.`,
         canonicalUrl: `${cleanOrigin}/`,
         ogType: 'website',
-        ogTitle: `${siteConfig.name} — Quality Used Cars in Nakuru, Kenya`,
-        ogDescription:
-          'Mechanically inspected foreign and locally used cars in Nakuru. Verified logbooks, plain KSh pricing, and direct WhatsApp enquiries with Joseph Mutai.',
+        ogTitle: `${settings.name} — Quality Used Cars in ${settings.city}, ${settings.country}`,
+        ogDescription: `Mechanically inspected foreign and locally used cars in ${settings.city}. Verified logbooks, plain KSh pricing, and direct WhatsApp enquiries with ${settings.owner}.`,
         ogImage: defaultOgImage,
         twitterCard: 'summary_large_image',
         robots: 'index, follow',
@@ -62,14 +61,12 @@ export function getPageSeoMetadata(
 
     case '/cars':
       return {
-        title: `Used Cars for Sale in Nakuru | ${siteConfig.name}`,
-        description:
-          'Browse inspected used cars in Nakuru by make, budget, year, and mileage. Buy a Toyota in Nakuru or compare SUVs, saloons, pickups, and hybrids with verified NTSA logbooks.',
+        title: `Used Cars for Sale in ${settings.city} | ${settings.name}`,
+        description: `Browse inspected used cars in ${settings.city} by make, budget, year, and mileage. Compare SUVs, saloons, pickups, and hybrids with verified NTSA logbooks.`,
         canonicalUrl: `${cleanOrigin}/cars`,
         ogType: 'website',
-        ogTitle: `Available Used Cars in Nakuru | ${siteConfig.name}`,
-        ogDescription:
-          'Filter inspected vehicles on our Nakuru yard by make, price in KSh, mileage, and fuel type.',
+        ogTitle: `Available Used Cars in ${settings.city} | ${settings.name}`,
+        ogDescription: `Filter inspected vehicles on our ${settings.city} yard by make, price in KSh, mileage, and fuel type.`,
         ogImage: defaultOgImage,
         twitterCard: 'summary_large_image',
         robots: 'index, follow',
@@ -79,14 +76,12 @@ export function getPageSeoMetadata(
     case '/sell':
     case '/sell-or-trade-in':
       return {
-        title: `Sell or Trade In Your Car in Nakuru | ${siteConfig.name}`,
-        description:
-          'Sell your car or trade it in for a newer vehicle in Nakuru. Send your vehicle details and photos to Joseph Mutai for an honest market valuation in KSh.',
+        title: `Sell or Trade In Your Car in ${settings.city} | ${settings.name}`,
+        description: `Sell your car or trade it in for a newer vehicle in ${settings.city}. Send your vehicle details and photos to ${settings.owner} for an honest market valuation in KSh.`,
         canonicalUrl: `${cleanOrigin}/sell`,
         ogType: 'website',
-        ogTitle: `Sell or Trade In Your Car | ${siteConfig.name} Nakuru`,
-        ogDescription:
-          'Get a straightforward market valuation for your car in Nakuru or put it towards your next vehicle.',
+        ogTitle: `Sell or Trade In Your Car | ${settings.name} ${settings.city}`,
+        ogDescription: `Get a straightforward market valuation for your car in ${settings.city} or put it towards your next vehicle.`,
         ogImage: defaultOgImage,
         twitterCard: 'summary_large_image',
         robots: 'index, follow',
@@ -95,14 +90,12 @@ export function getPageSeoMetadata(
 
     case '/finance':
       return {
-        title: `Car Finance Calculator Kenya (KSh) | ${siteConfig.name} Nakuru`,
-        description:
-          'Estimate monthly KSh car finance repayments for used cars in Nakuru. Adjust deposit, interest rate, and loan period, then send the figures to Mutai Motors on WhatsApp.',
+        title: `Car Finance Calculator ${settings.country} (KSh) | ${settings.name} ${settings.city}`,
+        description: `Estimate monthly KSh car finance repayments for used cars in ${settings.city}. Adjust deposit, interest rate, and loan period, then send the figures to ${settings.name} on WhatsApp.`,
         canonicalUrl: `${cleanOrigin}/finance`,
         ogType: 'website',
-        ogTitle: `Car Finance Calculator (KSh) | ${siteConfig.name}`,
-        ogDescription:
-          'Plan your deposit and monthly KSh instalments for bank asset finance or Sacco car loans in Nakuru.',
+        ogTitle: `Car Finance Calculator (KSh) | ${settings.name}`,
+        ogDescription: `Plan your deposit and monthly KSh instalments for bank asset finance or Sacco car loans in ${settings.city}.`,
         ogImage: defaultOgImage,
         twitterCard: 'summary_large_image',
         robots: 'index, follow',
@@ -111,14 +104,12 @@ export function getPageSeoMetadata(
 
     case '/test-drive':
       return {
-        title: `Book a Test Drive in Nakuru | ${siteConfig.name}`,
-        description:
-          'Book a test drive at Mutai Motors in Nakuru, Monday to Saturday. Inspect the car in person, check the original logbook, and drive it on local Nakuru roads.',
+        title: `Book a Test Drive in ${settings.city} | ${settings.name}`,
+        description: `Book a test drive at ${settings.name} in ${settings.city} (${settings.hours.summary}). Inspect the car in person, check the original logbook, and drive it on local roads.`,
         canonicalUrl: `${cleanOrigin}/test-drive`,
         ogType: 'website',
-        ogTitle: `Book a Test Drive in Nakuru | ${siteConfig.name}`,
-        ogDescription:
-          'Choose a vehicle and time slot so Joseph has the car parked out front and ready when you arrive in Nakuru.',
+        ogTitle: `Book a Test Drive in ${settings.city} | ${settings.name}`,
+        ogDescription: `Choose a vehicle and time slot so ${settings.owner} has the car parked out front and ready when you arrive in ${settings.city}.`,
         ogImage: defaultOgImage,
         twitterCard: 'summary_large_image',
         robots: 'index, follow',
@@ -127,14 +118,12 @@ export function getPageSeoMetadata(
 
     case '/about':
       return {
-        title: `About ${siteConfig.name} — Trusted Car Dealer in Nakuru, Kenya`,
-        description:
-          'Meet Joseph Mutai and see how Mutai Motors inspects every vehicle, verifies original logbooks, and helps buyers find dependable used cars in Nakuru.',
+        title: `About ${settings.name} — Trusted Car Dealer in ${settings.city}, ${settings.country}`,
+        description: `Meet ${settings.owner} and see how ${settings.name} inspects every vehicle, verifies original logbooks, and helps buyers find dependable used cars in ${settings.city}.`,
         canonicalUrl: `${cleanOrigin}/about`,
         ogType: 'website',
-        ogTitle: `About ${siteConfig.name} | Independent Car Dealer in Nakuru`,
-        ogDescription:
-          'Plain dealing, mechanical checks on real Nakuru roads, and full NTSA TIMS transfer support from Joseph Mutai.',
+        ogTitle: `About ${settings.name} | Independent Car Dealer in ${settings.city}`,
+        ogDescription: `Plain dealing, mechanical checks on local roads, and full NTSA TIMS transfer support from ${settings.owner}.`,
         ogImage: defaultOgImage,
         twitterCard: 'summary_large_image',
         robots: 'index, follow',
@@ -143,14 +132,12 @@ export function getPageSeoMetadata(
 
     case '/contact':
       return {
-        title: `Contact ${siteConfig.name} — Car Dealer in Nakuru, Kenya`,
-        description:
-          'Visit our Nakuru showroom, call Joseph Mutai, or chat on WhatsApp. Open Monday to Saturday 8:00 to 18:00 for car viewings, finance invoices, and trade-ins.',
+        title: `Contact ${settings.name} — Car Dealer in ${settings.city}, ${settings.country}`,
+        description: `Visit our ${settings.city} showroom (${settings.address}), call ${settings.owner} on ${settings.phoneDisplay}, or chat on WhatsApp. ${settings.hours.weekdays}.`,
         canonicalUrl: `${cleanOrigin}/contact`,
         ogType: 'website',
-        ogTitle: `Contact ${siteConfig.name} in Nakuru`,
-        ogDescription:
-          'Call, WhatsApp, or visit our Nakuru yard Monday to Saturday from 8:00 to 18:00.',
+        ogTitle: `Contact ${settings.name} in ${settings.city}`,
+        ogDescription: `Call ${settings.phoneDisplay}, WhatsApp, or visit our ${settings.city} yard (${settings.hours.summary}).`,
         ogImage: defaultOgImage,
         twitterCard: 'summary_large_image',
         robots: 'index, follow',
@@ -159,13 +146,12 @@ export function getPageSeoMetadata(
 
     default:
       return {
-        title: `Page Not Found | ${siteConfig.name}`,
-        description:
-          'The car or page you looked for is no longer available. Browse current inspected used cars in Nakuru at Mutai Motors.',
+        title: `Page Not Found | ${settings.name}`,
+        description: `The car or page you looked for is no longer available. Browse current inspected used cars in ${settings.city} at ${settings.name}.`,
         canonicalUrl: `${cleanOrigin}${path}`,
         ogType: 'website',
-        ogTitle: `Page Not Found | ${siteConfig.name}`,
-        ogDescription: 'Browse currently available inspected used cars in Nakuru at Mutai Motors.',
+        ogTitle: `Page Not Found | ${settings.name}`,
+        ogDescription: `Browse currently available inspected used cars in ${settings.city} at ${settings.name}.`,
         ogImage: defaultOgImage,
         twitterCard: 'summary_large_image',
         robots: 'noindex, nofollow',
@@ -176,41 +162,42 @@ export function getPageSeoMetadata(
 
 export function buildAutoDealerJsonLd(
   origin: string = SITE_DEFAULT_ORIGIN,
+  settings: SiteSettings = DEFAULT_SITE_SETTINGS,
 ): Record<string, unknown> {
   const cleanOrigin = normalizeOrigin(origin);
   return {
     '@context': 'https://schema.org',
     '@type': 'AutoDealer',
     '@id': `${cleanOrigin}/#autodealer`,
-    name: siteConfig.name,
-    description: siteConfig.aboutBlurb,
+    name: settings.name,
+    description: settings.aboutBlurb,
     url: `${cleanOrigin}/`,
     image: `${cleanOrigin}/placeholders/car-front-900.webp`,
-    telephone: siteConfig.phone,
-    email: siteConfig.email,
+    telephone: settings.phone,
+    email: settings.email,
     priceRange: 'KSh 800,000 - KSh 6,500,000',
     currenciesAccepted: 'KES',
     founder: {
       '@type': 'Person',
-      name: siteConfig.owner,
+      name: settings.owner,
     },
     address: {
       '@type': 'PostalAddress',
-      streetAddress: siteConfig.address,
-      addressLocality: siteConfig.city,
-      addressRegion: 'Nakuru County',
+      streetAddress: settings.address,
+      addressLocality: settings.city,
+      addressRegion: `${settings.city} County`,
       addressCountry: 'KE',
     },
     geo: {
       '@type': 'GeoCoordinates',
-      latitude: siteConfig.coordinates.lat,
-      longitude: siteConfig.coordinates.lng,
+      latitude: settings.coordinates.lat,
+      longitude: settings.coordinates.lng,
     },
     areaServed: [
-      { '@type': 'City', name: 'Nakuru' },
+      { '@type': 'City', name: settings.city },
       { '@type': 'City', name: 'Naivasha' },
       { '@type': 'City', name: 'Eldoret' },
-      { '@type': 'Country', name: 'Kenya' },
+      { '@type': 'Country', name: settings.country },
     ],
     openingHoursSpecification: [
       {
@@ -227,7 +214,9 @@ export function buildAutoDealerJsonLd(
         closes: '18:00',
       },
     ],
-    sameAs: siteConfig.socialLinks.map((item) => item.href),
+    sameAs: settings.socialLinks
+      .map((item) => item.href)
+      .filter((href) => isSafeHttpUrl(href)),
   };
 }
 
@@ -259,14 +248,18 @@ export function removeAutoDealerJsonLd(): void {
   }
 }
 
-export function applyPageSeo(seo: PageSeoMetadata, origin: string = SITE_DEFAULT_ORIGIN): void {
+export function applyPageSeo(
+  seo: PageSeoMetadata,
+  origin: string = SITE_DEFAULT_ORIGIN,
+  settings: SiteSettings = DEFAULT_SITE_SETTINGS,
+): void {
   if (typeof document === 'undefined') return;
 
   document.title = seo.title;
   upsertMeta('name', 'description', seo.description);
   upsertMeta('name', 'robots', seo.robots);
   upsertMeta('property', 'og:type', seo.ogType);
-  upsertMeta('property', 'og:site_name', siteConfig.name);
+  upsertMeta('property', 'og:site_name', settings.name);
   upsertMeta('property', 'og:locale', 'en_KE');
   upsertMeta('property', 'og:title', seo.ogTitle);
   upsertMeta('property', 'og:description', seo.ogDescription);
@@ -286,7 +279,7 @@ export function applyPageSeo(seo: PageSeoMetadata, origin: string = SITE_DEFAULT
       script.type = 'application/ld+json';
       document.head.appendChild(script);
     }
-    script.textContent = serializeJsonLdSafe(buildAutoDealerJsonLd(origin));
+    script.textContent = serializeJsonLdSafe(buildAutoDealerJsonLd(origin, settings));
   } else {
     removeAutoDealerJsonLd();
   }

@@ -1,12 +1,13 @@
 import React from 'react';
 import { CheckCircle2, Clock, MapPin, ShieldCheck } from 'lucide-react';
-import { siteConfig } from '../config/site.config';
+import { useSiteSettings } from '../lib/live-site-settings';
 import { useRouter } from '../lib/router';
 import { Card, Container, SectionHeading } from '../components/ui';
 import { TestDriveForm } from '../components/forms/TestDriveForm';
 
 export function TestDrivePage() {
   const { search } = useRouter();
+  const { settings } = useSiteSettings();
   const params = new URLSearchParams(search);
   const initialCarSlug = params.get('car') ?? '';
 
@@ -17,14 +18,14 @@ export function TestDrivePage() {
           <div className="max-w-2xl space-y-4">
             <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.06em] uppercase text-brass">
               <span className="inline-block w-6 h-[2px] bg-brass" aria-hidden="true" />
-              <span>Nakuru Yard Viewing</span>
+              <span>{settings.city} Yard Viewing</span>
             </div>
             <h1 className="font-heading font-bold text-[32px] sm:text-[40px] leading-[1.12] tracking-[-0.025em] text-white">
               Book a test drive
             </h1>
             <p className="text-base text-steel leading-relaxed">
               Pick the car you want to see and choose a Monday to Saturday time slot. We will have
-              the vehicle clean, warmed up, and ready with its paperwork on our Nakuru yard.
+              the vehicle clean, warmed up, and ready with its paperwork on our {settings.city} yard.
             </p>
           </div>
         </Container>
@@ -60,7 +61,7 @@ export function TestDrivePage() {
                   <li className="flex items-start gap-2.5">
                     <CheckCircle2 className="w-4 h-4 text-[#1E7A4C] shrink-0 mt-0.5" aria-hidden="true" />
                     <span>
-                      Take a genuine road test around Nakuru to check gearbox smoothness, braking,
+                      Take a genuine road test around {settings.city} to check gearbox smoothness, braking,
                       and suspension on real Kenyan roads.
                     </span>
                   </li>
@@ -76,12 +77,12 @@ export function TestDrivePage() {
                 <div className="pt-4 border-t border-line space-y-3 text-sm text-ink-secondary">
                   <div className="flex items-start gap-2.5">
                     <Clock className="w-4 h-4 text-brass-dark shrink-0 mt-0.5" aria-hidden="true" />
-                    <span>{siteConfig.hours.weekdays} (Closed Sundays)</span>
+                    <span>{settings.hours.weekdays} ({settings.hours.sunday})</span>
                   </div>
                   <div className="flex items-start gap-2.5">
                     <MapPin className="w-4 h-4 text-brass-dark shrink-0 mt-0.5" aria-hidden="true" />
                     <span>
-                      {siteConfig.address}, {siteConfig.country}
+                      {settings.address}, {settings.country}
                     </span>
                   </div>
                 </div>

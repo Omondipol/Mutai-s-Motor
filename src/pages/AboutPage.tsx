@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArrowRight, CheckCircle2, FileCheck2, Landmark, Phone, ShieldCheck, Wrench } from 'lucide-react';
-import { siteConfig } from '../config/site.config';
 import { buildWhatsAppUrl } from '../lib/format';
+import { useSiteSettings } from '../lib/live-site-settings';
 import { AppLink } from '../lib/router';
 import { ButtonLink, Card, Container, Reveal, SectionHeading, WhatsAppIcon } from '../components/ui';
 
@@ -36,6 +36,9 @@ const POPULAR_SEARCHES = [
 ];
 
 export function AboutPage() {
+  const { settings } = useSiteSettings();
+  const ownerFirst = settings.owner.split(' ')[0] || settings.owner;
+
   return (
     <div className="surface-bone">
       {/* Intro band */}
@@ -44,14 +47,14 @@ export function AboutPage() {
           <div className="max-w-3xl space-y-4">
             <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.06em] uppercase text-brass">
               <span className="inline-block w-6 h-[2px] bg-brass" aria-hidden="true" />
-              <span>About {siteConfig.name}</span>
+              <span>About {settings.name}</span>
             </div>
             <h1 className="font-heading font-bold text-[32px] sm:text-[40px] leading-[1.12] tracking-[-0.025em] text-white">
-              An independent car dealer in Nakuru built on plain dealing
+              An independent car dealer in {settings.city} built on plain dealing
             </h1>
             <p className="text-[15px] sm:text-base leading-relaxed text-steel">
-              Run by {siteConfig.owner}, Mutai Motors helps families, professionals, and businesses
-              find clean used cars in Nakuru without guesswork. We keep a focused yard of vehicles we
+              Run by {settings.owner}, {settings.name} helps families, professionals, and businesses
+              find clean used cars in {settings.city} without guesswork. We keep a focused yard of vehicles we
               have inspected ourselves, list every price clearly in KSh, and answer every question
               directly on phone or WhatsApp.
             </p>
@@ -163,13 +166,13 @@ export function AboutPage() {
             <div className="space-y-2 max-w-xl">
               <div className="inline-flex items-center gap-2 text-xs font-medium text-brass">
                 <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>{siteConfig.hours.summary}</span>
+                <span>{settings.hours.summary}</span>
               </div>
               <h2 className="font-heading font-semibold text-2xl text-white">
-                Ready to inspect a car in Nakuru?
+                Ready to inspect a car in {settings.city}?
               </h2>
               <p className="text-sm sm:text-[15px] text-steel leading-relaxed">
-                Browse our available cars online or send Joseph a WhatsApp message with the model
+                Browse our available cars online or send {ownerFirst} a WhatsApp message with the model
                 and budget you have in mind.
               </p>
             </div>
@@ -179,7 +182,7 @@ export function AboutPage() {
                 Browse available cars
               </ButtonLink>
               <ButtonLink
-                href={buildWhatsAppUrl()}
+                href={buildWhatsAppUrl(settings.defaultWhatsAppMessage, settings.whatsapp)}
                 target="_blank"
                 rel="noopener noreferrer"
                 variant="secondary"
@@ -187,10 +190,10 @@ export function AboutPage() {
                 size="lg"
                 leftIcon={<WhatsAppIcon className="w-4 h-4" />}
               >
-                WhatsApp Joseph
+                WhatsApp {ownerFirst}
               </ButtonLink>
               <ButtonLink
-                href={`tel:${siteConfig.phone}`}
+                href={`tel:${settings.phone}`}
                 variant="dark"
                 tone="dark"
                 size="lg"

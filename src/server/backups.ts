@@ -4,6 +4,7 @@ import {
   carImages,
   cars,
   enquiries,
+  siteSettings,
   testDrives,
   tradeIns,
   type MutaiDb,
@@ -44,6 +45,7 @@ export interface DatabaseBackupPayload {
     enquiries: number;
     testDrives: number;
     tradeIns: number;
+    siteSettings?: number;
   };
   data: {
     cars: Array<typeof cars.$inferSelect>;
@@ -51,6 +53,7 @@ export interface DatabaseBackupPayload {
     enquiries: Array<typeof enquiries.$inferSelect>;
     testDrives: Array<typeof testDrives.$inferSelect>;
     tradeIns: Array<typeof tradeIns.$inferSelect>;
+    siteSettings?: Array<typeof siteSettings.$inferSelect>;
   };
 }
 
@@ -98,19 +101,20 @@ export function buildBackupObjectKey(date: Date = new Date()): string {
 }
 
 /**
- * Exports all showroom inventory, customer enquiries, test drives, and trade-in leads.
+ * Exports all showroom inventory, website settings, customer enquiries, test drives, and trade-in leads.
  * Deliberately excludes `admin_users` password hashes and active `sessions` tokens.
  */
 export async function exportDatabaseBackupPayload(
   db: MutaiDb,
   now: Date = new Date(),
 ): Promise<DatabaseBackupPayload> {
-  const [carRows, imageRows, enquiryRows, testDriveRows, tradeInRows] = await Promise.all([
+  const [carRows, imageRows, enquiryRows, testDriveRows, tradeInRows, settingRows] = await Promise.all([
     db.select().from(cars).orderBy(asc(cars.id)),
     db.select().from(carImages).orderBy(asc(carImages.id)),
     db.select().from(enquiries).orderBy(asc(enquiries.id)),
     db.select().from(testDrives).orderBy(asc(testDrives.id)),
     db.select().from(tradeIns).orderBy(asc(tradeIns.id)),
+    db.select().from(siteSettings).orderBy(asc(siteSettings.key)).catch(() => []),
   ]);
 
   return {
@@ -123,6 +127,7 @@ export async function exportDatabaseBackupPayload(
       enquiries: enquiryRows.length,
       testDrives: testDriveRows.length,
       tradeIns: tradeInRows.length,
+      siteSettings: settingRows.length,
     },
     data: {
       cars: carRows,
@@ -130,6 +135,7 @@ export async function exportDatabaseBackupPayload(
       enquiries: enquiryRows,
       testDrives: testDriveRows,
       tradeIns: tradeInRows,
+      siteSettings: settingRows,
     },
   };
 }

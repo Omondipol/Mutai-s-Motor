@@ -1,4 +1,5 @@
 import { formatPrice } from './format';
+import { DEFAULT_SITE_SETTINGS, type SiteSettings } from './site-settings-schema';
 
 export const DEFAULT_DEPOSIT_PERCENT = 30;
 export const DEFAULT_INTEREST_RATE = 14;
@@ -108,10 +109,12 @@ export function calculateFinanceEstimate(input: FinanceCalculatorInput): Finance
 export function buildFinanceWhatsAppMessage(
   estimate: FinanceEstimateResult,
   carTitle?: string,
+  settings: Pick<SiteSettings, 'owner' | 'name' | 'city'> = DEFAULT_SITE_SETTINGS,
 ): string {
+  const ownerFirst = settings.owner.split(' ')[0] || settings.owner;
   const intro = carTitle
-    ? `Hello Joseph, I ran a finance estimate on Mutai Motors for the ${carTitle}.`
-    : 'Hello Joseph, I ran a car finance estimate on the Mutai Motors website.';
+    ? `Hello ${ownerFirst}, I ran a finance estimate on ${settings.name} for the ${carTitle}.`
+    : `Hello ${ownerFirst}, I ran a car finance estimate on the ${settings.name} website.`;
 
   return [
     intro,
@@ -121,6 +124,6 @@ export function buildFinanceWhatsAppMessage(
     `Rate & period: ${estimate.annualRatePercent}% p.a. over ${estimate.months} months`,
     `Estimated monthly payment: ${formatPrice(estimate.monthlyPayment)}`,
     `Estimated total repayment: ${formatPrice(estimate.totalRepayment)} (interest ${formatPrice(estimate.totalInterest)})`,
-    'Could you advise on bank asset finance or Sacco options in Nakuru?',
+    `Could you advise on bank asset finance or Sacco options in ${settings.city}?`,
   ].join('\n');
 }

@@ -6,6 +6,7 @@ import {
   Clock,
   Download,
   Eye,
+  Globe,
   HardDriveDownload,
   Inbox,
   Pencil,
@@ -142,7 +143,7 @@ export function AdminDashboardView({
           </p>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-2.5">
+        <div className="flex flex-col sm:flex-row flex-wrap gap-2.5">
           <ButtonLink
             href="/admin/cars/new"
             variant="primary"
@@ -162,6 +163,16 @@ export function AdminDashboardView({
             className="min-h-[48px] justify-center"
           >
             Open inbox
+          </ButtonLink>
+          <ButtonLink
+            href="/admin/settings"
+            variant="secondary"
+            size="lg"
+            leftIcon={<Globe className="w-5 h-5" />}
+            data-testid="dashboard-website-settings-btn"
+            className="min-h-[48px] justify-center"
+          >
+            Website info
           </ButtonLink>
         </div>
       </div>
@@ -379,9 +390,9 @@ export function AdminDashboardView({
                 Weekly showroom backup
               </h2>
               <p className="text-sm text-ink-secondary max-w-2xl">
-                Every Sunday at 5:00 AM EAT, a copy of your cars, enquiries, test drives, and
-                trade-in leads is saved automatically. The last 8 weekly copies are kept safely in
-                cloud storage.
+                Every Sunday at 5:00 AM EAT, a copy of your cars, enquiries, test drives,
+                trade-in leads, and website settings is saved automatically. The last 8 weekly
+                copies are kept safely in cloud storage.
               </p>
 
               {backupLoading ? (

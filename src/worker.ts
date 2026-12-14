@@ -53,6 +53,12 @@ import {
 } from './server/form-handlers';
 import { SlidingWindowRateLimiter } from './server/rate-limit';
 import { sendDealerNotificationEmail } from './server/resend';
+import {
+  getSafeSiteSettings,
+  getSiteSettingsFromDb,
+  resolveDealerNotificationEmail,
+  updateSiteSettingsInDb,
+} from './server/site-settings-handlers';
 import { verifyTurnstileToken } from './server/turnstile';
 
 export interface AssetsFetcher {
@@ -415,6 +421,24 @@ async function handleAdminApi(
     });
   }
 
+  // Dealership & website settings (showroom info, hero, handovers, reviews, social links)
+  if (subpath === '/settings') {
+    if (method === 'GET') {
+      return runDbRoute(async () => {
+        const settings = await getSiteSettingsFromDb(db);
+        return adminJsonResponse({ ok: true, settings });
+      });
+    }
+    if (method === 'PUT') {
+      const body = await readJsonBody(request);
+      if (!body.ok) return adminJsonResponse({ ok: false, error: 'Invalid request body.' }, 400);
+      return runDbRoute(async () => {
+        const res = await updateSiteSettingsInDb(db, body.data);
+        return adminJsonResponse(res.body, res.status);
+      });
+    }
+  }
+
   return adminJsonResponse({ ok: false, error: 'Admin endpoint not found.' }, 404);
 }
 
@@ -479,8 +503,17 @@ export default {
       if (db) {
         try {
           cars = await getPublicCatalogCars(db);
-        } catch {
-          cars = SEED_CARS;
+        } catch (err) {
+          if (isMissingTableError(err) && env.DB) {
+            try {
+              await ensureD1CoreSchema(env.DB);
+              cars = await getPublicCatalogCars(db);
+            } catch {
+              cars = SEED_CARS;
+            }
+          } else {
+            cars = SEED_CARS;
+          }
         }
       }
       const xml = buildSitemapXml(url.origin, cars);
@@ -525,7 +558,13 @@ export default {
         return handleAdminApi(request, url, db, env);
       }
 
-      // Public cars feed (uses D1 when bound, falls back cleanly to SEED_CARS before DB provisioning)
+      // Public website & dealership settings (never leaks admin credentials or private fields)
+      if (method === 'GET' && pathname === '/api/site-settings') {
+        const settings = await getSafeSiteSettings(db, env.DB);
+        return jsonResponse({ ok: true, settings }, 200, { 'Cache-Control': 'no-cache' });
+      }
+
+      // Public cars feed (uses D1 when bound, auto-heals missing tables, falls back cleanly to SEED_CARS)
       if (method === 'GET' && pathname === '/api/cars') {
         if (!db) {
           return jsonResponse({ ok: true, cars: SEED_CARS }, 200, { 'Cache-Control': 'no-cache' });
@@ -533,7 +572,16 @@ export default {
         try {
           const list = await getPublicCatalogCars(db);
           return jsonResponse({ ok: true, cars: list }, 200, { 'Cache-Control': 'no-cache' });
-        } catch {
+        } catch (err) {
+          if (isMissingTableError(err) && env.DB) {
+            try {
+              await ensureD1CoreSchema(env.DB);
+              const list = await getPublicCatalogCars(db);
+              return jsonResponse({ ok: true, cars: list }, 200, { 'Cache-Control': 'no-cache' });
+            } catch {
+              return jsonResponse({ ok: true, cars: SEED_CARS }, 200, { 'Cache-Control': 'no-cache' });
+            }
+          }
           return jsonResponse({ ok: true, cars: SEED_CARS }, 200, { 'Cache-Control': 'no-cache' });
         }
       }
@@ -550,7 +598,17 @@ export default {
           const car = await getPublicCarBySlugFromDb(db, slug);
           if (!car) return jsonResponse({ ok: false, error: 'Vehicle not found.' }, 404);
           return jsonResponse({ ok: true, car }, 200, { 'Cache-Control': 'no-cache' });
-        } catch {
+        } catch (err) {
+          if (isMissingTableError(err) && env.DB) {
+            try {
+              await ensureD1CoreSchema(env.DB);
+              const car = await getPublicCarBySlugFromDb(db, slug);
+              if (!car) return jsonResponse({ ok: false, error: 'Vehicle not found.' }, 404);
+              return jsonResponse({ ok: true, car }, 200, { 'Cache-Control': 'no-cache' });
+            } catch {
+              // fall through to SEED_CARS
+            }
+          }
           const fallback = SEED_CARS.find((c) => c.slug === slug);
           if (!fallback) return jsonResponse({ ok: false, error: 'Vehicle not found.' }, 404);
           return jsonResponse({ ok: true, car: fallback }, 200, { 'Cache-Control': 'no-cache' });
@@ -593,23 +651,31 @@ export default {
           sendDealerNotificationEmail({
             ...input,
             apiKey: env.RESEND_API_KEY ?? input.apiKey,
-            toEmail: env.DEALER_EMAIL ?? input.toEmail,
+            toEmail: resolveDealerNotificationEmail(input.toEmail, env.DEALER_EMAIL),
             fromEmail: env.RESEND_FROM_EMAIL ?? input.fromEmail,
           }),
+      };
+
+      const runFormSubmit = async (
+        handler: () => Promise<{ status: number; body: unknown }>,
+      ): Promise<Response> => {
+        if (env.DB) {
+          await ensureD1CoreSchema(env.DB).catch(() => {});
+        }
+        const res = await handler();
+        return jsonResponse(res.body, res.status);
       };
 
       if (method === 'POST' && pathname === '/api/enquiries') {
         const body = await readJsonBody(request);
         if (!body.ok) return jsonResponse({ ok: false, error: 'Invalid form details.' }, 400);
-        const res = await handleEnquirySubmission(body.data, sharedFormDeps);
-        return jsonResponse(res.body, res.status);
+        return runFormSubmit(() => handleEnquirySubmission(body.data, sharedFormDeps));
       }
 
       if (method === 'POST' && pathname === '/api/test-drives') {
         const body = await readJsonBody(request);
         if (!body.ok) return jsonResponse({ ok: false, error: 'Invalid form details.' }, 400);
-        const res = await handleTestDriveSubmission(body.data, sharedFormDeps);
-        return jsonResponse(res.body, res.status);
+        return runFormSubmit(() => handleTestDriveSubmission(body.data, sharedFormDeps));
       }
 
       if (method === 'POST' && pathname === '/api/trade-ins') {
@@ -627,12 +693,13 @@ export default {
             fields[key] = value;
           }
         });
-        const res = await handleTradeInSubmission(fields, extracted.photos, {
-          ...sharedFormDeps,
-          bucket: adaptR2Bucket(env.MEDIA),
-          resizer: workerImageResizer,
-        });
-        return jsonResponse(res.body, res.status);
+        return runFormSubmit(() =>
+          handleTradeInSubmission(fields, extracted.photos, {
+            ...sharedFormDeps,
+            bucket: adaptR2Bucket(env.MEDIA),
+            resizer: workerImageResizer,
+          }),
+        );
       }
 
       return jsonResponse({ ok: false, error: 'That service endpoint was not found.' }, 404);

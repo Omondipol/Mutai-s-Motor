@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowRight, Search } from 'lucide-react';
-import { siteConfig } from '../../config/site.config';
 import type { SeedCar } from '../../db/seed-data';
 import { buildWhatsAppUrl } from '../../lib/format';
+import { useSiteSettings } from '../../lib/live-site-settings';
 import {
   BUDGET_OPTIONS,
   buildCarsSearchUrl,
@@ -20,6 +20,7 @@ interface HeroSectionProps {
 
 export function HeroSection({ cars }: HeroSectionProps) {
   const { navigate } = useRouter();
+  const { settings } = useSiteSettings();
   const [make, setMake] = useState('');
   const [model, setModel] = useState('');
   const [budget, setBudget] = useState('');
@@ -47,15 +48,15 @@ export function HeroSection({ cars }: HeroSectionProps) {
             <div className="space-y-2 sm:space-y-4">
               <div className="hero-enter-1 inline-flex items-center gap-2 text-xs font-semibold tracking-[0.06em] uppercase text-brass">
                 <span className="inline-block w-6 h-[2px] bg-brass" aria-hidden="true" />
-                <span>Karibu &middot; {siteConfig.city}, {siteConfig.country}</span>
+                <span>Karibu &middot; {settings.city}, {settings.country}</span>
               </div>
 
               <h1 className="hero-enter-2 font-heading font-bold text-[32px] sm:text-[42px] lg:text-[48px] leading-[1.1] tracking-[-0.025em] text-white">
-                {siteConfig.home.heroHeadline}
+                {settings.home.heroHeadline}
               </h1>
 
               <p className="hero-enter-3 text-[15px] sm:text-base leading-relaxed text-steel max-w-xl">
-                {siteConfig.home.heroSupport}
+                {settings.home.heroSupport}
               </p>
             </div>
 
@@ -126,7 +127,7 @@ export function HeroSection({ cars }: HeroSectionProps) {
               </ButtonLink>
 
               <ButtonLink
-                href={buildWhatsAppUrl()}
+                href={buildWhatsAppUrl(settings.defaultWhatsAppMessage, settings.whatsapp)}
                 target="_blank"
                 rel="noopener noreferrer"
                 variant="secondary"
@@ -144,17 +145,17 @@ export function HeroSection({ cars }: HeroSectionProps) {
             <div className="relative flex-1 aspect-[16/10] sm:aspect-[16/9] lg:aspect-auto lg:min-h-[420px] rounded-[8px] overflow-hidden border border-line-dark bg-graphite shadow-[0_16px_38px_rgba(0,0,0,0.42)] flex flex-col">
               <div className="relative flex-1 min-h-0">
                 <ProgressiveImage
-                  src={getCarImageUrl(siteConfig.home.heroImageKey, 900)}
-                  srcSet={getCarImageSrcSet(siteConfig.home.heroImageKey)}
+                  src={getCarImageUrl(settings.home.heroImageKey, 900)}
+                  srcSet={getCarImageSrcSet(settings.home.heroImageKey)}
                   sizes="(max-width: 1024px) 100vw, 42vw"
-                  alt={siteConfig.home.heroImageAlt}
+                  alt={settings.home.heroImageAlt}
                   width={900}
                   height={675}
                   loading="eager"
                   fetchPriority="high"
                   tone="dark"
                   imgClassName="hero-ken-burns"
-                  fallbackLabel="Mutai Motors Nakuru Forecourt"
+                  fallbackLabel={`${settings.name} ${settings.city} Forecourt`}
                 />
                 <div
                   aria-hidden="true"
@@ -169,9 +170,9 @@ export function HeroSection({ cars }: HeroSectionProps) {
               </div>
               <div className="relative z-20 bg-midnight/95 border-t border-line-dark px-4 py-4 sm:px-6">
                 <div className="hero-strip-float">
-                  <p className="text-xs font-medium text-brass">{siteConfig.name} — {siteConfig.city}</p>
+                  <p className="text-xs font-medium text-brass">{settings.name} — {settings.city}</p>
                   <p className="mt-1 text-sm text-bone">
-                    Open {siteConfig.hours.summary} &middot; Inspect before you pay
+                    Open {settings.hours.summary} &middot; Inspect before you pay
                   </p>
                 </div>
               </div>

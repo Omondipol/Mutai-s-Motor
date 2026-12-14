@@ -2,12 +2,17 @@ import React from 'react';
 import { Clock, Mail, MapPin, Phone } from 'lucide-react';
 import { siteConfig } from '../../config/site.config';
 import { buildWhatsAppUrl } from '../../lib/format';
+import { useSiteSettings } from '../../lib/live-site-settings';
 import { AppLink } from '../../lib/router';
+import { isSafeHttpUrl } from '../../lib/site-settings-schema';
 import { Container, SocialIcon, WhatsAppIcon } from '../ui';
 
 export function Footer() {
+  const { settings } = useSiteSettings();
   const year = new Date().getFullYear();
-  const whatsAppHref = buildWhatsAppUrl();
+  const ownerFirst = settings.owner.split(' ')[0] || settings.owner;
+  const whatsAppHref = buildWhatsAppUrl(settings.defaultWhatsAppMessage, settings.whatsapp);
+  const validSocialLinks = settings.socialLinks.filter((social) => isSafeHttpUrl(social.href));
 
   return (
     <footer className="surface-midnight text-bone">
@@ -18,27 +23,29 @@ export function Footer() {
           <div className="space-y-4">
             <AppLink href="/" className="inline-flex flex-col items-start justify-center min-h-[44px]">
               <span className="font-heading font-semibold text-xl leading-none tracking-[-0.02em] text-white">
-                {siteConfig.name}
+                {settings.name}
               </span>
               <span className="mt-2 block w-8 h-[2px] bg-brass" aria-hidden="true" />
             </AppLink>
 
-            <p className="text-sm leading-relaxed text-steel">{siteConfig.aboutBlurb}</p>
+            <p className="text-sm leading-relaxed text-steel">{settings.aboutBlurb}</p>
 
-            <div className="flex items-center gap-2.5 pt-2">
-              {siteConfig.socialLinks.map((social) => (
-                <a
-                  key={social.name}
-                  href={social.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`Mutai Motors on ${social.name}`}
-                  className="tactile-btn tactile-btn-dark inline-flex items-center justify-center w-11 h-11 rounded-[8px] bg-graphite border border-line-dark text-bone shadow-dark-rest hover:text-white hover:border-brass/60 hover:-translate-y-0.5 hover:shadow-dark-hover active:translate-y-px active:scale-95 active:shadow-pressed"
-                >
-                  <SocialIcon name={social.name} className="w-4 h-4" />
-                </a>
-              ))}
-            </div>
+            {validSocialLinks.length > 0 ? (
+              <div className="flex items-center gap-2.5 pt-2">
+                {validSocialLinks.map((social) => (
+                  <a
+                    key={social.name}
+                    href={social.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`${settings.name} on ${social.name}`}
+                    className="tactile-btn tactile-btn-dark inline-flex items-center justify-center w-11 h-11 rounded-[8px] bg-graphite border border-line-dark text-bone shadow-dark-rest hover:text-white hover:border-brass/60 hover:-translate-y-0.5 hover:shadow-dark-hover active:translate-y-px active:scale-95 active:shadow-pressed"
+                  >
+                    <SocialIcon name={social.name} className="w-4 h-4" />
+                  </a>
+                ))}
+              </div>
+            ) : null}
           </div>
 
           {/* Column 2: Quick links */}
@@ -68,11 +75,11 @@ export function Footer() {
             <ul className="space-y-1 text-sm">
               <li>
                 <a
-                  href={`tel:${siteConfig.phone}`}
+                  href={`tel:${settings.phone}`}
                   className="inline-flex items-center gap-2.5 min-h-[44px] lg:min-h-[36px] py-1.5 text-bone hover:text-white"
                 >
                   <Phone className="w-4 h-4 text-brass shrink-0" aria-hidden="true" />
-                  <span className="tabular-nums">{siteConfig.phoneDisplay}</span>
+                  <span className="tabular-nums">{settings.phoneDisplay}</span>
                 </a>
               </li>
               <li>
@@ -83,22 +90,22 @@ export function Footer() {
                   className="inline-flex items-center gap-2.5 min-h-[44px] lg:min-h-[36px] py-1.5 text-bone hover:text-white"
                 >
                   <WhatsAppIcon className="w-4 h-4 text-signal shrink-0" />
-                  <span>WhatsApp Joseph directly</span>
+                  <span>WhatsApp {ownerFirst} directly</span>
                 </a>
               </li>
               <li>
                 <a
-                  href={`mailto:${siteConfig.email}`}
+                  href={`mailto:${settings.email}`}
                   className="inline-flex items-center gap-2.5 min-h-[44px] lg:min-h-[36px] py-1.5 text-steel hover:text-white break-all"
                 >
                   <Mail className="w-4 h-4 text-steel shrink-0" aria-hidden="true" />
-                  <span>{siteConfig.email}</span>
+                  <span>{settings.email}</span>
                 </a>
               </li>
               <li className="flex items-start gap-2.5 pt-0.5 text-steel">
                 <MapPin className="w-4 h-4 text-steel shrink-0 mt-0.5" aria-hidden="true" />
                 <span>
-                  {siteConfig.address}, {siteConfig.country}
+                  {settings.address}, {settings.country}
                 </span>
               </li>
             </ul>
@@ -113,8 +120,8 @@ export function Footer() {
               <div className="flex items-start gap-2.5 text-bone">
                 <Clock className="w-4 h-4 text-brass shrink-0 mt-0.5" aria-hidden="true" />
                 <div className="space-y-1">
-                  <p>{siteConfig.hours.weekdays}</p>
-                  <p className="text-steel">{siteConfig.hours.sunday}</p>
+                  <p>{settings.hours.weekdays}</p>
+                  <p className="text-steel">{settings.hours.sunday}</p>
                 </div>
               </div>
               <p className="text-xs leading-relaxed text-steel pt-1">
@@ -127,9 +134,9 @@ export function Footer() {
 
         {/* Bottom trust line & copyright */}
         <div className="mt-12 pt-6 border-t border-line-dark flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 text-xs text-steel">
-          <p className="leading-relaxed">{siteConfig.trustLine}</p>
+          <p className="leading-relaxed">{settings.trustLine}</p>
           <p className="shrink-0">
-            &copy; {year} {siteConfig.name}. All rights reserved.
+            &copy; {year} {settings.name}. All rights reserved.
           </p>
         </div>
       </Container>

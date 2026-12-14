@@ -1,10 +1,11 @@
 import React from 'react';
 import { Star } from 'lucide-react';
-import { siteConfig } from '../../config/site.config';
+import { useSiteSettings } from '../../lib/live-site-settings';
 import { Card, Container, SectionHeading, StaggerGrid } from '../ui';
 
 export function ReviewsSection() {
-  const { googleRating, reviews } = siteConfig.home;
+  const { settings } = useSiteSettings();
+  const { googleRating, reviews } = settings.home;
 
   return (
     <section className="surface-bone">
@@ -14,7 +15,7 @@ export function ReviewsSection() {
           eyebrow="What buyers say"
           title="Reviews"
           underline
-          description="Notes from drivers who bought or traded in their vehicles with Mutai Motors."
+          description={`Notes from drivers who bought or traded in their vehicles with ${settings.name}.`}
           action={
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-midnight">
               <div className="flex items-center gap-0.5 text-brass" aria-hidden="true">
