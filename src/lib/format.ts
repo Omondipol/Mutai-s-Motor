@@ -38,3 +38,30 @@ export function isCarDetailPath(pathname: string): boolean {
 export function shouldShowFloatingWhatsApp(pathname: string): boolean {
   return !isCarDetailPath(pathname);
 }
+
+function containsWholeTerm(haystack: string, term: string): boolean {
+  const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`\\b${escaped}\\b`, 'i').test(haystack);
+}
+
+/**
+ * Formats address + city + country without repeating the city or country
+ * when the street address already ends with it (e.g. "[Street], Nakuru").
+ */
+export function formatDealerLocation(
+  address: string,
+  city: string,
+  country: string,
+): string {
+  const cleanAddr = address.trim();
+  const cleanCity = city.trim();
+  const cleanCountry = country.trim();
+  const parts = [cleanAddr].filter(Boolean);
+  if (cleanCity && !containsWholeTerm(cleanAddr, cleanCity)) {
+    parts.push(cleanCity);
+  }
+  if (cleanCountry && !containsWholeTerm(cleanAddr, cleanCountry)) {
+    parts.push(cleanCountry);
+  }
+  return parts.join(', ');
+}

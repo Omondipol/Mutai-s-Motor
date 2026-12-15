@@ -7,6 +7,7 @@ import {
   computeSliderPercent,
   getPageSkeletonVariant,
   getRouteTransitionKey,
+  LEGAL_PAGE_ROUTES,
   nextWhatsAppPulsePhase,
 } from './scroll-helpers';
 
@@ -103,7 +104,12 @@ test('getPageSkeletonVariant routes paths to layout-matched skeletons', () => {
   assert.equal(getPageSkeletonVariant('/finance'), 'content');
   assert.equal(getPageSkeletonVariant('/sell'), 'content');
   assert.equal(getPageSkeletonVariant('/about'), 'content');
+  assert.equal(getPageSkeletonVariant('/privacy'), 'content');
+  assert.equal(getPageSkeletonVariant('/terms'), 'content');
   assert.equal(getPageSkeletonVariant('/unknown-page'), 'content');
+  assert.deepEqual(LEGAL_PAGE_ROUTES, ['/privacy', '/terms']);
+  assert.equal(getRouteTransitionKey('/privacy/'), '/privacy');
+  assert.equal(getRouteTransitionKey('/terms/'), '/terms');
 });
 
 test('computeHorizontalScrollEdges reports left/right edge fade visibility accurately', () => {

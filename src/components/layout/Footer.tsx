@@ -132,12 +132,28 @@ export function Footer() {
           </div>
         </div>
 
-        {/* Bottom trust line & copyright */}
+        {/* Bottom trust line, legal links & copyright */}
         <div className="mt-12 pt-6 border-t border-line-dark flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 text-xs text-steel">
           <p className="leading-relaxed">{settings.trustLine}</p>
-          <p className="shrink-0">
-            &copy; {year} {settings.name}. All rights reserved.
-          </p>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 shrink-0">
+            <nav aria-label="Legal" className="flex items-center gap-4">
+              <AppLink
+                href="/privacy"
+                className="inline-flex items-center min-h-[36px] text-steel hover:text-white underline decoration-line-dark hover:decoration-brass"
+              >
+                Privacy Policy
+              </AppLink>
+              <AppLink
+                href="/terms"
+                className="inline-flex items-center min-h-[36px] text-steel hover:text-white underline decoration-line-dark hover:decoration-brass"
+              >
+                Terms of Use
+              </AppLink>
+            </nav>
+            <p className="shrink-0">
+              &copy; {year} {settings.name}. All rights reserved.
+            </p>
+          </div>
         </div>
       </Container>
     </footer>

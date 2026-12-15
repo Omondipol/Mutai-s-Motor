@@ -3,6 +3,7 @@ import {
   CarFront,
   CheckCircle2,
   Inbox,
+  Scale,
   ShieldCheck,
   Tag,
 } from 'lucide-react';
@@ -113,6 +114,32 @@ export function AdminHelpView() {
           );
         })}
       </div>
+
+      <Card
+        className="p-5 sm:p-6 space-y-2.5 border-brass/40 bg-surface"
+        data-testid="admin-legal-review-note"
+      >
+        <div className="flex items-center gap-3">
+          <span className="inline-flex items-center justify-center w-10 h-10 rounded-[8px] bg-bone border border-line text-brass-dark shrink-0">
+            <Scale className="w-5 h-5" aria-hidden="true" />
+          </span>
+          <h2 className="font-heading font-semibold text-lg text-midnight">
+            Before launch: review your Privacy Policy and Terms
+          </h2>
+        </div>
+        <p className="text-sm text-midnight leading-relaxed">
+          Have a Kenyan lawyer review both the{' '}
+          <a href="/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold text-signal underline">
+            Privacy Policy
+          </a>{' '}
+          and{' '}
+          <a href="/terms" target="_blank" rel="noopener noreferrer" className="font-semibold text-signal underline">
+            Terms of Use
+          </a>{' '}
+          pages before going live, and confirm how long you wish to retain enquiry, test-drive,
+          and trade-in records in place of the retention placeholders.
+        </p>
+      </Card>
 
       <div className="pt-2">
         <AppLink

@@ -109,6 +109,8 @@ export function nextWhatsAppPulsePhase(
 
 export type PageSkeletonVariant = 'cars' | 'car-detail' | 'content';
 
+export const LEGAL_PAGE_ROUTES = ['/privacy', '/terms'] as const;
+
 /**
  * Maps a route pathname to the matching Suspense skeleton layout so lazy route
  * transitions preserve exact page geometry with zero layout shift.
@@ -117,6 +119,7 @@ export function getPageSkeletonVariant(pathname: string): PageSkeletonVariant {
   const normalized = getRouteTransitionKey(pathname);
   if (normalized === '/cars') return 'cars';
   if (/^\/cars\/[^/]+$/.test(normalized)) return 'car-detail';
+  if (normalized === '/privacy' || normalized === '/terms') return 'content';
   return 'content';
 }
 

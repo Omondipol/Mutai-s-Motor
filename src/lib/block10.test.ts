@@ -34,7 +34,7 @@ function contrastRatio(fgHex: string, bgHex: string): number {
 
 describe('Block 10 — SEO metadata, sitemap, AutoDealer schema, analytics & WCAG contrast', () => {
   it('provides unique titles, meta descriptions, canonical URLs, and OG/Twitter metadata for every public page', () => {
-    const publicRoutes = ['/', '/cars', '/sell', '/finance', '/test-drive', '/about', '/contact'];
+    const publicRoutes = ['/', '/cars', '/sell', '/finance', '/test-drive', '/about', '/contact', '/privacy', '/terms'];
     const titles = new Set<string>();
     const descriptions = new Set<string>();
     const canonicals = new Set<string>();
@@ -93,6 +93,8 @@ describe('Block 10 — SEO metadata, sitemap, AutoDealer schema, analytics & WCA
     assert.ok(xml.includes('<loc>https://mutaimotors.co.ke/cars</loc>'));
     assert.ok(xml.includes('<loc>https://mutaimotors.co.ke/about</loc>'));
     assert.ok(xml.includes('<loc>https://mutaimotors.co.ke/contact</loc>'));
+    assert.ok(xml.includes('<loc>https://mutaimotors.co.ke/privacy</loc>'));
+    assert.ok(xml.includes('<loc>https://mutaimotors.co.ke/terms</loc>'));
 
     const availableCars = SEED_CARS.filter((c) => c.status === 'available');
     assert.ok(availableCars.length >= 10, 'Expected at least 10 available cars');

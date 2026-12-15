@@ -10,6 +10,7 @@ import { buildWhatsAppUrl, formatMileage, formatPrice } from '../../lib/format';
 import { useSiteSettings } from '../../lib/live-site-settings';
 import { Button, Input, Textarea } from '../ui';
 import { FormConfirmationCard } from './FormConfirmationCard';
+import { FormPrivacyNote } from './FormPrivacyNote';
 import { HoneypotField, TurnstileField } from './TurnstileField';
 
 const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif']);
@@ -523,6 +524,8 @@ export function SellTradeInForm() {
           {submitting ? 'Uploading and sending...' : 'Submit my car for valuation'}
         </Button>
       </div>
+
+      <FormPrivacyNote />
     </form>
   );
 }

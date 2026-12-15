@@ -144,6 +144,34 @@ export function getPageSeoMetadata(
         includeAutoDealerSchema: true,
       };
 
+    case '/privacy':
+      return {
+        title: `Privacy Policy | ${settings.name} ${settings.city}`,
+        description: `Read how ${settings.name} in ${settings.city} collects, uses, and protects your enquiry, test-drive, and trade-in details under Kenya's Data Protection Act, 2019.`,
+        canonicalUrl: `${cleanOrigin}/privacy`,
+        ogType: 'website',
+        ogTitle: `Privacy Policy | ${settings.name}`,
+        ogDescription: `How ${settings.name} handles personal information under Kenya's Data Protection Act, 2019.`,
+        ogImage: defaultOgImage,
+        twitterCard: 'summary_large_image',
+        robots: 'index, follow',
+        includeAutoDealerSchema: false,
+      };
+
+    case '/terms':
+      return {
+        title: `Terms of Use | ${settings.name} ${settings.city}`,
+        description: `Terms for browsing used cars, requesting finance estimates, reserving vehicles, and arranging test drives with ${settings.name} in ${settings.city}, ${settings.country}.`,
+        canonicalUrl: `${cleanOrigin}/terms`,
+        ogType: 'website',
+        ogTitle: `Terms of Use | ${settings.name}`,
+        ogDescription: `Website terms of use for ${settings.name} in ${settings.city}, ${settings.country}.`,
+        ogImage: defaultOgImage,
+        twitterCard: 'summary_large_image',
+        robots: 'index, follow',
+        includeAutoDealerSchema: false,
+      };
+
     default:
       return {
         title: `Page Not Found | ${settings.name}`,
@@ -311,6 +339,8 @@ const STATIC_SITEMAP_ROUTES: Array<{ path: string; changefreq: string; priority:
   { path: '/test-drive', changefreq: 'monthly', priority: '0.7' },
   { path: '/about', changefreq: 'monthly', priority: '0.6' },
   { path: '/contact', changefreq: 'monthly', priority: '0.7' },
+  { path: '/privacy', changefreq: 'yearly', priority: '0.3' },
+  { path: '/terms', changefreq: 'yearly', priority: '0.3' },
 ];
 
 export function buildSitemapXml(

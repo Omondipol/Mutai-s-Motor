@@ -9,8 +9,10 @@ import {
   removeAutoDealerJsonLd,
   SITE_DEFAULT_ORIGIN,
 } from './lib/site-seo';
+import { MAP_LOAD_ERROR_MESSAGE, resolveMapDirectionsUrl } from './lib/map-fallback';
 import { SiteLayout } from './components/layout/SiteLayout';
 import {
+  ButtonLink,
   CarDetailSkeleton,
   CarsCatalogueSkeleton,
   ContentPageSkeleton,
@@ -36,6 +38,12 @@ const AboutPage = lazy(() =>
 );
 const ContactPage = lazy(() =>
   import('./pages/ContactPage').then((m) => ({ default: m.ContactPage })),
+);
+const PrivacyPage = lazy(() =>
+  import('./pages/PrivacyPage').then((m) => ({ default: m.PrivacyPage })),
+);
+const TermsPage = lazy(() =>
+  import('./pages/TermsPage').then((m) => ({ default: m.TermsPage })),
 );
 const NotFoundPage = lazy(() =>
   import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })),
@@ -104,6 +112,10 @@ function RouteView() {
             <AboutPage />
           ) : normalized === '/contact' ? (
             <ContactPage />
+          ) : normalized === '/privacy' ? (
+            <PrivacyPage />
+          ) : normalized === '/terms' ? (
+            <TermsPage />
           ) : (
             <NotFoundPage />
           )}
@@ -132,35 +144,46 @@ function AppShell() {
   );
 }
 
+function MapFallbackBanner() {
+  const { settings } = useSiteSettings();
+  const directionsHref = resolveMapDirectionsUrl(settings.directionsUrl);
+
+  return (
+    <div
+      role="status"
+      data-testid="map-load-fallback-banner"
+      className="bg-bone border-b border-line text-midnight px-4 py-2.5 text-xs md:text-sm sticky top-0 z-50 shadow-sm"
+    >
+      <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-center gap-3">
+        <span>{MAP_LOAD_ERROR_MESSAGE}</span>
+        <ButtonLink
+          href={directionsHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          variant="primary"
+          size="sm"
+        >
+          Get directions
+        </ButtonLink>
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
-  const [mapsQuotaExceeded, setMapsQuotaExceeded] = useState(false);
+  const [mapLoadFailed, setMapLoadFailed] = useState(false);
 
   useEffect(() => {
-    const onQuotaExceeded = () => setMapsQuotaExceeded(true);
-    window.addEventListener('gmp-quota-exceeded', onQuotaExceeded);
-    return () => window.removeEventListener('gmp-quota-exceeded', onQuotaExceeded);
+    const onMapError = () => setMapLoadFailed(true);
+    window.addEventListener('gmp-quota-exceeded', onMapError);
+    return () => window.removeEventListener('gmp-quota-exceeded', onMapError);
   }, []);
 
   return (
     <RouterProvider>
       <LiveSiteSettingsProvider>
         <LiveCarsProvider>
-          {mapsQuotaExceeded ? (
-            <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm">
-              <span>
-                Google Maps Platform quota reached. If you are the app owner, visit{' '}
-                <a
-                  href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="underline font-semibold text-amber-950 hover:text-amber-800"
-                >
-                  maps developer site
-                </a>{' '}
-                for instructions to update your account.
-              </span>
-            </div>
-          ) : null}
+          {mapLoadFailed ? <MapFallbackBanner /> : null}
           <AppShell />
         </LiveCarsProvider>
       </LiveSiteSettingsProvider>

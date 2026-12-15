@@ -472,6 +472,15 @@ test('Worker public /api/site-settings and /api/admin/settings auto-initialize m
     const publicJson = (await publicSettingsRes.json()) as { ok: boolean; settings: SiteSettings };
     assert.equal(publicJson.ok, true);
     assert.equal(publicJson.settings.name, DEFAULT_SITE_SETTINGS.name);
+
+    const sitemapRes = await worker.fetch(
+      new Request('https://mutai-motors.example/sitemap.xml'),
+      env,
+    );
+    assert.equal(sitemapRes.status, 200);
+    const sitemapXml = await sitemapRes.text();
+    assert.ok(sitemapXml.includes('<loc>https://mutai-motors.example/privacy</loc>'));
+    assert.ok(sitemapXml.includes('<loc>https://mutai-motors.example/terms</loc>'));
   } finally {
     emptySqlite.close();
   }

@@ -18,7 +18,6 @@ export default function GoogleShowroomMapCanvas({ apiKey }: GoogleShowroomMapCan
         gestureHandling="cooperative"
         mapTypeControl={false}
         streetViewControl={false}
-        internalUsageAttributionIds={['gmp_mcp_codeassist_v1_aistudio']}
         className="w-full h-full"
       >
         <AdvancedMarker

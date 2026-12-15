@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  formatDealerLocation,
   formatPrice,
   formatMileage,
   buildWhatsAppUrl,
@@ -39,4 +40,10 @@ test('floating WhatsApp button hides only on car detail pages', () => {
   assert.equal(shouldShowFloatingWhatsApp('/styleguide'), true);
   assert.equal(shouldShowFloatingWhatsApp('/missing-page'), true);
   assert.equal(shouldShowFloatingWhatsApp('/cars/2019-toyota-harrier-premium'), false);
+});
+
+test('formatDealerLocation avoids duplicating city or country when already present in address', () => {
+  assert.equal(formatDealerLocation('[Street], Nakuru', 'Nakuru', 'Kenya'), '[Street], Nakuru, Kenya');
+  assert.equal(formatDealerLocation('Kenyatta Avenue', 'Nakuru', 'Kenya'), 'Kenyatta Avenue, Nakuru, Kenya');
+  assert.equal(formatDealerLocation('Plot 4, Nakuru, Kenya', 'Nakuru', 'Kenya'), 'Plot 4, Nakuru, Kenya');
 });

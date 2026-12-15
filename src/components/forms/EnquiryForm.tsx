@@ -7,6 +7,7 @@ import { buildWhatsAppUrl, formatPrice } from '../../lib/format';
 import { useSiteSettings } from '../../lib/live-site-settings';
 import { Button, Input, Textarea } from '../ui';
 import { FormConfirmationCard } from './FormConfirmationCard';
+import { FormPrivacyNote } from './FormPrivacyNote';
 import { HoneypotField, TurnstileField } from './TurnstileField';
 
 export interface EnquiryFormProps {
@@ -275,6 +276,8 @@ export function EnquiryForm({
           </Button>
         ) : null}
       </div>
+
+      <FormPrivacyNote />
     </form>
   );
 }

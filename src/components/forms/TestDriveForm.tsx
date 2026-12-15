@@ -15,6 +15,7 @@ import {
 import { buildWhatsAppUrl, formatPrice } from '../../lib/format';
 import { Button, Input, Select } from '../ui';
 import { FormConfirmationCard } from './FormConfirmationCard';
+import { FormPrivacyNote } from './FormPrivacyNote';
 import { HoneypotField, TurnstileField } from './TurnstileField';
 
 export interface TestDriveFormProps {
@@ -333,6 +334,8 @@ export function TestDriveForm({
           </Button>
         ) : null}
       </div>
+
+      <FormPrivacyNote />
     </form>
   );
 }
